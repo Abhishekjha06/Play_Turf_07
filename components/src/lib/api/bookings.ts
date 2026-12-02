@@ -140,8 +140,8 @@ export async function createBooking(
       `${checkHour}:${String(slotM).padStart(2, "0")}`;
 
     let query = supabase
-      .from("bookings")
-      .select("id")
+      .from("booking_availability")
+      .select("start_time")
       .eq("turf_id", turf.id)
       .eq("date", payload.date)
       .eq("start_time", checkTime)

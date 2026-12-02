@@ -30,10 +30,10 @@ export default function AdminSecurity() {
     <PermissionGuard role={myRole} permission="security.view">
       <AdminPageHeader
         title="Security & Permissions"
-        subtitle="Your MFA, administrator accounts (Super Admin view), the append-only audit log, and login-attempt telemetry."
+        subtitle={isSuper ? "Your MFA, administrator accounts, audit log, and login attempts." : "Manage the authenticator for your own account."}
       />
       <div className="mb-4 flex flex-wrap gap-1.5">
-        {([["mfa", "My MFA"], ...(isSuper ? [["admins", "Administrators"] as const] : []), ...(isSuper ? [["audit", "Audit Log"] as const] : []), ["attempts", "Login Attempts"] as const] as const).map(([key, label]) => (
+        {([["mfa", "My MFA"], ...(isSuper ? [["admins", "Administrators"], ["audit", "Audit Log"], ["attempts", "Login Attempts"]] as const : [])] as const).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key as Tab)}
@@ -47,7 +47,7 @@ export default function AdminSecurity() {
       {tab === "mfa" && <MfaPanel />}
       {tab === "admins" && isSuper && <AdminsPanel myRole={myRole} />}
       {tab === "audit" && isSuper && <AuditPanel />}
-      {tab === "attempts" && <AttemptsPanel />}
+      {tab === "attempts" && isSuper && <AttemptsPanel />}
     </PermissionGuard>
   );
 }
@@ -98,7 +98,7 @@ function MfaPanel() {
   };
 
   const removeFactor = async (id: string) => {
-    if (!confirm("Remove this authenticator? Admin sign-in will no longer require MFA until a new one is enrolled.")) return;
+    if (!confirm("Remove this authenticator? Keep a verified authenticator enrolled to access protected admin data.")) return;
     try {
       await unenrollFactor(id);
       toast.success("Authenticator removed");
@@ -168,9 +168,7 @@ function MfaPanel() {
         )}
       </div>
       <p className="text-[10px] leading-relaxed text-zinc-600">
-        Once enrolled, admin sign-in requires a valid code (AAL2) and RLS policies may require it for privileged
-        tables (template in supabase_admin_rbac.sql). Phone-OTP as a second factor is not offered because Supabase
-        Auth supports TOTP as the only second factor — SMS OTP remains a sign-in method, not an MFA factor.
+        Verify your authenticator to reach AAL2. The optional database MFA migration requires AAL2 for protected operations.
       </p>
     </div>
   );

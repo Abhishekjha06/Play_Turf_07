@@ -77,6 +77,7 @@ export const PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "cms.view", "cms.manage",
     "support.view", "support.manage",
     "analytics.view",
+    "security.view",
   ],
 
   finance_admin: [
@@ -84,6 +85,7 @@ export const PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "bookings.view",
     "finance.view", "finance.manage",
     "analytics.view",
+    "security.view",
   ],
 
   content_admin: [
@@ -91,6 +93,7 @@ export const PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "seo.view", "seo.manage",
     "cms.view", "cms.manage",
     "analytics.view",
+    "security.view",
   ],
 
   support_admin: [
@@ -100,6 +103,7 @@ export const PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "games.view",
     "support.view", "support.manage",
     "analytics.view",
+    "security.view",
   ],
 };
 
