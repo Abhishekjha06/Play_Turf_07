@@ -121,6 +121,7 @@ BEGIN
     EXECUTE format('DROP POLICY IF EXISTS "Allow service_role full access on %I" ON public.%I', t, t);
     EXECUTE format('DROP POLICY IF EXISTS "Service role full access on %I" ON public.%I', t, t);
     -- Admins (profiles.role admin/super_admin, or is_admin) manage these tables
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', 'Admins can manage ' || t, t);
     EXECUTE format($f$
       CREATE POLICY "Admins can manage %I"
         ON public.%I FOR ALL

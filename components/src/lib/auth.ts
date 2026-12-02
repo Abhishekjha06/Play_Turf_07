@@ -98,12 +98,12 @@ export async function refreshUser() {
     // getSession() reads from localStorage without hitting the server, so the
     // token has NOT been validated yet. We render it to avoid a flicker, then
     // immediately validate below.
-    const { data: { session } } = await supabase.auth.getSession();
+    const { data: { session } } = await withTimeout(supabase.auth.getSession());
     if (epoch !== validationEpoch) return;
-    if (session?.user) {
-      const profile = await fetchProfile(supabase, session.user.id);
-      if (epoch !== validationEpoch) return;
-      _user = mapAuthUser(session.user, profile.role, profile.avatarId);
+    const cachedProfile = session?.user ? await fetchProfile(supabase, session.user.id) : null;
+    if (epoch !== validationEpoch) return;
+    if (session?.user && cachedProfile) {
+      _user = mapAuthUser(session.user, cachedProfile.role, cachedProfile.avatarId);
       _loading = false; emit();
     }
 
@@ -120,6 +120,7 @@ export async function refreshUser() {
         supabase.auth.getUser(), 8000
       ));
     }
+    if (epoch !== validationEpoch) return;
 
     if (authError || !validatedUser) {
       const status = (authError as { status?: number } | null)?.status;
@@ -137,7 +138,7 @@ export async function refreshUser() {
         console.warn("getUser() failed transiently — keeping session user, re-validating shortly:", authError);
         scheduleRevalidation();
       }
-    } else {
+    } else if (!cachedProfile || validatedUser.id !== session?.user.id) {
       const profile = await fetchProfile(supabase, validatedUser.id);
       if (epoch !== validationEpoch) return;
       _user = mapAuthUser(validatedUser, profile.role, profile.avatarId);

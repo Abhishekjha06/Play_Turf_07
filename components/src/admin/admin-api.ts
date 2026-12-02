@@ -6,7 +6,7 @@
  * (admin_audit_log, site_settings, seo_pages, profiles.is_suspended) degrade
  * gracefully: the UI shows a "run migration" banner instead of fake data.
  */
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, withTimeout } from "@/lib/supabase";
 import { hasPermission, isAdminRole, type AdminRole } from "./admin-rbac";
 
 /** Thrown by PostgREST when a migration table/column doesn't exist yet. */
@@ -169,8 +169,8 @@ export async function getOverviewStats() {
   const [
     totalUsers, newUsers7d, turfOwners, admins,
     totalVenues, totalBookings, games,
-    todayBookings, upcomingBookings,
-  ] = await Promise.all([
+    todayBookings, upcomingBookings, bookingRows,
+  ] = await withTimeout(Promise.all([
     count("profiles"),
     count("profiles", [{ col: "created_at", op: "gte", val: weekAgo }]),
     count("profiles", [{ col: "role", op: "eq", val: "client" }]),
@@ -180,9 +180,8 @@ export async function getOverviewStats() {
     count("games", [{ col: "status", op: "in", val: ["open", "full"] }]),
     count("bookings", [{ col: "date", op: "eq", val: today }]),
     count("bookings", [{ col: "date", op: "gte", val: today }]),
-  ]);
-
-  const bookingRows = await fetchBookingRows();
+    fetchBookingRows(),
+  ]), 12000);
   const norm = (s: string | null) => (s || "").toLowerCase();
   const statusCount = (s: string) => bookingRows.filter((b) => norm(b.status) === s).length;
   const confirmed = bookingRows.filter((b) => norm(b.status) === "confirmed");

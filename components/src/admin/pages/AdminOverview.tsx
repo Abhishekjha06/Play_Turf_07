@@ -23,12 +23,15 @@ export default function AdminOverview() {
   const role = (user?.role || "") as AdminRole;
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let active = true;
     getOverviewStats()
-      .then(setStats)
-      .catch((e) => setError(e?.message || "Could not load platform statistics."));
-  }, []);
+      .then((result) => { if (active) setStats(result); })
+      .catch((e) => { if (active) setError(e?.message || "Could not load platform statistics."); });
+    return () => { active = false; };
+  }, [attempt]);
 
   // Last 14 days of booking volume from real rows
   const daily = (() => {
@@ -64,7 +67,13 @@ export default function AdminOverview() {
 
       {error && (
         <div className="mb-4 rounded-2xl border border-rose-400/25 bg-rose-400/[0.06] p-4 text-sm text-rose-300">
-          {error}
+          <p>{error}</p>
+          <button type="button" className="mt-2 font-semibold underline underline-offset-4" onClick={() => {
+            setError(null);
+            setAttempt((value) => value + 1);
+          }}>
+            Retry loading statistics
+          </button>
         </div>
       )}
 

@@ -13,7 +13,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { KeyRound, Loader2, Lock, Mail, ShieldCheck, Smartphone } from "lucide-react";
 import { api } from "@/lib/api";
 import { refreshUser } from "@/lib/auth";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, withTimeout } from "@/lib/supabase";
 import { checkRateLimit, recordRateLimitAttempt } from "@/lib/rate-limit";
 import { useSeo } from "@/hooks/use-seo";
 import { getAalStatus, listFactors, verifyTotp } from "./admin-mfa";
@@ -46,8 +46,8 @@ export default function AdminLogin() {
   const [mfaError, setMfaError] = useState<string | null>(null);
 
   const continueAdminSignIn = useCallback(async (canContinue = () => true) => {
-    const factors = (await listFactors()).filter((factor) => factor.status === "verified");
-    const needsMfa = factors.length > 0 && (await getAalStatus()).current !== "aal2";
+    const factors = (await withTimeout(listFactors())).filter((factor) => factor.status === "verified");
+    const needsMfa = factors.length > 0 && (await withTimeout(getAalStatus())).current !== "aal2";
     if (!canContinue()) return;
     if (needsMfa) {
       setMfaFactors(factors.map((factor) => ({ id: factor.id, name: factor.friendly_name || "Authenticator" })));
@@ -63,13 +63,13 @@ export default function AdminLogin() {
     const canContinue = () => !cancelled && !stepRef.current;
     void (async () => {
       const supabase = await getSupabase();
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await withTimeout(supabase.auth.getUser());
       if (!user || !canContinue()) return;
-      const { data: profile } = await supabase
+      const { data: profile } = await withTimeout(supabase
         .from("profiles")
         .select("role")
         .eq("id", user.id)
-        .maybeSingle();
+        .maybeSingle());
       if (isAdminRole(profile?.role) && canContinue()) await continueAdminSignIn(canContinue);
     })().catch(() => {
       if (canContinue()) setError("Could not check your existing session. Please sign in again.");

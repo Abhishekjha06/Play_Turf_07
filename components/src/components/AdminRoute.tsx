@@ -29,7 +29,7 @@ export function AdminRoute({ children }: AdminRouteProps) {
     const [check, setCheck] = useState<{
         account: typeof user;
         attempt: number;
-        status: "allowed" | "suspended" | "mfa" | "unavailable";
+        status: "allowed" | "suspended" | "mfa" | "unavailable" | "migration";
     } | null>(null);
 
     useEffect(() => {
@@ -46,6 +46,7 @@ export function AdminRoute({ children }: AdminRouteProps) {
                     .select("is_suspended")
                     .eq("id", user.user_id)
                     .maybeSingle());
+                if (error?.code === "42703" || error?.code === "PGRST204") return finish("migration");
                 if (error || !profile) throw error || new Error("Admin profile unavailable");
                 if (profile.is_suspended) return finish("suspended");
                 const factors = await withTimeout(listFactors());
@@ -96,12 +97,16 @@ export function AdminRoute({ children }: AdminRouteProps) {
         );
     }
 
-    if (status === "unavailable") {
+    if (status === "unavailable" || status === "migration") {
         return (
             <div className="admin-root min-h-screen grid place-items-center bg-[#070808] p-6">
                 <div className="max-w-sm text-center">
                     <h1 className="text-xl font-black text-white">Could not verify admin access</h1>
-                    <p className="mt-2 text-sm text-zinc-400">Check your connection and try again.</p>
+                    <p className="mt-2 text-sm text-zinc-400">
+                        {status === "migration"
+                            ? "Apply supabase_admin_rbac.sql to the Supabase project for this app, then try again."
+                            : "Check your connection and try again."}
+                    </p>
                     <button type="button" onClick={() => setAttempt((value) => value + 1)} className="mt-6 rounded-xl bg-teal-500 px-5 py-2.5 font-semibold text-[#04110e]">
                         Try again
                     </button>
