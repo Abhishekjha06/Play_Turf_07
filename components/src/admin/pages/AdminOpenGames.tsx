@@ -78,11 +78,11 @@ export default function AdminOpenGames() {
         }
       />
 
-      <DataTable
+      <DataTable<OpenGame>
         loading={loading}
         rowKey={(g: OpenGame) => g.id}
         rows={filtered}
-        onRowClick={setDetail}
+        onRowClick={(row) => setDetail(row)}
         columns={[
           {
             key: "game", header: "Game",

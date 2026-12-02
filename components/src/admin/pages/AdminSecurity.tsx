@@ -128,7 +128,7 @@ function MfaPanel() {
               <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0a0c0b] p-3">
                 <div>
                   <p className="text-xs font-bold text-zinc-100">{f.friendly_name || "Authenticator"}</p>
-                  <p className="text-[10px] text-zinc-500">{f.type} · {f.status}</p>
+                  <p className="text-[10px] text-zinc-500">{f.factor_type} · {f.status}</p>
                 </div>
                 <button onClick={() => removeFactor(f.id)} className="grid h-7 w-7 place-items-center rounded-lg border border-rose-400/25 text-rose-300 hover:bg-rose-400/10">
                   <Trash2 className="h-3 w-3" />

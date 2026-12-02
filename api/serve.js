@@ -44,7 +44,7 @@ try {
 } catch {
   SEO_CFG = null; // pre-engine deployment without the snapshot — keep old behaviour
 }
-const ORIGIN = (SEO_CFG && SEO_CFG.origin) || content.origin || "https://playturf.app";
+const ORIGIN = (SEO_CFG && SEO_CFG.origin) || content.origin || "https://play-turf.in";
 const SEO_FLAGS = (SEO_CFG && SEO_CFG.flags) || { enabled: false, sitemapEnabled: false, redirectsEnabled: false };
 
 // Amendment 2: preview deployments are noindexed at the edge. Preview = a
@@ -363,7 +363,7 @@ function privateMarkdown(path_) {
 async function getIndexHtml() {
   if (SPA_INDEX) return SPA_INDEX;
   // Fallback only if the embedded shell is missing on this deployment.
-  const target = new URL("/index.html", `https://${content.origin.replace(/^https?:\/\//, "")}`);
+  const target = new URL("/index.html", ORIGIN);
   const res = await fetch(target, { headers: { "user-agent": "playturf-serve-fn" } });
   if (!res.ok) throw new Error(`index.html fetch failed: ${res.status}`);
   return res.text();

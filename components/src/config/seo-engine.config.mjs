@@ -79,7 +79,7 @@ export const SEO_DEFAULT_SPORT_ALIASES = [
 ];
 
 /** Fallback origin — mirrors the pre-engine hardcoded value everywhere. */
-export const SEO_FALLBACK_ORIGIN = "https://play-turf-git-main-abhishekjha06s-projects.vercel.app";
+export const SEO_FALLBACK_ORIGIN = "https://play-turf.in";
 
 /** env → flag resolution, shared by app, scripts and serve.js.
  *  The turfs fallback accepts BOTH names: VITE_-prefixed vars are the only

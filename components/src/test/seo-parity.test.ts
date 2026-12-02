@@ -23,7 +23,14 @@ const artifactPath = resolve(__dirname, "../../../api/agent-content.json");
 const artifact = JSON.parse(readFileSync(artifactPath, "utf8"));
 
 const ORIGIN = artifact.origin;
-const routes = artifact.routes || {};
+const routes: Record<string, {
+  title: string;
+  description: string;
+  h1: string;
+  robots: string;
+  sections: { h2?: string; heading?: string; body: string | string[] }[];
+  links?: [string, string][];
+}> = artifact.routes || {};
 const publicRoutes = Object.entries(routes).filter(
   ([path]) => !artifact.privatePrefixes.some((pfx: string) => path.startsWith(pfx))
 );

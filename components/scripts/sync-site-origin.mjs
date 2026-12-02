@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { siteOrigin, assertProductionOrigin } from "../src/lib/seo-engine/canonical.shared.mjs";
+import { SEO_FALLBACK_ORIGIN } from "../src/config/seo-engine.config.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -33,14 +34,13 @@ const env = readViteEnv();
 const origin = siteOrigin(env);
 assertProductionOrigin(env);
 
-const PRE_ENGINE_FALLBACK = "https://play-turf-git-main-abhishekjha06s-projects.vercel.app";
 let changed = 0;
 
-for (const rel of ["index.html", "public/robots.txt"]) {
+for (const rel of ["index.html", "public/robots.txt", "public/llms.txt"]) {
   const file = path.resolve(root, rel);
   if (!fs.existsSync(file)) continue;
   const before = fs.readFileSync(file, "utf8");
-  const after = before.split(PRE_ENGINE_FALLBACK).join(origin);
+  const after = before.split(SEO_FALLBACK_ORIGIN).join(origin);
   if (after !== before) {
     fs.writeFileSync(file, after);
     changed += 1;

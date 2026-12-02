@@ -126,7 +126,7 @@ export default function AdminSettings() {
                 <label className="min-w-0 flex-1">
                   <span className="mb-1 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-zinc-500">
                     {f.label}
-                    {f.highRisk && <ShieldCheck className="h-3 w-3 text-amber-300" title="Requires reauthentication" />}
+                    {f.highRisk && <span title="Requires reauthentication"><ShieldCheck className="h-3 w-3 text-amber-300" /></span>}
                   </span>
                   <input
                     type={f.type || "text"}

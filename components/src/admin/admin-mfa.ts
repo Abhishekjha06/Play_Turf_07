@@ -7,12 +7,11 @@
  * tables (template provided in supabase_admin_rbac.sql).
  */
 import { getSupabase } from "@/lib/supabase";
-import type { AuthenticatorAssuranceLevels, MFAFactor } from "@supabase/supabase-js";
+import type { AuthenticatorAssuranceLevels, Factor } from "@supabase/supabase-js";
 
 export type AalStatus = {
   current: AuthenticatorAssuranceLevels;
   required: AuthenticatorAssuranceLevels;
-  nextFactorMissingAt?: string | null;
   mfaEnabled: boolean;
 };
 
@@ -23,16 +22,15 @@ export async function getAalStatus(): Promise<AalStatus> {
   return {
     current: data?.currentLevel ?? "aal1",
     required: data?.nextLevel ?? "aal1",
-    nextFactorMissingAt: data?.nextFactorEmbeddedAt ?? null,
     mfaEnabled: !!data && data.currentLevel === "aal2",
   };
 }
 
-export async function listFactors(): Promise<MFAFactor[]> {
+export async function listFactors(): Promise<Factor[]> {
   const supabase = await getSupabase();
   const { data, error } = await supabase.auth.mfa.listFactors();
   if (error) throw error;
-  return (data?.all as MFAFactor[]) || [];
+  return (data?.all as Factor[]) || [];
 }
 
 /** Begin TOTP enrollment — returns the otpauth URI + secret for the QR. */

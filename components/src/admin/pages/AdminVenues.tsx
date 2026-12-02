@@ -15,7 +15,7 @@ import {
   SearchInput, StatusBadge,
 } from "../ui";
 import { PermissionGuard } from "../AdminLayout";
-import { createVenueAdmin, fetchTurfsAdmin, isMissingSchemaError, updateVenueAdmin, type TurfRow } from "../admin-api";
+import { createVenueAdmin, fetchTurfsAdmin, isMissingSchemaError, updateVenueAdmin, listProfiles, type ProfileRow, type TurfRow } from "../admin-api";
 import type { AdminRole } from "../admin-rbac";
 
 const PAGE_SIZE = 20;
@@ -85,6 +85,7 @@ export default function AdminVenues() {
   const pageRows = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
 
   const openCreate = () => {
+    setOwnerDraft("");
     setForm(emptyForm);
     setEditor({ mode: "create" });
   };
@@ -104,6 +105,7 @@ export default function AdminVenues() {
   };
 
   const save = async () => {
+    if (editor.mode === "closed") return;
     if (form.name.trim().length < 2 || !form.city.trim()) {
       toast.error("Name and city are required.");
       return;

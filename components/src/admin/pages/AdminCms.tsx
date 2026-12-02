@@ -63,10 +63,10 @@ function BannersTab({ myRole }: { myRole: AdminRole }) {
   const [loading, setLoading] = useState(true);
 
   const load = () => {
-    api
+    return api
       .listBanners()
       .then(setBanners)
-      .catch((e) => toast.error((e as Error).message || "Failed to load banners"))
+      .catch((e) => { toast.error((e as Error).message || "Failed to load banners"); })
       .finally(() => setLoading(false));
   };
   useEffect(() => { load(); }, []);
@@ -88,10 +88,10 @@ function EventBannersTab() {
   const [loading, setLoading] = useState(true);
 
   const load = () => {
-    api
+    return api
       .admin.listEventBanners()
       .then(setBanners)
-      .catch((e) => toast.error((e as Error).message || "Failed to load event banners"))
+      .catch((e) => { toast.error((e as Error).message || "Failed to load event banners"); })
       .finally(() => setLoading(false));
   };
   useEffect(() => { load(); }, []);

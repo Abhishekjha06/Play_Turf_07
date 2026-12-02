@@ -7,9 +7,6 @@ export async function signInWithGoogle(role: "user" | "admin" | "client" = "user
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
-        data: {
-          role: role,
-        }
       },
     });
     if (error) throw new Error(error.message);

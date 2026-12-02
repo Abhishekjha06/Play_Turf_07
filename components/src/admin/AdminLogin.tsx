@@ -45,7 +45,7 @@ export default function AdminLogin() {
   const [mfaCode, setMfaCode] = useState("");
   const [mfaError, setMfaError] = useState<string | null>(null);
 
-  const continueAdminSignIn = useCallback(async (canContinue = () => true) => {
+  const continueAdminSignIn = useCallback(async (canContinue: () => boolean = () => true) => {
     const factors = (await withTimeout(listFactors())).filter((factor) => factor.status === "verified");
     const needsMfa = factors.length > 0 && (await withTimeout(getAalStatus())).current !== "aal2";
     if (!canContinue()) return;

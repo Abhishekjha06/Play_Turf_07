@@ -256,6 +256,7 @@ export async function hostOpenGame(payload: CreateGamePayload): Promise<{ game: 
         status: b.status,
         payment_id: b.payment_id,
         created_at: b.created_at,
+        sport: b.sport || payload.sport,
       };
     }
   }
@@ -277,6 +278,7 @@ export async function hostOpenGame(payload: CreateGamePayload): Promise<{ game: 
       amount: pricePerPlayer,
       status: "confirmed",
       payment_id: `pay_${gameId}`,
+      sport: payload.sport,
       created_at: new Date().toISOString(),
     };
   }

@@ -11,7 +11,7 @@
     "build:dev": "vite build --mode development",
     "seo:assets": "node scripts/generate-seo-assets.mjs",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

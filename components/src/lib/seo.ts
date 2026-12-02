@@ -89,7 +89,7 @@ export function slugMatches(value: string | undefined, param: string): boolean {
 // Head tag management
 // ---------------------------------------------------------------------------
 
-type SeoInput = {
+export type SeoInput = {
   /** Page <title> (full string, ~50-60 chars ideal). */
   title: string;
   description: string;

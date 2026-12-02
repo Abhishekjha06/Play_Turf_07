@@ -619,9 +619,8 @@ function HeaderSearchBar() {
       }}
     >
       <motion.label
-        whileFocusWithin={{ scale: 1.015 }}
         transition={{ duration: 0.2 }}
-        className="flex items-center gap-3 px-5 cursor-text focus-within:shadow-[0_0_0_2px_hsl(var(--primary)/0.45)]"
+        className="flex items-center gap-3 px-5 cursor-text transition-transform focus-within:scale-[1.015] focus-within:shadow-[0_0_0_2px_hsl(var(--primary)/0.45)]"
         style={{
           height: "56px",
           background: "rgba(255,255,255,0.15)",

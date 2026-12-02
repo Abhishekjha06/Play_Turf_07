@@ -4,6 +4,19 @@
   "outputDirectory": "components/dist",
   "framework": "vite",
   "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "play-turf-git-main-abhishekjha06s-projects.vercel.app"
+        }
+      ],
+      "destination": "https://play-turf.in/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/sitemap.xml",

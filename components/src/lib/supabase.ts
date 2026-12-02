@@ -142,13 +142,13 @@ export async function requireSupabase(): Promise<SupabaseClient> {
  * Wraps a promise with a timeout. If the promise doesn't resolve in the given milliseconds,
  * it rejects with a timeout error.
  */
-export function withTimeout<T>(promise: Promise<T>, ms = 8000): Promise<T> {
+export function withTimeout<T>(promise: PromiseLike<T>, ms = 8000): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(new Error("Supabase query timed out"));
     }, ms);
 
-    promise
+    Promise.resolve(promise)
       .then((res) => {
         clearTimeout(timer);
         resolve(res);

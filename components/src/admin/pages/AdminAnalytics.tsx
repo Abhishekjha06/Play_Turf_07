@@ -128,7 +128,7 @@ export default function AdminAnalytics() {
         <h3 className="mb-2 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">Venue performance</h3>
         <DataTable
           loading={loading}
-          rowKey={(v: { name: string }) => v.name}
+          rowKey={(v: (typeof topVenues)[number]) => v.name}
           rows={topVenues}
           columns={[
             { key: "venue", header: "Venue", render: (v) => <span className="text-xs font-bold text-zinc-100">{v.name}</span> },

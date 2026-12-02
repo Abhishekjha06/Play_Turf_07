@@ -105,13 +105,13 @@ export type BookingRow = {
 };
 
 /** One fetch, many aggregates — bookings table is small enough today. */
-export async function fetchBookingRows(): Promise<BookingRow[]> {
+export async function fetchBookingRows(limit = 5000): Promise<BookingRow[]> {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from("bookings")
     .select("id,status,date,start_time,amount,turf_id,turf_name,user_id,payment_id,created_at")
     .order("created_at", { ascending: false })
-    .limit(5000);
+    .limit(limit);
   if (error) throw error;
   return (data || []) as BookingRow[];
 }
@@ -139,7 +139,7 @@ export async function fetchTurfsAdmin(): Promise<{ rows: TurfRow[]; missingSchem
   const { data, error } = await supabase
     .from("turfs")
     .select("*")
-    .order("created_at", { ascending: false, nullFirst: false })
+    .order("created_at", { ascending: false, nullsFirst: false })
     .limit(1000);
   if (error) {
     if (isMissingSchemaError(error)) return { rows: [], missingSchema: true };
@@ -148,7 +148,18 @@ export async function fetchTurfsAdmin(): Promise<{ rows: TurfRow[]; missingSchem
   return { rows: (data || []) as unknown as TurfRow[], missingSchema: false };
 }
 
-export async function getOverviewStats() {
+type BookingOverview = {
+  total: number;
+  today: number;
+  pending: number;
+  confirmed: number;
+  cancelled: number;
+  completed: number;
+  bookingValue: number;
+  daily: { date: string; value: number }[];
+};
+
+export async function getOverviewStats(role: AdminRole) {
   const supabase = await getSupabase();
   type Filter = { col: string; op: "eq" | "gte" | "in"; val: string | number | string[] };
   const count = async (table: string, filters?: Filter[]) => {
@@ -163,46 +174,35 @@ export async function getOverviewStats() {
     return n ?? 0;
   };
 
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const rangeStart = new Date(today + "T00:00:00Z");
+  rangeStart.setUTCDate(rangeStart.getUTCDate() - 29);
+  const canReadBookings = hasPermission(role, "bookings.view");
+  const loadBookingOverview = async (): Promise<BookingOverview> => {
+    const { data, error } = await supabase.rpc("admin_booking_overview", {
+      p_start: rangeStart.toISOString().slice(0, 10),
+      p_end: today,
+    });
+    if (error?.code === "PGRST202") throw new Error("Apply supabase_booking_reliability.sql to load booking totals.");
+    if (error) throw error;
+    return data as BookingOverview;
+  };
   const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
 
   const [
     totalUsers, newUsers7d, turfOwners, admins,
-    totalVenues, totalBookings, games,
-    todayBookings, upcomingBookings, bookingRows,
+    totalVenues, games, bookingOverview, recentBookings,
   ] = await withTimeout(Promise.all([
     count("profiles"),
     count("profiles", [{ col: "created_at", op: "gte", val: weekAgo }]),
     count("profiles", [{ col: "role", op: "eq", val: "client" }]),
     count("profiles", [{ col: "role", op: "in", val: ["admin", "super_admin", "finance_admin", "content_admin", "support_admin"] }]),
     count("turfs"),
-    count("bookings"),
     count("games", [{ col: "status", op: "in", val: ["open", "full"] }]),
-    count("bookings", [{ col: "date", op: "eq", val: today }]),
-    count("bookings", [{ col: "date", op: "gte", val: today }]),
-    fetchBookingRows(),
+    canReadBookings ? loadBookingOverview() : Promise.resolve(null),
+    canReadBookings ? fetchBookingRows(6) : Promise.resolve([]),
   ]), 12000);
-  const norm = (s: string | null) => (s || "").toLowerCase();
-  const statusCount = (s: string) => bookingRows.filter((b) => norm(b.status) === s).length;
-  const confirmed = bookingRows.filter((b) => norm(b.status) === "confirmed");
-  // Venue revenue = confirmed booking amounts. Payments run through the
-  // simulated checkout — this is booking value, NOT settled revenue.
-  const bookingValue = confirmed.reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
-  const attempts = confirmed.length + statusCount("pending");
-  const conversion = attempts > 0 ? Math.round((confirmed.length / attempts) * 100) : 0;
-
-  return {
-    totalUsers, newUsers7d, turfOwners, admins,
-    totalVenues, totalBookings, games,
-    todayBookings, upcomingBookings,
-    pendingBookings: statusCount("pending"),
-    completedBookings: statusCount("completed"),
-    cancelledBookings: statusCount("cancelled"),
-    confirmedBookings: confirmed.length,
-    bookingValue,
-    conversion,
-    bookingRows,
-  };
+  return { totalUsers, newUsers7d, turfOwners, admins, totalVenues, games, bookingOverview, recentBookings };
 }
 
 // ---------------------------------------------------------------------------

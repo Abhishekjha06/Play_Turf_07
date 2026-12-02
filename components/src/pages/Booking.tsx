@@ -6,14 +6,11 @@ import { getSupabase } from "@/lib/supabase";
 import PushNotificationSettings from "@/components/PushNotificationSettings";
 import {
     CheckCircle2,
-    CreditCard,
     MapPin,
     Settings,
-    Smartphone,
     Tag,
     Trophy,
     User,
-    Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { MobileShell } from "@/layout/MobileShell";
@@ -52,12 +49,6 @@ const slots = [
     "06:00", "07:00", "08:00", "09:00", "10:00", "11:00",
     "12:00", "13:00", "14:00", "15:00", "16:00", "17:00",
     "18:00", "19:00", "20:00", "21:00", "22:00", "23:00"
-];
-
-const paymentMethods = [
-    { value: "UPI", label: "Fake UPI", icon: Smartphone },
-    { value: "Card", label: "Card", icon: CreditCard },
-    { value: "Wallet", label: "Wallet", icon: Wallet },
 ];
 
 function dateLabels() {
@@ -112,6 +103,7 @@ const BookingContent = () => {
     "";
 
     const normalizedSport = selectedSport.trim();
+    const requiresTeams = /\bcricket\b/i.test(normalizedSport);
 
     const { user } = useAuth();
     const cricket = useCricketBooking();
@@ -269,11 +261,6 @@ const BookingContent = () => {
             cricket.setAmount(total);
         }
     }, [total, cricket.state.amount, cricket]);
-
-    const initiatePayment = () => {
-        if (!turf || !slot) return;
-        trackEvent("Payment Started", { turfId: turf.id, amount: turf.price_per_hour, date, time: slot });
-    };
 
     const onBack = () => {
         if (step === "confirm") setStep("pick");
@@ -489,11 +476,11 @@ const BookingContent = () => {
         }
 
         // 4. Check teams
-        if (
+        if (requiresTeams && (
             !cricket.teamA ||
             !cricket.teamB ||
             cricket.teamA.id === cricket.teamB.id
-        ) {
+        )) {
             toast.error("Pick two different teams");
             return;
         }
@@ -508,7 +495,7 @@ const BookingContent = () => {
         });
 
         if (!validationResult.success) {
-            toast.error(validationResult.error.errors[0].message);
+            toast.error(validationResult.error.issues[0]?.message || "Check your booking details and try again.");
             return;
         }
 
@@ -542,13 +529,12 @@ const BookingContent = () => {
     const pay = async () => {
         if (!booking || !turf || !slot) return;
         try {
-            initiatePayment();
-            const b = await api.payMock(booking.id);
+            trackEvent("Demo Confirmation Started", { turfId: turf.id, date, time: slot });
+            const b = await api.payMock(booking.id, hours);
             setBooking(b);
             cricket.completeBooking();
             setStep("success");
 
-            trackEvent("Payment Success", { bookingId: b.id, amount: total });
             trackEvent("Booking Complete", {
                 turfId: turf.id,
                 landingPath,
@@ -556,10 +542,12 @@ const BookingContent = () => {
                 date,
                 time: slot,
                 amount: total,
+                demo: true,
             });
-            toast.success("Payment successful!");
+            toast.success("Demo booking confirmed. No payment was collected.");
         } catch (e) {
             toast.error((e as Error).message);
+            throw e;
         }
     };
 
@@ -639,11 +627,11 @@ const BookingContent = () => {
                             Step {step === "pick" ? 1 : step === "confirm" ? 2 : 3} of 3
                         </span>
                         <h2 className="text-xl font-black text-foreground font-display mt-1.5">
-                            {step === "pick" ? "Pick Match" : step === "confirm" ? "Confirm Bet & Pay" : "Payment Receipt"}
+                            {step === "pick" ? "Choose a slot" : step === "confirm" ? "Confirm demo booking" : "Booking receipt"}
                         </h2>
                         {step === "pick" && (
                             <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider mt-0.5">
-                                Choose your teams, date & time
+                                {requiresTeams ? "Choose your teams, date and time" : "Choose your date and time"}
                             </p>
                         )}
                     </div>
@@ -757,6 +745,7 @@ const BookingContent = () => {
                             cricket={cricket}
                             formatSlotTime={formatSlotTime}
                             selectedSport={selectedSport}
+                            requiresTeams={requiresTeams}
                         />
 
                         {/* BOTTOM ACTION BAR */}
@@ -787,7 +776,7 @@ const BookingContent = () => {
                                 </button>
                                 <button
                                     onClick={proceed}
-                                    disabled={!slot || !cricket.teamA || !cricket.teamB}
+                                    disabled={!slot || courtLoading || (requiresTeams && (!cricket.teamA || !cricket.teamB || cricket.teamA.id === cricket.teamB.id))}
                                     className="pressable h-11 px-6 rounded-full font-black text-xs tracking-wide bg-gradient-neon text-primary-foreground shadow-neon disabled:opacity-40 disabled:cursor-not-allowed border-none cursor-pointer"
                                 >
                                     Continue
@@ -807,7 +796,7 @@ const BookingContent = () => {
                             cricket={cricket}
                             total={total}
                             pay={pay}
-                            paymentMethods={paymentMethods}
+                            requiresTeams={requiresTeams}
                         />
                     </motion.div>
                 )}
@@ -822,6 +811,7 @@ const BookingContent = () => {
                         hours={hours}
                         placedAt={placedAt}
                         navigate={navigate}
+                        requiresTeams={requiresTeams}
                     />
                 )}
             </AnimatePresence>

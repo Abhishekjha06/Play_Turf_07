@@ -106,11 +106,11 @@ export default function AdminBookings() {
 
       {error && <p className="mb-3 rounded-xl border border-rose-400/25 bg-rose-400/[0.06] p-3 text-xs text-rose-300">{error}</p>}
 
-      <DataTable
+      <DataTable<BookingRow>
         loading={loading}
         rowKey={(r: BookingRow) => r.id}
         rows={pageRows}
-        onRowClick={setDetail}
+        onRowClick={(row) => setDetail(row)}
         columns={[
           {
             key: "id", header: "Booking",

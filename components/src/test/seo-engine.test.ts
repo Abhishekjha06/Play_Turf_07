@@ -80,7 +80,8 @@ describe("seo-engine slug service", () => {
 describe("seo-engine canonical builder", () => {
   it("uses env origin, falling back to the documented constant", () => {
     expect(siteOrigin({ VITE_SITE_ORIGIN: "https://Example.com/" })).toBe("https://example.com");
-    expect(siteOrigin({})).toMatch(/^https:\/\/.+vercel\.app$/);
+    expect(siteOrigin({})).toBe("https://play-turf.in");
+    expect(assertProductionOrigin({ VERCEL_ENV: "production" })).toBe("https://play-turf.in");
   });
 
   it("forces https, lowercase host, strips params/hash — page paths keep a trailing slash (vercel trailingSlash:true, amendment 7)", () => {

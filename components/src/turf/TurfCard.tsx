@@ -70,7 +70,6 @@ export const TurfCard = React.memo(function TurfCard({
         whileHover={prefersReducedMotion ? {} : "hover"}
         whileTap={prefersReducedMotion ? {} : "tap"}
         animate="rest"
-        // @ts-expect-error — framer accepts object spread
         {...(!prefersReducedMotion && { variants: { ...enterVariants, ...cardLift } })}
         data-testid={`turf-card-${turf.id}`}
         className="flex h-full"

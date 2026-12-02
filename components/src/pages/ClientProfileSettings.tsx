@@ -312,31 +312,6 @@ const ClientProfileSettings = () => {
                             </div>
                         </TabsContent>
 
-                        {/* Audit Logs Tab */}
-                        <TabsContent value="audit" className="space-y-3">
-                            <div className="card-panel rounded-2xl p-4 space-y-3">
-                                <div className="flex items-center gap-2 pb-1">
-                                    <History className="h-4 w-4 text-primary" />
-                                    <h2 className="font-semibold text-sm">Audit Logs</h2>
-                                </div>
-                                {auditLogs.map((log) => (
-                                    <div key={log.id} className="rounded-xl bg-panel p-3 space-y-1">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <p className="text-sm font-medium leading-snug">{log.action}</p>
-                                            <span className="text-[10px] px-2 py-0.5 rounded-full border border-white/10 text-muted2 shrink-0">
-                                                {log.ip}
-                                            </span>
-                                        </div>
-                                        <p className="text-xs text-muted2">
-                                            By {log.user} · {log.timestamp}
-                                        </p>
-                                    </div>
-                                ))}
-                                <p className="text-xs text-muted2 text-center pt-1">
-                                    Showing {auditLogs.length} most recent activities
-                                </p>
-                            </div>
-                        </TabsContent>
                     </Tabs>
                 </div>
             </div>

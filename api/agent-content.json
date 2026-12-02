@@ -1,12 +1,12 @@
 {
  "generatedAt": "2026-11-27T17:51:35.940Z",
- "origin": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app",
+ "origin": "https://play-turf.in",
  "organization": {
   "@context": "https://schema.org",
   "@type": "Organization",
   "name": "PlayTurf",
-  "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/",
-  "logo": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/playturf-logo.webp",
+  "url": "https://play-turf.in/",
+  "logo": "https://play-turf.in/playturf-logo.webp",
   "description": "PlayTurf lets players find and book sports turfs — football grounds, cricket pitches, futsal and box-cricket courts — with live slot availability.",
   "knowsAbout": [
    "Online Turf Booking",
@@ -613,7 +613,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Futsal Hub",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/futsal-hub-turf-4/",
+     "url": "https://play-turf.in/turf/futsal-hub-turf-4/",
      "description": "Indoor futsal arena, AC, FIFA-grade flooring.",
      "image": [
       "https://images.unsplash.com/photo-1575361204480-aadea25e6e68?auto=format&fit=crop&q=80&w=1200",
@@ -675,7 +675,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/futsal-hub-turf-4/",
+       "urlTemplate": "https://play-turf.in/turf/futsal-hub-turf-4/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -696,25 +696,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Delhi",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/delhi/"
+       "item": "https://play-turf.in/turfs/delhi/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Futsal Hub",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/futsal-hub-turf-4/"
+       "item": "https://play-turf.in/turf/futsal-hub-turf-4/"
       }
      ]
     }
@@ -876,7 +876,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Hilltop Grounds",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/hilltop-grounds-turf-5/",
+     "url": "https://play-turf.in/turf/hilltop-grounds-turf-5/",
      "description": "Scenic 7-a-side ground with mountain backdrop.",
      "image": [
       "https://images.unsplash.com/photo-1518063319789-7217e6706b04?auto=format&fit=crop&q=80&w=1200",
@@ -936,7 +936,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/hilltop-grounds-turf-5/",
+       "urlTemplate": "https://play-turf.in/turf/hilltop-grounds-turf-5/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -957,25 +957,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Bangalore",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/bangalore/"
+       "item": "https://play-turf.in/turfs/bangalore/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Hilltop Grounds",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/hilltop-grounds-turf-5/"
+       "item": "https://play-turf.in/turf/hilltop-grounds-turf-5/"
       }
      ]
     }
@@ -1063,7 +1063,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Greenfield Arena",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/greenfield-arena-turf-1/",
+     "url": "https://play-turf.in/turf/greenfield-arena-turf-1/",
      "description": "Premium 5-a-side floodlit turf in the heart of Indiranagar.",
      "image": [
       "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
@@ -1130,7 +1130,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/greenfield-arena-turf-1/",
+       "urlTemplate": "https://play-turf.in/turf/greenfield-arena-turf-1/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -1151,25 +1151,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Bangalore",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/bangalore/"
+       "item": "https://play-turf.in/turfs/bangalore/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Greenfield Arena",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/greenfield-arena-turf-1/"
+       "item": "https://play-turf.in/turf/greenfield-arena-turf-1/"
       }
      ]
     }
@@ -1335,7 +1335,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Arena 360",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/arena-360-turf-6/",
+     "url": "https://play-turf.in/turf/arena-360-turf-6/",
      "description": "Hybrid indoor arena for football and basketball.",
      "image": [
       "https://images.unsplash.com/photo-1505666287802-931dc83948e9?auto=format&fit=crop&q=80&w=1200",
@@ -1397,7 +1397,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/arena-360-turf-6/",
+       "urlTemplate": "https://play-turf.in/turf/arena-360-turf-6/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -1418,25 +1418,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Arena 360",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/arena-360-turf-6/"
+       "item": "https://play-turf.in/turf/arena-360-turf-6/"
       }
      ]
     }
@@ -1524,7 +1524,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Skyline Rooftop Turf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/skyline-rooftop-turf-turf-2/",
+     "url": "https://play-turf.in/turf/skyline-rooftop-turf-turf-2/",
      "description": "Rooftop turf with skyline views and cafe lounge.",
      "image": [
       "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
@@ -1591,7 +1591,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/skyline-rooftop-turf-turf-2/",
+       "urlTemplate": "https://play-turf.in/turf/skyline-rooftop-turf-turf-2/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -1612,25 +1612,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Skyline Rooftop Turf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/skyline-rooftop-turf-turf-2/"
+       "item": "https://play-turf.in/turf/skyline-rooftop-turf-turf-2/"
       }
      ]
     }
@@ -1718,7 +1718,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Turf India",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/turf-india-turf-11/",
+     "url": "https://play-turf.in/turf/turf-india-turf-11/",
      "description": "Turf India is a sports turf situated in Chembur West, Mumbai. Established in 1997, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
@@ -1785,7 +1785,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/turf-india-turf-11/",
+       "urlTemplate": "https://play-turf.in/turf/turf-india-turf-11/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -1806,25 +1806,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Turf India",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/turf-india-turf-11/"
+       "item": "https://play-turf.in/turf/turf-india-turf-11/"
       }
      ]
     }
@@ -1912,7 +1912,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Neel At Tote On The Turf Restaurant",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/neel-at-tote-on-the-turf-restaurant-turf-12/",
+     "url": "https://play-turf.in/turf/neel-at-tote-on-the-turf-restaurant-turf-12/",
      "description": "Neel At Tote On The Turf Restaurant is a sports turf situated in Dr Babasaheb Ambedkar Colony, Mumbai. It is located near Opposite Gate No 5 & 6, Mahalaxmi Race Course. Established in 2007, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
@@ -1989,7 +1989,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/neel-at-tote-on-the-turf-restaurant-turf-12/",
+       "urlTemplate": "https://play-turf.in/turf/neel-at-tote-on-the-turf-restaurant-turf-12/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -2010,25 +2010,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Neel At Tote On The Turf Restaurant",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/neel-at-tote-on-the-turf-restaurant-turf-12/"
+       "item": "https://play-turf.in/turf/neel-at-tote-on-the-turf-restaurant-turf-12/"
       }
      ]
     }
@@ -2112,7 +2112,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Fieldturf Tarkett India",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/fieldturf-tarkett-india-turf-13/",
+     "url": "https://play-turf.in/turf/fieldturf-tarkett-india-turf-13/",
      "description": "Fieldturf Tarkett India is a sports turf situated in Lohar Chawl, Mumbai. It is located near Near Gt Hospital. Established in 2004, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
@@ -2173,7 +2173,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/fieldturf-tarkett-india-turf-13/",
+       "urlTemplate": "https://play-turf.in/turf/fieldturf-tarkett-india-turf-13/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -2194,25 +2194,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Fieldturf Tarkett India",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/fieldturf-tarkett-india-turf-13/"
+       "item": "https://play-turf.in/turf/fieldturf-tarkett-india-turf-13/"
       }
      ]
     }
@@ -2300,7 +2300,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Versiturf Pvt Ltd",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/versiturf-pvt-ltd-turf-14/",
+     "url": "https://play-turf.in/turf/versiturf-pvt-ltd-turf-14/",
      "description": "Versiturf Pvt Ltd is a sports turf situated in Andheri East, Mumbai. It is located near Near Mirador Hotel, Chakala. Established in 2010, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
@@ -2361,7 +2361,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/versiturf-pvt-ltd-turf-14/",
+       "urlTemplate": "https://play-turf.in/turf/versiturf-pvt-ltd-turf-14/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -2382,25 +2382,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Versiturf Pvt Ltd",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/versiturf-pvt-ltd-turf-14/"
+       "item": "https://play-turf.in/turf/versiturf-pvt-ltd-turf-14/"
       }
      ]
     }
@@ -2488,7 +2488,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Green Spaces Turf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/green-spaces-turf-turf-15/",
+     "url": "https://play-turf.in/turf/green-spaces-turf-turf-15/",
      "description": "Green Spaces Turf is a sports turf situated in Andheri East, Mumbai. It is located near Opposite Hyundai Car Showroom. Established in 2000, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
@@ -2549,7 +2549,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/green-spaces-turf-turf-15/",
+       "urlTemplate": "https://play-turf.in/turf/green-spaces-turf-turf-15/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -2570,25 +2570,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Green Spaces Turf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/green-spaces-turf-turf-15/"
+       "item": "https://play-turf.in/turf/green-spaces-turf-turf-15/"
       }
      ]
     }
@@ -2676,7 +2676,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Totally Turf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/totally-turf-turf-16/",
+     "url": "https://play-turf.in/turf/totally-turf-turf-16/",
      "description": "Totally Turf is a sports turf situated in Chembur East, Mumbai. It is located near Next to Diamond Garden. Established in 2014, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
@@ -2727,7 +2727,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/totally-turf-turf-16/",
+       "urlTemplate": "https://play-turf.in/turf/totally-turf-turf-16/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -2748,25 +2748,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Totally Turf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/totally-turf-turf-16/"
+       "item": "https://play-turf.in/turf/totally-turf-turf-16/"
       }
      ]
     }
@@ -2854,7 +2854,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Cambridge Turf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/cambridge-turf-turf-17/",
+     "url": "https://play-turf.in/turf/cambridge-turf-turf-17/",
      "description": "Cambridge Turf is a sports turf situated in Kandivali East, Mumbai. It is located near Opposite Gokul Heights,Thakur Complex. Established in 2015, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
@@ -2905,7 +2905,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/cambridge-turf-turf-17/",
+       "urlTemplate": "https://play-turf.in/turf/cambridge-turf-turf-17/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -2926,25 +2926,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Cambridge Turf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/cambridge-turf-turf-17/"
+       "item": "https://play-turf.in/turf/cambridge-turf-turf-17/"
       }
      ]
     }
@@ -3032,7 +3032,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Hidesturff",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/hidesturff-turf-19/",
+     "url": "https://play-turf.in/turf/hidesturff-turf-19/",
      "description": "Hidesturff is a sports turf situated in Dharavi, Mumbai. It is located near Near Ashok Mill Compound. Established in 2010, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
@@ -3083,7 +3083,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/hidesturff-turf-19/",
+       "urlTemplate": "https://play-turf.in/turf/hidesturff-turf-19/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -3104,25 +3104,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Hidesturff",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/hidesturff-turf-19/"
+       "item": "https://play-turf.in/turf/hidesturff-turf-19/"
       }
      ]
     }
@@ -3210,7 +3210,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "St Andrews Turf Park",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/st-andrews-turf-park-turf-20/",
+     "url": "https://play-turf.in/turf/st-andrews-turf-park-turf-20/",
      "description": "St Andrews Turf Park is a sports turf situated in Bandra West, Mumbai. It is located near Opposite Chand Terrace, Near Holy Family Hospital. Established in 2016, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
@@ -3261,7 +3261,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/st-andrews-turf-park-turf-20/",
+       "urlTemplate": "https://play-turf.in/turf/st-andrews-turf-park-turf-20/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -3282,25 +3282,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "St Andrews Turf Park",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/st-andrews-turf-park-turf-20/"
+       "item": "https://play-turf.in/turf/st-andrews-turf-park-turf-20/"
       }
      ]
     }
@@ -3388,7 +3388,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Furnishturf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/furnishturf-turf-21/",
+     "url": "https://play-turf.in/turf/furnishturf-turf-21/",
      "description": "Furnishturf is a sports turf situated in Nariman Point, Mumbai. Established in 2017, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
@@ -3439,7 +3439,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/furnishturf-turf-21/",
+       "urlTemplate": "https://play-turf.in/turf/furnishturf-turf-21/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -3460,25 +3460,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Furnishturf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/furnishturf-turf-21/"
+       "item": "https://play-turf.in/turf/furnishturf-turf-21/"
       }
      ]
     }
@@ -3566,7 +3566,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "JB Turf Cricket & Football Sports Ground",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/jb-turf-cricket-football-sports-ground-turf-22/",
+     "url": "https://play-turf.in/turf/jb-turf-cricket-football-sports-ground-turf-22/",
      "description": "JB Turf Cricket & Football Sports Ground is a sports turf situated in Borivali West, Mumbai. It is located near Near SK Resort. Established in 2015, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
@@ -3617,7 +3617,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/jb-turf-cricket-football-sports-ground-turf-22/",
+       "urlTemplate": "https://play-turf.in/turf/jb-turf-cricket-football-sports-ground-turf-22/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -3638,25 +3638,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "JB Turf Cricket & Football Sports Ground",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/jb-turf-cricket-football-sports-ground-turf-22/"
+       "item": "https://play-turf.in/turf/jb-turf-cricket-football-sports-ground-turf-22/"
       }
      ]
     }
@@ -3744,7 +3744,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "NSF Turf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/nsf-turf-turf-23/",
+     "url": "https://play-turf.in/turf/nsf-turf-turf-23/",
      "description": "NSF Turf is a sports turf situated in Kandivali West, Mumbai. It is located near Opposite Samta Krida Bhavan. Established in 2017, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
@@ -3795,7 +3795,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/nsf-turf-turf-23/",
+       "urlTemplate": "https://play-turf.in/turf/nsf-turf-turf-23/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -3816,25 +3816,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "NSF Turf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/nsf-turf-turf-23/"
+       "item": "https://play-turf.in/turf/nsf-turf-turf-23/"
       }
      ]
     }
@@ -3922,7 +3922,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Trickshot Sports Turf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/trickshot-sports-turf-turf-24/",
+     "url": "https://play-turf.in/turf/trickshot-sports-turf-turf-24/",
      "description": "Trickshot Sports Turf is a sports turf situated in Dharavi, Mumbai. It is located near Opposite Maharastra Nature Park Near Dharavi Bus Depot. Established in 2017, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
@@ -3973,7 +3973,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/trickshot-sports-turf-turf-24/",
+       "urlTemplate": "https://play-turf.in/turf/trickshot-sports-turf-turf-24/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -3994,25 +3994,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Trickshot Sports Turf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/trickshot-sports-turf-turf-24/"
+       "item": "https://play-turf.in/turf/trickshot-sports-turf-turf-24/"
       }
      ]
     }
@@ -4100,7 +4100,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Artificial Turf Installtion",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/artificial-turf-installtion-turf-25/",
+     "url": "https://play-turf.in/turf/artificial-turf-installtion-turf-25/",
      "description": "Artificial Turf Installtion is a sports turf situated in Chembur East, Mumbai. Established in 2014, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
@@ -4151,7 +4151,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/artificial-turf-installtion-turf-25/",
+       "urlTemplate": "https://play-turf.in/turf/artificial-turf-installtion-turf-25/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -4172,25 +4172,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Artificial Turf Installtion",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/artificial-turf-installtion-turf-25/"
+       "item": "https://play-turf.in/turf/artificial-turf-installtion-turf-25/"
       }
      ]
     }
@@ -4278,7 +4278,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Velankanni Sport Astro Turf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/velankanni-sport-astro-turf-turf-26/",
+     "url": "https://play-turf.in/turf/velankanni-sport-astro-turf-turf-26/",
      "description": "Velankanni Sport Astro Turf is a sports turf situated in Madh Island, Mumbai. Established in 2016, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
@@ -4329,7 +4329,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/velankanni-sport-astro-turf-turf-26/",
+       "urlTemplate": "https://play-turf.in/turf/velankanni-sport-astro-turf-turf-26/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -4350,25 +4350,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Velankanni Sport Astro Turf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/velankanni-sport-astro-turf-turf-26/"
+       "item": "https://play-turf.in/turf/velankanni-sport-astro-turf-turf-26/"
       }
      ]
     }
@@ -4456,7 +4456,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Battlefield Turf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/battlefield-turf-turf-29/",
+     "url": "https://play-turf.in/turf/battlefield-turf-turf-29/",
      "description": "Battlefield Turf is a sports turf situated in Andheri East, Mumbai. It is located near Near Metro Station. Established in 2018, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
@@ -4507,7 +4507,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/battlefield-turf-turf-29/",
+       "urlTemplate": "https://play-turf.in/turf/battlefield-turf-turf-29/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -4528,25 +4528,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Mumbai",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+       "item": "https://play-turf.in/turfs/mumbai/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Battlefield Turf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/battlefield-turf-turf-29/"
+       "item": "https://play-turf.in/turf/battlefield-turf-turf-29/"
       }
      ]
     }
@@ -4738,7 +4738,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Nine Stars Turfs X SportVot",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/nine-stars-turfs-x-sportvot-turf-7-re/",
+     "url": "https://play-turf.in/turf/nine-stars-turfs-x-sportvot-turf-7-re/",
      "description": "Year of Establishment - 2018",
      "image": [
       "https://images.unsplash.com/photo-1518063319789-7217e6706b04?auto=format&fit=crop&q=80&w=800",
@@ -4815,7 +4815,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/nine-stars-turfs-x-sportvot-turf-7-re/",
+       "urlTemplate": "https://play-turf.in/turf/nine-stars-turfs-x-sportvot-turf-7-re/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -4836,25 +4836,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Dahisar East",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/dahisar-east/"
+       "item": "https://play-turf.in/turfs/dahisar-east/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Nine Stars Turfs X SportVot",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/nine-stars-turfs-x-sportvot-turf-7-re/"
+       "item": "https://play-turf.in/turf/nine-stars-turfs-x-sportvot-turf-7-re/"
       }
      ]
     }
@@ -5020,7 +5020,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "BoxCric Cage",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/boxcric-cage-turf-3/",
+     "url": "https://play-turf.in/turf/boxcric-cage-turf-3/",
      "description": "Box cricket arena with pro-grade matting and nets.",
      "image": [
       "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&q=80&w=1200",
@@ -5083,7 +5083,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/boxcric-cage-turf-3/",
+       "urlTemplate": "https://play-turf.in/turf/boxcric-cage-turf-3/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -5104,25 +5104,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Hyderabad",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/hyderabad/"
+       "item": "https://play-turf.in/turfs/hyderabad/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "BoxCric Cage",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/boxcric-cage-turf-3/"
+       "item": "https://play-turf.in/turf/boxcric-cage-turf-3/"
       }
      ]
     }
@@ -5288,7 +5288,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Smashin Sports Turf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-sports-turf-turf-18/",
+     "url": "https://play-turf.in/turf/smashin-sports-turf-turf-18/",
      "description": "Smashin Sports Turf is a sports turf situated in KHADAKPADA-KALYAN WEST, Kalyan. It is located near Gurudev Nx Hotel. Established in 2016, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
@@ -5339,7 +5339,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-sports-turf-turf-18/",
+       "urlTemplate": "https://play-turf.in/turf/smashin-sports-turf-turf-18/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -5360,25 +5360,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Kalyan",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/kalyan/"
+       "item": "https://play-turf.in/turfs/kalyan/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Smashin Sports Turf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-sports-turf-turf-18/"
+       "item": "https://play-turf.in/turf/smashin-sports-turf-turf-18/"
       }
      ]
     }
@@ -5466,7 +5466,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Smashin Turf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-turf-turf-28/",
+     "url": "https://play-turf.in/turf/smashin-turf-turf-28/",
      "description": "Smashin Turf is a sports turf situated in Vishnu Nagar-Kalyan West, Kalyan. It is located near Opposite Anant Regency Phase 1. Established in 2016, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
@@ -5517,7 +5517,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-turf-turf-28/",
+       "urlTemplate": "https://play-turf.in/turf/smashin-turf-turf-28/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -5538,25 +5538,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Kalyan",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/kalyan/"
+       "item": "https://play-turf.in/turfs/kalyan/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Smashin Turf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-turf-turf-28/"
+       "item": "https://play-turf.in/turf/smashin-turf-turf-28/"
       }
      ]
     }
@@ -5722,7 +5722,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Lff Turf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/lff-turf-turf-27/",
+     "url": "https://play-turf.in/turf/lff-turf-turf-27/",
      "description": "Lff Turf is a sports turf situated in SHIVAR GARDEN-MIRA ROAD EAST, Thane. It is located near Near Shivar Garden,Opposite Brahma Dev Temple, Opposite Mfc Chikan. Established in 2018, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
@@ -5773,7 +5773,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/lff-turf-turf-27/",
+       "urlTemplate": "https://play-turf.in/turf/lff-turf-turf-27/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -5794,25 +5794,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Thane",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/thane/"
+       "item": "https://play-turf.in/turfs/thane/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Lff Turf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/lff-turf-turf-27/"
+       "item": "https://play-turf.in/turf/lff-turf-turf-27/"
       }
      ]
     }
@@ -5978,7 +5978,7 @@
      "@context": "https://schema.org",
      "@type": "SportsActivityLocation",
      "name": "Suvidha Astroturf",
-     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/suvidha-astroturf-turf-30/",
+     "url": "https://play-turf.in/turf/suvidha-astroturf-turf-30/",
      "description": "Suvidha Astroturf is a sports turf situated in Vasai West, Palghar. It is located near Near Malungi Wadi. Established in 2018, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
      "image": [
       "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
@@ -6029,7 +6029,7 @@
       "@type": "ReserveAction",
       "target": {
        "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/suvidha-astroturf-turf-30/",
+       "urlTemplate": "https://play-turf.in/turf/suvidha-astroturf-turf-30/",
        "inLanguage": "en-IN",
        "actionPlatform": [
         "http://schema.org/DesktopWebPlatform",
@@ -6050,25 +6050,25 @@
        "@type": "ListItem",
        "position": 1,
        "name": "Home",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+       "item": "https://play-turf.in/"
       },
       {
        "@type": "ListItem",
        "position": 2,
        "name": "Turfs",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+       "item": "https://play-turf.in/turfs/"
       },
       {
        "@type": "ListItem",
        "position": 3,
        "name": "Palghar",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/palghar/"
+       "item": "https://play-turf.in/turfs/palghar/"
       },
       {
        "@type": "ListItem",
        "position": 4,
        "name": "Suvidha Astroturf",
-       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/suvidha-astroturf-turf-30/"
+       "item": "https://play-turf.in/turf/suvidha-astroturf-turf-30/"
       }
      ]
     }

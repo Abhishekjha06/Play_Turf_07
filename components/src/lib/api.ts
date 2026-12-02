@@ -129,8 +129,8 @@ getCourtAvailability: (
     sport
   ),
 
-payMock: (bookingId: string) =>
-  bookingsModule.payMock(bookingId),
+payMock: (bookingId: string, expectedHours?: number) =>
+  bookingsModule.payMock(bookingId, expectedHours),
 
 myBookings: () =>
   bookingsModule.myBookings(() => authModule.me()),

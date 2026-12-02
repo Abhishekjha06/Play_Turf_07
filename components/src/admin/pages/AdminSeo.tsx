@@ -22,7 +22,7 @@ import {
 import { PermissionGuard } from "../AdminLayout";
 import {
   deleteSeoPage, fetchTurfsAdmin, isMissingSchemaError, listSeoPages, upsertSeoPage,
-  type SeoPageRow,
+  type SeoPageRow, type SiteSettings,
 } from "../admin-api";
 import type { AdminRole } from "../admin-rbac";
 
@@ -137,7 +137,7 @@ export default function AdminSeo() {
       setPagesMissing(p.missingSchema);
       const t = await fetchTurfsAdmin().catch(() => ({ rows: [], missingSchema: false }));
       setTurfs({ rows: t.rows });
-      const s = await getSiteSettings().catch(() => ({ settings: {}, missingSchema: true }));
+      const s = await getSiteSettings().catch(() => ({ settings: {} as SiteSettings, missingSchema: true }));
       setGlobalMissing(s.missingSchema);
       setGlobal((g) => ({
         ...g,

@@ -881,11 +881,12 @@ PlayTurf is designed for rapid delivery using automated CI/CD pipelines.
      ```env
      VITE_SUPABASE_URL=https://your-project.supabase.co
      VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
-     VITE_SITE_ORIGIN=https://your-public-domain.example
+     VITE_SITE_ORIGIN=https://play-turf.in
      ```
-   - Use your actual public domain for `VITE_SITE_ORIGIN`. The production build rejects the fallback Vercel URL.
+   - Assign `play-turf.in` as the Production domain in Vercel. The production build rejects a `vercel.app` value for `VITE_SITE_ORIGIN`.
    - Apply `supabase_admin_rbac.sql` and then `supabase_seo_001_foundation.sql` to the Supabase project configured in Vercel if those migrations are pending. The SEO build reads published venues using `public.turfs.status` even when the database-backed engine is disabled.
    - To enable the database-backed engine and sitemap, finish applying the remaining SEO migrations and set `VITE_SEO_ENGINE_ENABLED=1` and `VITE_SEO_SITEMAP_ENABLED=1` before deploying.
+   - Apply `supabase_booking_reliability.sql` after the admin hardening migration and before deploying the demo booking and admin dashboard changes.
 
 ---
 
