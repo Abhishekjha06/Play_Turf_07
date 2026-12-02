@@ -86,7 +86,7 @@ function scheduleRevalidation(delayMs = 30_000) {
 }
 
 export async function refreshUser() {
-  validationEpoch++; // any newer call supersedes pending timers
+  const epoch = ++validationEpoch;
   clearRevalidation();
   _loading = true; emit();
   initSupabaseListener(); // lazy init on first use
@@ -99,8 +99,10 @@ export async function refreshUser() {
     // token has NOT been validated yet. We render it to avoid a flicker, then
     // immediately validate below.
     const { data: { session } } = await supabase.auth.getSession();
+    if (epoch !== validationEpoch) return;
     if (session?.user) {
       const profile = await fetchProfile(supabase, session.user.id);
+      if (epoch !== validationEpoch) return;
       _user = mapAuthUser(session.user, profile.role, profile.avatarId);
       _loading = false; emit();
     }
@@ -112,6 +114,7 @@ export async function refreshUser() {
     let { data: { user: validatedUser }, error: authError } = await withTimeout(
       supabase.auth.getUser(), 8000
     );
+    if (epoch !== validationEpoch) return;
     if (authError || !validatedUser) {
       ({ data: { user: validatedUser }, error: authError } = await withTimeout(
         supabase.auth.getUser(), 8000
@@ -124,6 +127,7 @@ export async function refreshUser() {
       if (isRejectedByServer || !session?.user) {
         console.warn("getUser() validation failed — session is invalid, revoked, or expired:", authError);
         await supabase.auth.signOut();
+        if (epoch !== validationEpoch) return;
         _user = null;
       } else {
         // Network/timeout/5xx while a local session exists: keep the
@@ -135,9 +139,11 @@ export async function refreshUser() {
       }
     } else {
       const profile = await fetchProfile(supabase, validatedUser.id);
+      if (epoch !== validationEpoch) return;
       _user = mapAuthUser(validatedUser, profile.role, profile.avatarId);
     }
   } catch (err) {
+    if (epoch !== validationEpoch) return;
     // withTimeout() throws on timeout — same transient-failure policy: keep an
     // existing session-derived user and re-validate, otherwise stay signed out.
     console.error("Supabase refreshUser error:", err);
@@ -153,36 +159,24 @@ export function initSupabaseListener() {
   if (_supabaseInit) return;
   _supabaseInit = true;
   getSupabase().then(supabase => {
-    supabase.auth.onAuthStateChange(async (event, session) => {
-      _loading = true; emit();
-      try {
-        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-          const user = session?.user;
-          if (user) {
-            const profile = await fetchProfile(supabase, user.id);
-            _user = mapAuthUser(user, profile.role, profile.avatarId);
-          }
-        } else if (event === 'INITIAL_SESSION') {
-          const user = session?.user;
-          if (user) {
-            const profile = await fetchProfile(supabase, user.id);
-            _user = mapAuthUser(user, profile.role, profile.avatarId);
-            supabase.auth.getUser().then(({ data: { user: validated }, error }) => {
-              if (error || !validated) {
-                console.warn("INITIAL_SESSION validation failed — signing out");
-                void supabase.auth.signOut().then(() => { _user = null; emit(); });
-              }
-            });
-          }
-        } else if (event === 'SIGNED_OUT') {
-          _user = null;
-        }
-      } catch (err) {
-        console.error("onAuthStateChange error:", err);
-      } finally {
+    let pendingRefresh: ReturnType<typeof setTimeout> | undefined;
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        clearTimeout(pendingRefresh);
+        validationEpoch++;
+        clearRevalidation();
+        _user = null;
         _loading = false;
         emit();
+        return;
       }
+      if (!session?.user || (event !== "SIGNED_IN" && event !== "TOKEN_REFRESHED")) return;
+      // Supabase holds its auth lock until this callback returns.
+      clearTimeout(pendingRefresh);
+      const epoch = validationEpoch;
+      pendingRefresh = setTimeout(() => {
+        if (epoch === validationEpoch) void refreshUser();
+      }, 0);
     });
   }).catch(err => {
     console.error("Failed to setup Supabase auth state listener:", err);

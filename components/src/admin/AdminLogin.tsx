@@ -8,17 +8,18 @@
  * No shared keyword, no hardcoded credentials. New admins are provisioned by
  * an existing Super Admin creating their auth user + profile role.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { KeyRound, Loader2, Lock, Mail, ShieldCheck, Smartphone } from "lucide-react";
 import { api } from "@/lib/api";
+import { refreshUser } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase";
 import { checkRateLimit, recordRateLimitAttempt } from "@/lib/rate-limit";
 import { useSeo } from "@/hooks/use-seo";
 import { getAalStatus, listFactors, verifyTotp } from "./admin-mfa";
 import { isAdminRole } from "./admin-rbac";
 
-type Step = "credentials" | "mfa" | "mfa-enroll-hint";
+type Step = "credentials" | "mfa";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -44,20 +45,37 @@ export default function AdminLogin() {
   const [mfaCode, setMfaCode] = useState("");
   const [mfaError, setMfaError] = useState<string | null>(null);
 
-  // Already signed in as an admin? Straight in.
+  const continueAdminSignIn = useCallback(async (canContinue = () => true) => {
+    const factors = (await listFactors()).filter((factor) => factor.status === "verified");
+    const needsMfa = factors.length > 0 && (await getAalStatus()).current !== "aal2";
+    if (!canContinue()) return;
+    if (needsMfa) {
+      setMfaFactors(factors.map((factor) => ({ id: factor.id, name: factor.friendly_name || "Authenticator" })));
+      setStep("mfa");
+      return;
+    }
+    await refreshUser();
+    if (canContinue()) navigate(next, { replace: true });
+  }, [navigate, next]);
+
   useEffect(() => {
-    (async () => {
+    let cancelled = false;
+    const canContinue = () => !cancelled && !stepRef.current;
+    void (async () => {
       const supabase = await getSupabase();
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user || stepRef.current) return;
+      if (!user || !canContinue()) return;
       const { data: profile } = await supabase
         .from("profiles")
         .select("role")
         .eq("id", user.id)
         .maybeSingle();
-      if (isAdminRole(profile?.role)) navigate(next, { replace: true });
-    })();
-  }, [navigate, next]);
+      if (isAdminRole(profile?.role) && canContinue()) await continueAdminSignIn(canContinue);
+    })().catch(() => {
+      if (canContinue()) setError("Could not check your existing session. Please sign in again.");
+    });
+    return () => { cancelled = true; };
+  }, [continueAdminSignIn]);
 
   const handleCredentials = async () => {
     if (stepRef.current) return;
@@ -85,16 +103,7 @@ export default function AdminLogin() {
       }
 
       // Second factor: if TOTP factors are enrolled, require AAL2 now.
-      const factors = await listFactors().catch(() => []);
-      if (factors.length > 0) {
-        const aal = await getAalStatus();
-        if (aal.current !== "aal2") {
-          setMfaFactors(factors.filter((f) => f.status === "verified").map((f) => ({ id: f.id, name: f.friendly_name || "Authenticator" })));
-          setStep("mfa");
-          return;
-        }
-      }
-      navigate(next, { replace: true });
+      await continueAdminSignIn();
     } catch (e) {
       setError((e as Error).message || "Sign-in failed.");
     } finally {
@@ -121,6 +130,7 @@ export default function AdminLogin() {
         setMfaError("Second factor could not be verified. Sign in again.");
         return;
       }
+      await refreshUser();
       navigate(next, { replace: true });
     } catch (e) {
       setMfaError((e as Error).message || "Verification failed.");

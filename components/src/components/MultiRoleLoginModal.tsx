@@ -11,9 +11,10 @@ export const MultiRoleLoginModal: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const inAdminPanel = /^\/admin(?:\/|$)/i.test(location.pathname);
 
   useEffect(() => {
-    if (loading || !user) {
+    if (loading || !user || inAdminPanel) {
       setIsOpen(false);
       return;
     }
@@ -27,9 +28,9 @@ export const MultiRoleLoginModal: React.FC = () => {
     } else {
       setIsOpen(false);
     }
-  }, [user, loading, location.pathname]);
+  }, [user, loading, location.pathname, inAdminPanel]);
 
-  if (!isOpen || !user) return null;
+  if (!isOpen || !user || inAdminPanel) return null;
 
   const handleSelectMode = (mode: "super_admin" | "admin" | "client" | "user", redirectPath: string) => {
     sessionStorage.setItem("selected_mode", mode);

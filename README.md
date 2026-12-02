@@ -884,7 +884,8 @@ PlayTurf is designed for rapid delivery using automated CI/CD pipelines.
      VITE_SITE_ORIGIN=https://your-public-domain.example
      ```
    - Use your actual public domain for `VITE_SITE_ORIGIN`. The production build rejects the fallback Vercel URL.
-   - To enable the database-backed engine and sitemap, apply the SEO migrations and set `VITE_SEO_ENGINE_ENABLED=1` and `VITE_SEO_SITEMAP_ENABLED=1` before deploying.
+   - Apply `supabase_admin_rbac.sql` and then `supabase_seo_001_foundation.sql` to the Supabase project configured in Vercel if those migrations are pending. The SEO build reads published venues using `public.turfs.status` even when the database-backed engine is disabled.
+   - To enable the database-backed engine and sitemap, finish applying the remaining SEO migrations and set `VITE_SEO_ENGINE_ENABLED=1` and `VITE_SEO_SITEMAP_ENABLED=1` before deploying.
 
 ---
 

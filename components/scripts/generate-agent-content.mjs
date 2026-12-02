@@ -7,6 +7,7 @@
  * Wired as part of the prebuild (after the sitemap).
  */
 import fs from "node:fs";
+import { fetchSeoTurfs } from "./fetch-seo-turfs.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { siteOrigin, assertProductionOrigin, buildRuntimeSeoConfig, canonicalizeUrl } from "../src/lib/seo-engine/canonical.shared.mjs";
@@ -50,41 +51,6 @@ function slugify(text) {
 }
 
 const sportOk = (s) => /^[a-z][a-z0-9 &-]{1,30}$/i.test(s) && !/test|demo|sample|debug/i.test(s);
-
-async function fetchTurfs() {
-  const env = { ...readViteEnv(), ...process.env };
-  if (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY) return [];
-  // Amendment 1: published-only, with graceful degradation before migration
-  // 001 adds the status column to the live DB.
-  const attempt = async (filtered) => {
-    const qs = filtered ? "select=*&status=eq.published" : "select=*";
-    const res = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/turfs?${qs}`, {
-      headers: { apikey: env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${env.VITE_SUPABASE_ANON_KEY}` },
-    });
-    if (!res.ok) throw new Error(String(res.status) + (filtered ? " (filtered)" : ""));
-    return res.json();
-  };
-  try {
-    return await attempt(true);
-  } catch (err) {
-    if (!/\(filtered\)/.test(err.message)) {
-      console.warn(`⚠ agent-content: could not fetch venues (${err.message}) — venue routes omitted this build.`);
-      return [];
-    }
-    if (resolveSeoFlags(env).allowUnfilteredTurfsFallback) {
-      console.warn("⚠ agent-content: SEO_ALLOW_UNFILTERED_TURFS=1 — falling back to unfiltered read (pre-migration mode).");
-      try {
-        return await attempt(false);
-      } catch (err2) {
-        console.warn(`⚠ agent-content: could not fetch venues (${err2.message}) — venue routes omitted this build.`);
-        return [];
-      }
-    }
-    // Item 1: fail loud by default.
-    console.error("✗ agent-content: turfs.status unavailable — apply supabase_seo_001_foundation.sql (or set SEO_ALLOW_UNFILTERED_TURFS=1).");
-    process.exit(1);
-  }
-}
 
 const routes = {};
 
@@ -185,7 +151,7 @@ addRoute("/open-games", {
 });
 
 // ── Venue/city/sport pages from live data ─────────────────────────────────
-const turfs = await fetchTurfs();
+const turfs = await fetchSeoTurfs(env, "agent-content");
 
 // Phase 2 (item 7): per-turf JSON-LD built by the SHARED builder — the same
 // function the SPA uses — so bot HTML and SPA emit identical markup. Reviews

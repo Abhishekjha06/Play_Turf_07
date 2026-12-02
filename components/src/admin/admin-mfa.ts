@@ -18,7 +18,8 @@ export type AalStatus = {
 
 export async function getAalStatus(): Promise<AalStatus> {
   const supabase = await getSupabase();
-  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) throw error;
   return {
     current: data?.currentLevel ?? "aal1",
     required: data?.nextLevel ?? "aal1",

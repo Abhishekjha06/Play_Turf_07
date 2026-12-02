@@ -121,13 +121,17 @@ export async function adminPasswordSignIn(email: string, password: string, meGet
       .eq("id", data.user.id)
       .maybeSingle();
 
-    // is_suspended exists only after supabase_admin_rbac.sql — treat a
-    // missing column as "not suspended" rather than locking admins out.
+    if (profileErr) {
+      await supabase.auth.signOut({ scope: "local" });
+      if (profileErr.code === "42703" || profileErr.code === "PGRST204") {
+        throw new Error("Admin access requires the Supabase admin permissions migration.");
+      }
+      throw new Error("Could not verify administrator permissions. Please try again.");
+    }
     const suspended =
-      !profileErr && profile?.is_suspended === true;
+      profile?.is_suspended === true;
 
     if (
-      profileErr?.code === "PGRST116" || // no row: not an admin at all
       !profile ||
       !ADMIN_LOGIN_ROLES.includes(profile.role || "") ||
       suspended
@@ -143,6 +147,10 @@ export async function adminPasswordSignIn(email: string, password: string, meGet
 
   const meUser = await meGetter();
   if (!meUser) throw new Error("Failed to load admin profile");
+  if (!ADMIN_LOGIN_ROLES.includes(meUser.role || "")) {
+    await supabase.auth.signOut({ scope: "local" });
+    throw new Error("Could not load the administrator role from your profile.");
+  }
   return meUser;
 }
 

@@ -7,17 +7,16 @@
  *   - open-game city pages when games/venues exist there
  *
  * Data source: Supabase REST with the build's anon key (VITE_SUPABASE_URL /
- * VITE_SUPABASE_ANON_KEY). If the fetch fails, the script still emits the
- * static routes so the build never breaks, and prints a warning.
+ * VITE_SUPABASE_ANON_KEY). Connectivity failures fall back to static routes.
  *
  * Wired as the "prebuild" npm script — regenerates on every deploy.
  */
 import fs from "node:fs";
+import { fetchSeoTurfs } from "./fetch-seo-turfs.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { siteOrigin, assertProductionOrigin, canonicalizeUrl } from "../src/lib/seo-engine/canonical.shared.mjs";
 import { evaluateLandingPage } from "../src/lib/seo-engine/associations.shared.mjs";
-import { resolveSeoFlags } from "../src/config/seo-engine.config.mjs";
 import { ANDHERI_CRICKET_PATH, andheriCricketLanding } from "../src/lib/seo-engine/locality.shared.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -45,8 +44,6 @@ const env = { ...readViteEnv(), ...process.env };
 // Amendment 2: ONE origin source + production build guard (*.vercel.app fails).
 const ORIGIN = siteOrigin(env);
 assertProductionOrigin(env);
-const SB_URL = env.VITE_SUPABASE_URL;
-const SB_KEY = env.VITE_SUPABASE_ANON_KEY;
 
 function slugify(text) {
   return String(text || "")
@@ -63,34 +60,6 @@ function esc(s) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-}
-
-async function fetchTurfs() {
-  if (!SB_URL || !SB_KEY) throw new Error("Supabase env not configured");
-  // Amendment 1: published-only. Graceful degradation: before migration 001
-  // adds the status column, the filtered read 400s — retry unfiltered so the
-  // build never loses its venue URLs.
-  const attempt = async (filtered) => {
-    const qs = filtered ? "select=*&status=eq.published" : "select=*";
-    const res = await fetch(`${SB_URL}/rest/v1/turfs?${qs}`, {
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
-    });
-    if (!res.ok) throw new Error(`Supabase responded ${res.status}${filtered ? " (filtered)" : ""}`);
-    return res.json();
-  };
-  try {
-    return await attempt(true);
-  } catch (e) {
-    if (!/filtered/.test(e.message)) throw e;
-    if (resolveSeoFlags(env).allowUnfilteredTurfsFallback) {
-      console.warn("⚠ sitemap: SEO_ALLOW_UNFILTERED_TURFS=1 — falling back to unfiltered read (pre-migration mode).");
-      return await attempt(false);
-    }
-    // Item 1: fail loud by default — the deploy must not silently publish an
-    // unfiltered sitemap.
-    console.error("✗ sitemap: turfs.status unavailable — apply supabase_seo_001_foundation.sql (or set SEO_ALLOW_UNFILTERED_TURFS=1).");
-    process.exit(1);
-  }
 }
 
 const today = new Date().toISOString().slice(0, 10);
@@ -133,8 +102,8 @@ try {
 // the SPA's noindex behaviour exactly (no sitemap/noindex contradiction).
 let turfCount = 0;
 let landingDropped = 0;
+const turfs = await fetchSeoTurfs(env, "sitemap");
 try {
-  const turfs = await fetchTurfs();
   turfCount = Array.isArray(turfs) ? turfs.length : 0;
   if (andheriCricketLanding(turfs).venues.length > 1) add(ANDHERI_CRICKET_PATH);
 
