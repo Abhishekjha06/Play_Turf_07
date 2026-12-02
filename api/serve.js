@@ -8,15 +8,14 @@
  *     real data):
  *       - Accept: text/markdown → Markdown representation (200), Vary: Accept
  *       - Search/AI crawler user-agent → full content HTML (readable WITHOUT
- *         JavaScript), same canonical URL, Vary: Accept
+ *         JavaScript), same canonical URL
  *       - Ordinary browser → the built React SPA (index.html)
  *  2. Valid browser-only routes (login, dashboards, callbacks) → SPA for
  *     browsers, minimal noindex page for crawlers.
  *  3. Anything else → a REAL HTTP 404 (HTML or Markdown by Accept).
  *
  * Private prefixes always get X-Robots-Tag: noindex; public routes get
- * index, follow. Vary: Accept is set on every content-negotiated response so
- * CDN caches never mix representations.
+ * index, follow. Content-negotiated responses vary on Accept and User-Agent.
  */
 
 const content = require("./agent-content.json");
@@ -76,7 +75,7 @@ async function fetchSeoPublic(view, qs) {
       signal: AbortSignal.timeout(2000),
     });
     if (!res.ok) return null;
-    return res.json();
+    return await res.json();
   } catch {
     return null;
   }
@@ -103,30 +102,42 @@ async function fetchNoindexLandingPaths() {
 }
 async function buildSitemapXml() {
   const noindexLandings = await fetchNoindexLandingPaths();
-  const staticRoutes = STATIC_SITEMAP_ROUTES.filter((p) => !noindexLandings.has(p.replace(/\/+$/, "")));
+  const [liveTurfs, liveMetadata] = SEO_FLAGS.enabled && SEO_FLAGS.sitemapEnabled
+    ? await Promise.all([
+        fetchSeoPublic("seo_public_turfs", new URLSearchParams({
+          select: "id,name,slug,city,image,updated_at",
+          order: "updated_at.desc",
+        })),
+        fetchSeoPublic("seo_public_metadata", new URLSearchParams({
+          select: "slug",
+          entity_type: "eq.turf",
+          robots_index: "eq.true",
+        })),
+      ])
+    : [null, null];
+  const useLiveTurfs = Array.isArray(liveTurfs) && Array.isArray(liveMetadata);
+  const staticRoutes = STATIC_SITEMAP_ROUTES.filter((p) =>
+    ROUTES[p].robots !== "noindex" &&
+    ROUTES[p].includeInSitemap !== false &&
+    !noindexLandings.has(p) &&
+    (!useLiveTurfs || !p.startsWith("/turf/"))
+  );
   const staticPart = staticRoutes.map(
     (p) => `<url><loc>${esc(ORIGIN)}${esc(p === "/" ? "/" : p + "/")}</loc><lastmod>${esc((ROUTES[p] && ROUTES[p].lastmod) || String(content.generatedAt).slice(0, 10))}</lastmod></url>`
   ).join("");
   let turfPart = "";
-  if (SEO_FLAGS.enabled && SEO_FLAGS.sitemapEnabled) {
-    const turfs = await fetchSeoPublic(
-      "seo_public_turfs",
-      new URLSearchParams({
-        select: "id,name,slug,city,image,updated_at",
-        order: "updated_at.desc",
+  if (useLiveTurfs) {
+    const indexableSlugs = new Set(liveMetadata.map((row) => row.slug));
+    turfPart = liveTurfs
+      .map((t) => {
+        const legacySlug = [t.name, t.id].filter(Boolean).map(slugifyServe).filter(Boolean).join("-");
+        const slug = t.slug || legacySlug;
+        if (t.slug ? !indexableSlugs.has(slug) : !Object.hasOwn(ROUTES, `/turf/${slug}`)) return "";
+        const lastmod = String(t.updated_at || "").slice(0, 10);
+        const img = t.image ? `<image:image><image:loc>${esc(/^https?:/i.test(t.image) ? t.image : ORIGIN + t.image)}</image:loc></image:image>` : "";
+        return `<url><loc>${esc(ORIGIN)}/turf/${esc(slug)}/</loc>${lastmod ? `<lastmod>${esc(lastmod)}</lastmod>` : ""}${img}</url>`;
       })
-    );
-    if (turfs && turfs.length) {
-      // seo_public_turfs already filters status='published' (amendment 1/4).
-      turfPart = turfs
-        .map((t) => {
-          const slug = t.slug || [t.name, t.id].filter(Boolean).map(slugifyServe).filter(Boolean).join("-");
-          const lastmod = String(t.updated_at || "").slice(0, 10);
-          const img = t.image ? `<image:image><image:loc>${esc(/^https?:/i.test(t.image) ? t.image : ORIGIN + t.image)}</image:loc></image:image>` : "";
-          return `<url><loc>${esc(ORIGIN)}/turf/${esc(slug)}/</loc>${lastmod ? `<lastmod>${esc(lastmod)}</lastmod>` : ""}${img}</url>`;
-        })
-        .join("");
-    }
+      .join("");
   }
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${staticPart}${turfPart}
@@ -368,7 +379,7 @@ module.exports = async (req, res) => {
   // Express-style res.set(...)/res.status(...) chaining.
   const sendHtml = (status, body, robotsTag) => {
     res.statusCode = status;
-    res.setHeader("Vary", "Accept");
+    res.setHeader("Vary", "Accept, User-Agent");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader("X-Robots-Tag", robotsTag);
@@ -376,9 +387,10 @@ module.exports = async (req, res) => {
   };
   const sendMarkdown = (status, body) => {
     res.statusCode = status;
-    res.setHeader("Vary", "Accept");
+    res.setHeader("Vary", "Accept, User-Agent");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+    res.setHeader("X-Robots-Tag", IS_PREVIEW ? "noindex, nofollow" : "noindex");
     res.end(body);
   };
 
@@ -400,7 +412,10 @@ module.exports = async (req, res) => {
       res.end(xml);
       return;
     }
-    // DB failure → fall through: Vercel serves the prebuilt static file.
+    res.statusCode = 503;
+    res.setHeader("Retry-After", "60");
+    res.end();
+    return;
   }
 
   // 0.7 Phase 2: /turf/:slug — DB-backed metadata (engine-gated), 301/410
@@ -439,27 +454,29 @@ module.exports = async (req, res) => {
     }
 
     // (b) published-only metadata
-    const metaRows = await fetchSeoPublic(
-      "seo_public_metadata",
-      new URLSearchParams({ select: "*", entity_type: "eq.turf", slug: `eq.${slug}` })
-    );
-    const meta = metaRows && metaRows[0];
-    if (meta) {
-      const turfRows = await fetchSeoPublic(
+    const [metaRows, turfRows] = await Promise.all([
+      fetchSeoPublic(
+        "seo_public_metadata",
+        new URLSearchParams({ select: "*", entity_type: "eq.turf", slug: `eq.${slug}` })
+      ),
+      fetchSeoPublic(
         "seo_public_turfs",
         new URLSearchParams({ select: "*", slug: `eq.${slug}` })
-      );
-      const turf = (turfRows && turfRows[0]) || {};
+      ),
+    ]);
+    const meta = metaRows && metaRows[0];
+    const turf = turfRows && turfRows[0];
+    if (turf) {
       const citySlug = slugifyServe(turf.city || "");
       const routeObj = {
-        title: meta.seo_title,
-        description: meta.meta_description,
-        h1: meta.h1,
-        robots: meta.robots_index ? "index" : "noindex",
-        canonical: meta.canonical_url,
+        title: meta?.seo_title || `${turf.name} | PlayTurf`,
+        description: meta?.meta_description || turf.description || `View booking details for ${turf.name} on PlayTurf.`,
+        h1: meta?.h1 || turf.name,
+        robots: meta?.robots_index ? "index" : "noindex",
+        canonical: meta?.canonical_url,
         jsonld: (ROUTES[path_] && ROUTES[path_].jsonld) || [],
         sections: [
-          { h2: "About this venue", body: turf.description || meta.h1 },
+          { h2: "About this venue", body: turf.description || turf.name },
           { h2: "Facilities", body: turf.amenities || [] },
           { h2: "Supported sports", body: turf.sport_types || [] },
           {
@@ -479,7 +496,7 @@ module.exports = async (req, res) => {
       // Amendment 2: previews stay noindexed even for published metadata.
       const robotsTag = IS_PREVIEW
         ? "noindex, nofollow"
-        : meta.robots_index
+        : routeObj.robots === "index"
           ? "index, follow, max-image-preview:large"
           : "noindex, follow";
       if (wantsMarkdown) return sendMarkdown(200, toMarkdown(routeObj, path_));
@@ -510,13 +527,13 @@ module.exports = async (req, res) => {
   }
 
   // 1. Real content route
-  const route = ROUTES[path_];
+  const route = Object.hasOwn(ROUTES, path_) ? ROUTES[path_] : undefined;
   if (route) {
     if (wantsMarkdown) return sendMarkdown(200, toMarkdown(route, path_));
     // Amendment 2: preview deployments are noindexed regardless of route.
     const robotsTag = IS_PREVIEW
       ? "noindex, nofollow"
-      : isPrivate(path_)
+      : route.robots === "noindex" || isPrivate(path_)
         ? "noindex, follow"
         : "index, follow, max-image-preview:large";
     if (BOT_UA.test(ua)) return sendHtml(200, toHtml(route, path_), robotsTag);

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-21T16:35:12.885Z",
+ "generatedAt": "2026-11-27T17:51:35.940Z",
  "origin": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app",
  "organization": {
   "@context": "https://schema.org",
@@ -592,6 +592,14 @@
      "/turf/skyline-rooftop-turf-turf-2"
     ],
     [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
      "All turfs",
      "/turfs"
     ],
@@ -847,6 +855,14 @@
      "/turf/skyline-rooftop-turf-turf-2"
     ],
     [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
      "All turfs",
      "/turfs"
     ],
@@ -1024,6 +1040,14 @@
     [
      "Skyline Rooftop Turf — Mumbai",
      "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
     ],
     [
      "All turfs",
@@ -1206,12 +1230,12 @@
   "/turfs/mumbai": {
    "robots": "index",
    "title": "Sports Turfs in Mumbai — Book by the Hour | PlayTurf",
-   "description": "2 sports turfs in Mumbai. See hourly rates from ₹1400, check live slot availability and book instantly.",
+   "description": "18 sports turfs in Mumbai. See hourly rates from ₹1000, check live slot availability and book instantly.",
    "h1": "Sports Turfs in Mumbai",
    "sections": [
     {
      "h2": "Venues in Mumbai",
-     "body": "Arena 360 — Football, Basketball — ₹1400/hour — Andheri West, Mumbai\n\nSkyline Rooftop Turf — Cricket, Football — ₹1500/hour — Lower Parel, Mumbai"
+     "body": "Arena 360 — Football, Basketball — ₹1400/hour — Andheri West, Mumbai\n\nSkyline Rooftop Turf — Cricket, Football — ₹1500/hour — Lower Parel, Mumbai\n\nTurf India — Cricket, Football — ₹1000/hour — 66 Shanta Jog Compd,New Tilak Road,Chembur West-400089\n\nNeel At Tote On The Turf Restaurant — Cricket, Football — ₹1500/hour — Opposite Gate No 5 & 6, Mahalaxmi Race Course,Keshavrao Khadye Marg,Dr Babasaheb Ambedkar Colony-400034\n\nFieldturf Tarkett India — Cricket, Football — ₹1500/hour — 32, Tavawala Building, Lowhar Chawl,Near Gt Hospital,Pathakwadi,Lohar Chawl-400002\n\nVersiturf Pvt Ltd — Cricket, Football — ₹1500/hour — 404,Snehkunj Building,Near Mirador Hotel, Chakala,Jai Matadi Mandir Lane,Andheri East-400059\n\nGreen Spaces Turf — Cricket, Football — ₹1500/hour — Shah Industrial, Near John Bakery,Opposite Hyundai Car Showroom,Saki Vihar Road,Andheri East-400072\n\nTotally Turf — Cricket, Football — ₹1000/hour — K Star,Next to Diamond Garden,V N Purav Marg,Chembur East-400071\n\nCambridge Turf — Cricket, Football — ₹1000/hour — Opposite Gokul Heights,Thakur Complex,Kandivali East-400101\n\nHidesturff — Cricket, Football — ₹1000/hour — Shop No. 3, Adamji Peerbhai Chawl,Near Ashok Mill Compound,Sion-Bandra Link Road,Dharavi-400017\n\nSt Andrews Turf Park — Cricket, Football — ₹1000/hour — Opposite Chand Terrace, Near Holy Family Hospital,Street Dominic Road,Bandra West-400050\n\nFurnishturf — Cricket, Football — ₹1000/hour — Maker Chamber 6, Maker Chamber 6,Jamnalal Bajaj Road,Nariman Point-400021\n\nJB Turf Cricket & Football Sports Ground — Cricket, Football — ₹1000/hour — Near SK Resort,New Link Road,Borivali West-400091\n\nNSF Turf — Cricket, Football — ₹1000/hour — Plot No 1,Opposite Samta Krida Bhavan,Sai Nagar,Kandivali West-400067\n\nTrickshot Sports Turf — Cricket, Football — ₹1000/hour — Manohar Joshi College,Opposite Maharastra Nature Park Near Dharavi Bus Depot,Road Shatabdi Nagar,Dharavi-400017\n\nArtificial Turf Installtion — Cricket, Football — ₹1000/hour — Building 27 New New Rna Park Room 201 Awing,A Wing Vashi Naka,Chembur East-400074\n\nVelankanni Sport Astro Turf — Cricket, Football — ₹1000/hour — D-15,Madh Marve Road,Madh Island-400061\n\nBattlefield Turf — Cricket, Football — ₹1000/hour — Chintamani Plaza, Mota Nagar,Near Metro Station,Andheri Kurla Road,Andheri East-400069"
     }
    ],
    "links": [
@@ -1270,24 +1294,32 @@
      "/turf/skyline-rooftop-turf-turf-2"
     ],
     [
-     "Futsal Hub — Delhi",
-     "/turf/futsal-hub-turf-4"
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
     ],
     [
-     "Hilltop Grounds — Bangalore",
-     "/turf/hilltop-grounds-turf-5"
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
     ],
     [
-     "Nine Stars Turfs X SportVot — Dahisar East",
-     "/turf/nine-stars-turfs-x-sportvot-turf-7-re"
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
     ],
     [
-     "Greenfield Arena — Bangalore",
-     "/turf/greenfield-arena-turf-1"
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
     ],
     [
-     "BoxCric Cage — Hyderabad",
-     "/turf/boxcric-cage-turf-3"
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "Cambridge Turf — Mumbai",
+     "/turf/cambridge-turf-turf-17"
     ],
     [
      "All turfs",
@@ -1451,24 +1483,32 @@
      "/turf/arena-360-turf-6"
     ],
     [
-     "Futsal Hub — Delhi",
-     "/turf/futsal-hub-turf-4"
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
     ],
     [
-     "Hilltop Grounds — Bangalore",
-     "/turf/hilltop-grounds-turf-5"
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
     ],
     [
-     "Nine Stars Turfs X SportVot — Dahisar East",
-     "/turf/nine-stars-turfs-x-sportvot-turf-7-re"
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
     ],
     [
-     "Greenfield Arena — Bangalore",
-     "/turf/greenfield-arena-turf-1"
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
     ],
     [
-     "BoxCric Cage — Hyderabad",
-     "/turf/boxcric-cage-turf-3"
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "Cambridge Turf — Mumbai",
+     "/turf/cambridge-turf-turf-17"
     ],
     [
      "All turfs",
@@ -1596,15 +1636,2931 @@
     }
    ]
   },
+  "/turf/turf-india-turf-11": {
+   "robots": "index",
+   "title": "Turf India — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Turf India in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Turf India",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Turf India is a sports turf in Mumbai. Address: 66 Shanta Jog Compd,New Tilak Road,Chembur West-400089. Operating hours: 06:00 AM – 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in 66 Shanta Jog Compd",
+     "/turfs/mumbai/66-shanta-jog-compd"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "Cambridge Turf — Mumbai",
+     "/turf/cambridge-turf-turf-17"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Turf India",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/turf-india-turf-11/",
+     "description": "Turf India is a sports turf situated in Chembur West, Mumbai. Established in 1997, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "66 Shanta Jog Compd,New Tilak Road,Chembur West-400089",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.0642,
+      "longitude": 72.898251
+     },
+     "openingHoursSpecification": [
+      {
+       "@type": "OpeningHoursSpecification",
+       "dayOfWeek": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+       ],
+       "opens": "06:00",
+       "closes": "23:00"
+      }
+     ],
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/turf-india-turf-11/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Turf India"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Turf India",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/turf-india-turf-11/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/neel-at-tote-on-the-turf-restaurant-turf-12": {
+   "robots": "index",
+   "title": "Neel At Tote On The Turf Restaurant — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Neel At Tote On The Turf Restaurant in Mumbai from ₹1500/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Neel At Tote On The Turf Restaurant",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Neel At Tote On The Turf Restaurant is a sports turf in Mumbai. Address: Opposite Gate No 5 & 6, Mahalaxmi Race Course,Keshavrao Khadye Marg,Dr Babasaheb Ambedkar Colony-400034. Operating hours: 06:00 AM – 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water, Cafe, Locker."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1500 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in Opposite Gate No 5 & 6",
+     "/turfs/mumbai/opposite-gate-no-5-6"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "Cambridge Turf — Mumbai",
+     "/turf/cambridge-turf-turf-17"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Neel At Tote On The Turf Restaurant",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/neel-at-tote-on-the-turf-restaurant-turf-12/",
+     "description": "Neel At Tote On The Turf Restaurant is a sports turf situated in Dr Babasaheb Ambedkar Colony, Mumbai. It is located near Opposite Gate No 5 & 6, Mahalaxmi Race Course. Established in 2007, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Opposite Gate No 5 & 6, Mahalaxmi Race Course,Keshavrao Khadye Marg,Dr Babasaheb Ambedkar Colony-400034",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1500/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 18.981221,
+      "longitude": 72.819547
+     },
+     "openingHoursSpecification": [
+      {
+       "@type": "OpeningHoursSpecification",
+       "dayOfWeek": [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday"
+       ],
+       "opens": "06:00",
+       "closes": "23:00"
+      }
+     ],
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Cafe",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Locker",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/neel-at-tote-on-the-turf-restaurant-turf-12/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Neel At Tote On The Turf Restaurant"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Neel At Tote On The Turf Restaurant",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/neel-at-tote-on-the-turf-restaurant-turf-12/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/fieldturf-tarkett-india-turf-13": {
+   "robots": "index",
+   "title": "Fieldturf Tarkett India — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Fieldturf Tarkett India in Mumbai from ₹1500/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Fieldturf Tarkett India",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Fieldturf Tarkett India is a sports turf in Mumbai. Address: 32, Tavawala Building, Lowhar Chawl,Near Gt Hospital,Pathakwadi,Lohar Chawl-400002. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water, Cafe, Locker."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1500 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "Cambridge Turf — Mumbai",
+     "/turf/cambridge-turf-turf-17"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Fieldturf Tarkett India",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/fieldturf-tarkett-india-turf-13/",
+     "description": "Fieldturf Tarkett India is a sports turf situated in Lohar Chawl, Mumbai. It is located near Near Gt Hospital. Established in 2004, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "32, Tavawala Building, Lowhar Chawl,Near Gt Hospital,Pathakwadi,Lohar Chawl-400002",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1500/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 18.948133,
+      "longitude": 72.83152
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Cafe",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Locker",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/fieldturf-tarkett-india-turf-13/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Fieldturf Tarkett India"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Fieldturf Tarkett India",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/fieldturf-tarkett-india-turf-13/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/versiturf-pvt-ltd-turf-14": {
+   "robots": "index",
+   "title": "Versiturf Pvt Ltd — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Versiturf Pvt Ltd in Mumbai from ₹1500/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Versiturf Pvt Ltd",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Versiturf Pvt Ltd is a sports turf in Mumbai. Address: 404,Snehkunj Building,Near Mirador Hotel, Chakala,Jai Matadi Mandir Lane,Andheri East-400059. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water, Cafe, Locker."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1500 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in 404",
+     "/turfs/mumbai/404"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "Cambridge Turf — Mumbai",
+     "/turf/cambridge-turf-turf-17"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Versiturf Pvt Ltd",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/versiturf-pvt-ltd-turf-14/",
+     "description": "Versiturf Pvt Ltd is a sports turf situated in Andheri East, Mumbai. It is located near Near Mirador Hotel, Chakala. Established in 2010, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "404,Snehkunj Building,Near Mirador Hotel, Chakala,Jai Matadi Mandir Lane,Andheri East-400059",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1500/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.111333,
+      "longitude": 72.860667
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Cafe",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Locker",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/versiturf-pvt-ltd-turf-14/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Versiturf Pvt Ltd"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Versiturf Pvt Ltd",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/versiturf-pvt-ltd-turf-14/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/green-spaces-turf-turf-15": {
+   "robots": "index",
+   "title": "Green Spaces Turf — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Green Spaces Turf in Mumbai from ₹1500/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Green Spaces Turf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Green Spaces Turf is a sports turf in Mumbai. Address: Shah Industrial, Near John Bakery,Opposite Hyundai Car Showroom,Saki Vihar Road,Andheri East-400072. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water, Cafe, Locker."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1500 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in Shah Industrial",
+     "/turfs/mumbai/shah-industrial"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "Cambridge Turf — Mumbai",
+     "/turf/cambridge-turf-turf-17"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Green Spaces Turf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/green-spaces-turf-turf-15/",
+     "description": "Green Spaces Turf is a sports turf situated in Andheri East, Mumbai. It is located near Opposite Hyundai Car Showroom. Established in 2000, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Shah Industrial, Near John Bakery,Opposite Hyundai Car Showroom,Saki Vihar Road,Andheri East-400072",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1500/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.114688,
+      "longitude": 72.888864
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Cafe",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Locker",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/green-spaces-turf-turf-15/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Green Spaces Turf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Green Spaces Turf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/green-spaces-turf-turf-15/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/totally-turf-turf-16": {
+   "robots": "index",
+   "title": "Totally Turf — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Totally Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Totally Turf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Totally Turf is a sports turf in Mumbai. Address: K Star,Next to Diamond Garden,V N Purav Marg,Chembur East-400071. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in K Star",
+     "/turfs/mumbai/k-star"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Cambridge Turf — Mumbai",
+     "/turf/cambridge-turf-turf-17"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Totally Turf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/totally-turf-turf-16/",
+     "description": "Totally Turf is a sports turf situated in Chembur East, Mumbai. It is located near Next to Diamond Garden. Established in 2014, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "K Star,Next to Diamond Garden,V N Purav Marg,Chembur East-400071",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.052011,
+      "longitude": 72.901321
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/totally-turf-turf-16/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Totally Turf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Totally Turf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/totally-turf-turf-16/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/cambridge-turf-turf-17": {
+   "robots": "index",
+   "title": "Cambridge Turf — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Cambridge Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Cambridge Turf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Cambridge Turf is a sports turf in Mumbai. Address: Opposite Gokul Heights,Thakur Complex,Kandivali East-400101. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in Opposite Gokul Heights",
+     "/turfs/mumbai/opposite-gokul-heights"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Cambridge Turf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/cambridge-turf-turf-17/",
+     "description": "Cambridge Turf is a sports turf situated in Kandivali East, Mumbai. It is located near Opposite Gokul Heights,Thakur Complex. Established in 2015, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Opposite Gokul Heights,Thakur Complex,Kandivali East-400101",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.208944,
+      "longitude": 72.86715
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/cambridge-turf-turf-17/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Cambridge Turf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Cambridge Turf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/cambridge-turf-turf-17/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/hidesturff-turf-19": {
+   "robots": "index",
+   "title": "Hidesturff — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Hidesturff in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Hidesturff",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Hidesturff is a sports turf in Mumbai. Address: Shop No. 3, Adamji Peerbhai Chawl,Near Ashok Mill Compound,Sion-Bandra Link Road,Dharavi-400017. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in Shop No. 3",
+     "/turfs/mumbai/shop-no-3"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Hidesturff",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/hidesturff-turf-19/",
+     "description": "Hidesturff is a sports turf situated in Dharavi, Mumbai. It is located near Near Ashok Mill Compound. Established in 2010, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Shop No. 3, Adamji Peerbhai Chawl,Near Ashok Mill Compound,Sion-Bandra Link Road,Dharavi-400017",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.047538,
+      "longitude": 72.860952
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/hidesturff-turf-19/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Hidesturff"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Hidesturff",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/hidesturff-turf-19/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/st-andrews-turf-park-turf-20": {
+   "robots": "index",
+   "title": "St Andrews Turf Park — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book St Andrews Turf Park in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "St Andrews Turf Park",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "St Andrews Turf Park is a sports turf in Mumbai. Address: Opposite Chand Terrace, Near Holy Family Hospital,Street Dominic Road,Bandra West-400050. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in Opposite Chand Terrace",
+     "/turfs/mumbai/opposite-chand-terrace"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "St Andrews Turf Park",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/st-andrews-turf-park-turf-20/",
+     "description": "St Andrews Turf Park is a sports turf situated in Bandra West, Mumbai. It is located near Opposite Chand Terrace, Near Holy Family Hospital. Established in 2016, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Opposite Chand Terrace, Near Holy Family Hospital,Street Dominic Road,Bandra West-400050",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.056415,
+      "longitude": 72.827141
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/st-andrews-turf-park-turf-20/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book St Andrews Turf Park"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "St Andrews Turf Park",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/st-andrews-turf-park-turf-20/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/furnishturf-turf-21": {
+   "robots": "index",
+   "title": "Furnishturf — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Furnishturf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Furnishturf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Furnishturf is a sports turf in Mumbai. Address: Maker Chamber 6, Maker Chamber 6,Jamnalal Bajaj Road,Nariman Point-400021. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in Maker Chamber 6",
+     "/turfs/mumbai/maker-chamber-6"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Furnishturf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/furnishturf-turf-21/",
+     "description": "Furnishturf is a sports turf situated in Nariman Point, Mumbai. Established in 2017, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Maker Chamber 6, Maker Chamber 6,Jamnalal Bajaj Road,Nariman Point-400021",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 18.923887,
+      "longitude": 72.822267
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/furnishturf-turf-21/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Furnishturf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Furnishturf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/furnishturf-turf-21/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/jb-turf-cricket-football-sports-ground-turf-22": {
+   "robots": "index",
+   "title": "JB Turf Cricket & Football Sports Ground — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book JB Turf Cricket & Football Sports Ground in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "JB Turf Cricket & Football Sports Ground",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "JB Turf Cricket & Football Sports Ground is a sports turf in Mumbai. Address: Near SK Resort,New Link Road,Borivali West-400091. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in Near SK Resort",
+     "/turfs/mumbai/near-sk-resort"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "JB Turf Cricket & Football Sports Ground",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/jb-turf-cricket-football-sports-ground-turf-22/",
+     "description": "JB Turf Cricket & Football Sports Ground is a sports turf situated in Borivali West, Mumbai. It is located near Near SK Resort. Established in 2015, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Near SK Resort,New Link Road,Borivali West-400091",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.245015,
+      "longitude": 72.845409
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/jb-turf-cricket-football-sports-ground-turf-22/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book JB Turf Cricket & Football Sports Ground"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "JB Turf Cricket & Football Sports Ground",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/jb-turf-cricket-football-sports-ground-turf-22/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/nsf-turf-turf-23": {
+   "robots": "index",
+   "title": "NSF Turf — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book NSF Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "NSF Turf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "NSF Turf is a sports turf in Mumbai. Address: Plot No 1,Opposite Samta Krida Bhavan,Sai Nagar,Kandivali West-400067. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in Plot No 1",
+     "/turfs/mumbai/plot-no-1"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "NSF Turf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/nsf-turf-turf-23/",
+     "description": "NSF Turf is a sports turf situated in Kandivali West, Mumbai. It is located near Opposite Samta Krida Bhavan. Established in 2017, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Plot No 1,Opposite Samta Krida Bhavan,Sai Nagar,Kandivali West-400067",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.206682,
+      "longitude": 72.847685
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/nsf-turf-turf-23/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book NSF Turf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "NSF Turf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/nsf-turf-turf-23/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/trickshot-sports-turf-turf-24": {
+   "robots": "index",
+   "title": "Trickshot Sports Turf — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Trickshot Sports Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Trickshot Sports Turf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Trickshot Sports Turf is a sports turf in Mumbai. Address: Manohar Joshi College,Opposite Maharastra Nature Park Near Dharavi Bus Depot,Road Shatabdi Nagar,Dharavi-400017. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in Manohar Joshi College",
+     "/turfs/mumbai/manohar-joshi-college"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Trickshot Sports Turf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/trickshot-sports-turf-turf-24/",
+     "description": "Trickshot Sports Turf is a sports turf situated in Dharavi, Mumbai. It is located near Opposite Maharastra Nature Park Near Dharavi Bus Depot. Established in 2017, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Manohar Joshi College,Opposite Maharastra Nature Park Near Dharavi Bus Depot,Road Shatabdi Nagar,Dharavi-400017",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.050564,
+      "longitude": 72.863044
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/trickshot-sports-turf-turf-24/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Trickshot Sports Turf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Trickshot Sports Turf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/trickshot-sports-turf-turf-24/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/artificial-turf-installtion-turf-25": {
+   "robots": "index",
+   "title": "Artificial Turf Installtion — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Artificial Turf Installtion in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Artificial Turf Installtion",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Artificial Turf Installtion is a sports turf in Mumbai. Address: Building 27 New New Rna Park Room 201 Awing,A Wing Vashi Naka,Chembur East-400074. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in Building 27 New New Rna Park Room 201 Awing",
+     "/turfs/mumbai/building-27-new-new-rna-park-room-201-awing"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Artificial Turf Installtion",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/artificial-turf-installtion-turf-25/",
+     "description": "Artificial Turf Installtion is a sports turf situated in Chembur East, Mumbai. Established in 2014, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Building 27 New New Rna Park Room 201 Awing,A Wing Vashi Naka,Chembur East-400074",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.031839,
+      "longitude": 72.90033
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/artificial-turf-installtion-turf-25/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Artificial Turf Installtion"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Artificial Turf Installtion",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/artificial-turf-installtion-turf-25/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/velankanni-sport-astro-turf-turf-26": {
+   "robots": "index",
+   "title": "Velankanni Sport Astro Turf — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Velankanni Sport Astro Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Velankanni Sport Astro Turf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Velankanni Sport Astro Turf is a sports turf in Mumbai. Address: D-15,Madh Marve Road,Madh Island-400061. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in D-15",
+     "/turfs/mumbai/d-15"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Velankanni Sport Astro Turf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/velankanni-sport-astro-turf-turf-26/",
+     "description": "Velankanni Sport Astro Turf is a sports turf situated in Madh Island, Mumbai. Established in 2016, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "D-15,Madh Marve Road,Madh Island-400061",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.162294,
+      "longitude": 72.787455
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/velankanni-sport-astro-turf-turf-26/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Velankanni Sport Astro Turf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Velankanni Sport Astro Turf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/velankanni-sport-astro-turf-turf-26/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/battlefield-turf-turf-29": {
+   "robots": "index",
+   "title": "Battlefield Turf — Cricket Turf in Mumbai | PlayTurf",
+   "description": "Book Battlefield Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Battlefield Turf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Battlefield Turf is a sports turf in Mumbai. Address: Chintamani Plaza, Mota Nagar,Near Metro Station,Andheri Kurla Road,Andheri East-400069. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Mumbai",
+     "/turfs/mumbai"
+    ],
+    [
+     "Turfs in Chintamani Plaza",
+     "/turfs/mumbai/chintamani-plaza"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India — Mumbai",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd — Mumbai",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf — Mumbai",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf — Mumbai",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Battlefield Turf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/battlefield-turf-turf-29/",
+     "description": "Battlefield Turf is a sports turf situated in Andheri East, Mumbai. It is located near Near Metro Station. Established in 2018, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Chintamani Plaza, Mota Nagar,Near Metro Station,Andheri Kurla Road,Andheri East-400069",
+      "addressLocality": "Mumbai",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.114894,
+      "longitude": 72.85737
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/battlefield-turf-turf-29/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Battlefield Turf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Mumbai",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/mumbai/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Battlefield Turf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/battlefield-turf-turf-29/"
+      }
+     ]
+    }
+   ]
+  },
   "/sports/football/mumbai": {
    "robots": "index",
    "title": "Football Turfs in Mumbai — Book by the Hour | PlayTurf",
-   "description": "2 football turfs in Mumbai with hourly rates from ₹1400. Live availability and instant booking.",
+   "description": "18 football turfs in Mumbai with hourly rates from ₹1000. Live availability and instant booking.",
    "h1": "Football Turfs in Mumbai",
    "sections": [
     {
      "h2": "Football venues",
-     "body": "Arena 360 — ₹1400/hour — Andheri West, Mumbai\n\nSkyline Rooftop Turf — ₹1500/hour — Lower Parel, Mumbai"
+     "body": "Arena 360 — ₹1400/hour — Andheri West, Mumbai\n\nSkyline Rooftop Turf — ₹1500/hour — Lower Parel, Mumbai\n\nTurf India — ₹1000/hour — 66 Shanta Jog Compd,New Tilak Road,Chembur West-400089\n\nNeel At Tote On The Turf Restaurant — ₹1500/hour — Opposite Gate No 5 & 6, Mahalaxmi Race Course,Keshavrao Khadye Marg,Dr Babasaheb Ambedkar Colony-400034\n\nFieldturf Tarkett India — ₹1500/hour — 32, Tavawala Building, Lowhar Chawl,Near Gt Hospital,Pathakwadi,Lohar Chawl-400002\n\nVersiturf Pvt Ltd — ₹1500/hour — 404,Snehkunj Building,Near Mirador Hotel, Chakala,Jai Matadi Mandir Lane,Andheri East-400059\n\nGreen Spaces Turf — ₹1500/hour — Shah Industrial, Near John Bakery,Opposite Hyundai Car Showroom,Saki Vihar Road,Andheri East-400072\n\nTotally Turf — ₹1000/hour — K Star,Next to Diamond Garden,V N Purav Marg,Chembur East-400071\n\nCambridge Turf — ₹1000/hour — Opposite Gokul Heights,Thakur Complex,Kandivali East-400101\n\nHidesturff — ₹1000/hour — Shop No. 3, Adamji Peerbhai Chawl,Near Ashok Mill Compound,Sion-Bandra Link Road,Dharavi-400017\n\nSt Andrews Turf Park — ₹1000/hour — Opposite Chand Terrace, Near Holy Family Hospital,Street Dominic Road,Bandra West-400050\n\nFurnishturf — ₹1000/hour — Maker Chamber 6, Maker Chamber 6,Jamnalal Bajaj Road,Nariman Point-400021\n\nJB Turf Cricket & Football Sports Ground — ₹1000/hour — Near SK Resort,New Link Road,Borivali West-400091\n\nNSF Turf — ₹1000/hour — Plot No 1,Opposite Samta Krida Bhavan,Sai Nagar,Kandivali West-400067\n\nTrickshot Sports Turf — ₹1000/hour — Manohar Joshi College,Opposite Maharastra Nature Park Near Dharavi Bus Depot,Road Shatabdi Nagar,Dharavi-400017\n\nArtificial Turf Installtion — ₹1000/hour — Building 27 New New Rna Park Room 201 Awing,A Wing Vashi Naka,Chembur East-400074\n\nVelankanni Sport Astro Turf — ₹1000/hour — D-15,Madh Marve Road,Madh Island-400061\n\nBattlefield Turf — ₹1000/hour — Chintamani Plaza, Mota Nagar,Near Metro Station,Andheri Kurla Road,Andheri East-400069"
     }
    ],
    "links": [
@@ -1651,12 +4607,12 @@
   "/sports/cricket/mumbai": {
    "robots": "index",
    "title": "Cricket Turfs in Mumbai — Book by the Hour | PlayTurf",
-   "description": "1 cricket turf in Mumbai with hourly rates from ₹1500. Live availability and instant booking.",
+   "description": "17 cricket turfs in Mumbai with hourly rates from ₹1000. Live availability and instant booking.",
    "h1": "Cricket Turfs in Mumbai",
    "sections": [
     {
      "h2": "Cricket venues",
-     "body": "Skyline Rooftop Turf — ₹1500/hour — Lower Parel, Mumbai"
+     "body": "Skyline Rooftop Turf — ₹1500/hour — Lower Parel, Mumbai\n\nTurf India — ₹1000/hour — 66 Shanta Jog Compd,New Tilak Road,Chembur West-400089\n\nNeel At Tote On The Turf Restaurant — ₹1500/hour — Opposite Gate No 5 & 6, Mahalaxmi Race Course,Keshavrao Khadye Marg,Dr Babasaheb Ambedkar Colony-400034\n\nFieldturf Tarkett India — ₹1500/hour — 32, Tavawala Building, Lowhar Chawl,Near Gt Hospital,Pathakwadi,Lohar Chawl-400002\n\nVersiturf Pvt Ltd — ₹1500/hour — 404,Snehkunj Building,Near Mirador Hotel, Chakala,Jai Matadi Mandir Lane,Andheri East-400059\n\nGreen Spaces Turf — ₹1500/hour — Shah Industrial, Near John Bakery,Opposite Hyundai Car Showroom,Saki Vihar Road,Andheri East-400072\n\nTotally Turf — ₹1000/hour — K Star,Next to Diamond Garden,V N Purav Marg,Chembur East-400071\n\nCambridge Turf — ₹1000/hour — Opposite Gokul Heights,Thakur Complex,Kandivali East-400101\n\nHidesturff — ₹1000/hour — Shop No. 3, Adamji Peerbhai Chawl,Near Ashok Mill Compound,Sion-Bandra Link Road,Dharavi-400017\n\nSt Andrews Turf Park — ₹1000/hour — Opposite Chand Terrace, Near Holy Family Hospital,Street Dominic Road,Bandra West-400050\n\nFurnishturf — ₹1000/hour — Maker Chamber 6, Maker Chamber 6,Jamnalal Bajaj Road,Nariman Point-400021\n\nJB Turf Cricket & Football Sports Ground — ₹1000/hour — Near SK Resort,New Link Road,Borivali West-400091\n\nNSF Turf — ₹1000/hour — Plot No 1,Opposite Samta Krida Bhavan,Sai Nagar,Kandivali West-400067\n\nTrickshot Sports Turf — ₹1000/hour — Manohar Joshi College,Opposite Maharastra Nature Park Near Dharavi Bus Depot,Road Shatabdi Nagar,Dharavi-400017\n\nArtificial Turf Installtion — ₹1000/hour — Building 27 New New Rna Park Room 201 Awing,A Wing Vashi Naka,Chembur East-400074\n\nVelankanni Sport Astro Turf — ₹1000/hour — D-15,Madh Marve Road,Madh Island-400061\n\nBattlefield Turf — ₹1000/hour — Chintamani Plaza, Mota Nagar,Near Metro Station,Andheri Kurla Road,Andheri East-400069"
     }
    ],
    "links": [
@@ -1761,6 +4717,14 @@
      "/turf/skyline-rooftop-turf-turf-2"
     ],
     [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
      "All turfs",
      "/turfs"
     ],
@@ -1777,7 +4741,9 @@
      "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/nine-stars-turfs-x-sportvot-turf-7-re/",
      "description": "Year of Establishment - 2018",
      "image": [
-      "https://images.unsplash.com/photo-1518063319789-7217e6706b04?auto=format&fit=crop&q=80&w=800"
+      "https://images.unsplash.com/photo-1518063319789-7217e6706b04?auto=format&fit=crop&q=80&w=800",
+      "https://images.unsplash.com/photo-1505666287802-931dc83948e9?auto=format&fit=crop&q=80&w=800",
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=800"
      ],
      "address": {
       "@type": "PostalAddress",
@@ -2033,6 +4999,14 @@
      "/turf/skyline-rooftop-turf-turf-2"
     ],
     [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant — Mumbai",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
      "All turfs",
      "/turfs"
     ],
@@ -2199,6 +5173,952 @@
     [
      "Turfs in Hyderabad",
      "/turfs/hyderabad"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ]
+  },
+  "/turfs/kalyan": {
+   "robots": "index",
+   "title": "Sports Turfs in Kalyan — Book by the Hour | PlayTurf",
+   "description": "2 sports turfs in Kalyan. See hourly rates from ₹1000, check live slot availability and book instantly.",
+   "h1": "Sports Turfs in Kalyan",
+   "sections": [
+    {
+     "h2": "Venues in Kalyan",
+     "body": "Smashin Sports Turf — Cricket, Football — ₹1000/hour — Flower Valley,Gurudev Nx Hotel,Khadakpada,Khadakpada-Kalyan West-421301\n\nSmashin Turf — Cricket, Football — ₹1000/hour — Chikan Ghar,Opposite Anant Regency Phase 1,Rambaug Four, Kala Talao Road,Vishnu Nagar-Kalyan West-421301"
+    }
+   ],
+   "links": [
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Open games",
+     "/open-games"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ]
+  },
+  "/turf/smashin-sports-turf-turf-18": {
+   "robots": "index",
+   "title": "Smashin Sports Turf — Cricket Turf in Kalyan | PlayTurf",
+   "description": "Book Smashin Sports Turf in Kalyan from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Smashin Sports Turf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Smashin Sports Turf is a sports turf in Kalyan. Address: Flower Valley,Gurudev Nx Hotel,Khadakpada,Khadakpada-Kalyan West-421301. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Kalyan",
+     "/turfs/kalyan"
+    ],
+    [
+     "Turfs in Flower Valley",
+     "/turfs/kalyan/flower-valley"
+    ],
+    [
+     "Smashin Turf — Kalyan",
+     "/turf/smashin-turf-turf-28"
+    ],
+    [
+     "Futsal Hub — Delhi",
+     "/turf/futsal-hub-turf-4"
+    ],
+    [
+     "Hilltop Grounds — Bangalore",
+     "/turf/hilltop-grounds-turf-5"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Nine Stars Turfs X SportVot — Dahisar East",
+     "/turf/nine-stars-turfs-x-sportvot-turf-7-re"
+    ],
+    [
+     "Greenfield Arena — Bangalore",
+     "/turf/greenfield-arena-turf-1"
+    ],
+    [
+     "BoxCric Cage — Hyderabad",
+     "/turf/boxcric-cage-turf-3"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Smashin Sports Turf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-sports-turf-turf-18/",
+     "description": "Smashin Sports Turf is a sports turf situated in KHADAKPADA-KALYAN WEST, Kalyan. It is located near Gurudev Nx Hotel. Established in 2016, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Flower Valley,Gurudev Nx Hotel,Khadakpada,Khadakpada-Kalyan West-421301",
+      "addressLocality": "Kalyan",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.250757,
+      "longitude": 73.136907
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-sports-turf-turf-18/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Smashin Sports Turf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Kalyan",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/kalyan/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Smashin Sports Turf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-sports-turf-turf-18/"
+      }
+     ]
+    }
+   ]
+  },
+  "/turf/smashin-turf-turf-28": {
+   "robots": "index",
+   "title": "Smashin Turf — Cricket Turf in Kalyan | PlayTurf",
+   "description": "Book Smashin Turf in Kalyan from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Smashin Turf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Smashin Turf is a sports turf in Kalyan. Address: Chikan Ghar,Opposite Anant Regency Phase 1,Rambaug Four, Kala Talao Road,Vishnu Nagar-Kalyan West-421301. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Kalyan",
+     "/turfs/kalyan"
+    ],
+    [
+     "Turfs in Chikan Ghar",
+     "/turfs/kalyan/chikan-ghar"
+    ],
+    [
+     "Smashin Sports Turf — Kalyan",
+     "/turf/smashin-sports-turf-turf-18"
+    ],
+    [
+     "Futsal Hub — Delhi",
+     "/turf/futsal-hub-turf-4"
+    ],
+    [
+     "Hilltop Grounds — Bangalore",
+     "/turf/hilltop-grounds-turf-5"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Nine Stars Turfs X SportVot — Dahisar East",
+     "/turf/nine-stars-turfs-x-sportvot-turf-7-re"
+    ],
+    [
+     "Greenfield Arena — Bangalore",
+     "/turf/greenfield-arena-turf-1"
+    ],
+    [
+     "BoxCric Cage — Hyderabad",
+     "/turf/boxcric-cage-turf-3"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Smashin Turf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-turf-turf-28/",
+     "description": "Smashin Turf is a sports turf situated in Vishnu Nagar-Kalyan West, Kalyan. It is located near Opposite Anant Regency Phase 1. Established in 2016, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Chikan Ghar,Opposite Anant Regency Phase 1,Rambaug Four, Kala Talao Road,Vishnu Nagar-Kalyan West-421301",
+      "addressLocality": "Kalyan",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.245729,
+      "longitude": 73.135317
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-turf-turf-28/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Smashin Turf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Kalyan",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/kalyan/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Smashin Turf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/smashin-turf-turf-28/"
+      }
+     ]
+    }
+   ]
+  },
+  "/sports/cricket/kalyan": {
+   "robots": "index",
+   "title": "Cricket Turfs in Kalyan — Book by the Hour | PlayTurf",
+   "description": "2 cricket turfs in Kalyan with hourly rates from ₹1000. Live availability and instant booking.",
+   "h1": "Cricket Turfs in Kalyan",
+   "sections": [
+    {
+     "h2": "Cricket venues",
+     "body": "Smashin Sports Turf — ₹1000/hour — Flower Valley,Gurudev Nx Hotel,Khadakpada,Khadakpada-Kalyan West-421301\n\nSmashin Turf — ₹1000/hour — Chikan Ghar,Opposite Anant Regency Phase 1,Rambaug Four, Kala Talao Road,Vishnu Nagar-Kalyan West-421301"
+    }
+   ],
+   "links": [
+    [
+     "All sports",
+     "/sports"
+    ],
+    [
+     "Turfs in Kalyan",
+     "/turfs/kalyan"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ]
+  },
+  "/sports/football/kalyan": {
+   "robots": "index",
+   "title": "Football Turfs in Kalyan — Book by the Hour | PlayTurf",
+   "description": "2 football turfs in Kalyan with hourly rates from ₹1000. Live availability and instant booking.",
+   "h1": "Football Turfs in Kalyan",
+   "sections": [
+    {
+     "h2": "Football venues",
+     "body": "Smashin Sports Turf — ₹1000/hour — Flower Valley,Gurudev Nx Hotel,Khadakpada,Khadakpada-Kalyan West-421301\n\nSmashin Turf — ₹1000/hour — Chikan Ghar,Opposite Anant Regency Phase 1,Rambaug Four, Kala Talao Road,Vishnu Nagar-Kalyan West-421301"
+    }
+   ],
+   "links": [
+    [
+     "All sports",
+     "/sports"
+    ],
+    [
+     "Turfs in Kalyan",
+     "/turfs/kalyan"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ]
+  },
+  "/turfs/thane": {
+   "robots": "index",
+   "title": "Sports Turfs in Thane — Book by the Hour | PlayTurf",
+   "description": "1 sports turf in Thane. See hourly rates from ₹1000, check live slot availability and book instantly.",
+   "h1": "Sports Turfs in Thane",
+   "sections": [
+    {
+     "h2": "Venues in Thane",
+     "body": "Lff Turf — Cricket, Football — ₹1000/hour — Near Shivar Garden,Near Shivar Garden,Opposite Brahma Dev Temple, Opposite Mfc Chikan,Mira Bhayander Road,Shivar Garden-Mira Road East-401107"
+    }
+   ],
+   "links": [
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Open games",
+     "/open-games"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ]
+  },
+  "/turf/lff-turf-turf-27": {
+   "robots": "index",
+   "title": "Lff Turf — Cricket Turf in Thane | PlayTurf",
+   "description": "Book Lff Turf in Thane from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Lff Turf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Lff Turf is a sports turf in Thane. Address: Near Shivar Garden,Near Shivar Garden,Opposite Brahma Dev Temple, Opposite Mfc Chikan,Mira Bhayander Road,Shivar Garden-Mira Road East-401107. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Thane",
+     "/turfs/thane"
+    ],
+    [
+     "Turfs in Near Shivar Garden",
+     "/turfs/thane/near-shivar-garden"
+    ],
+    [
+     "Futsal Hub — Delhi",
+     "/turf/futsal-hub-turf-4"
+    ],
+    [
+     "Hilltop Grounds — Bangalore",
+     "/turf/hilltop-grounds-turf-5"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Nine Stars Turfs X SportVot — Dahisar East",
+     "/turf/nine-stars-turfs-x-sportvot-turf-7-re"
+    ],
+    [
+     "Greenfield Arena — Bangalore",
+     "/turf/greenfield-arena-turf-1"
+    ],
+    [
+     "BoxCric Cage — Hyderabad",
+     "/turf/boxcric-cage-turf-3"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Lff Turf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/lff-turf-turf-27/",
+     "description": "Lff Turf is a sports turf situated in SHIVAR GARDEN-MIRA ROAD EAST, Thane. It is located near Near Shivar Garden,Opposite Brahma Dev Temple, Opposite Mfc Chikan. Established in 2018, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
+      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Near Shivar Garden,Near Shivar Garden,Opposite Brahma Dev Temple, Opposite Mfc Chikan,Mira Bhayander Road,Shivar Garden-Mira Road East-401107",
+      "addressLocality": "Thane",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.288027,
+      "longitude": 72.866155
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/lff-turf-turf-27/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Lff Turf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Thane",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/thane/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Lff Turf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/lff-turf-turf-27/"
+      }
+     ]
+    }
+   ]
+  },
+  "/sports/cricket/thane": {
+   "robots": "index",
+   "title": "Cricket Turfs in Thane — Book by the Hour | PlayTurf",
+   "description": "1 cricket turf in Thane with hourly rates from ₹1000. Live availability and instant booking.",
+   "h1": "Cricket Turfs in Thane",
+   "sections": [
+    {
+     "h2": "Cricket venues",
+     "body": "Lff Turf — ₹1000/hour — Near Shivar Garden,Near Shivar Garden,Opposite Brahma Dev Temple, Opposite Mfc Chikan,Mira Bhayander Road,Shivar Garden-Mira Road East-401107"
+    }
+   ],
+   "links": [
+    [
+     "All sports",
+     "/sports"
+    ],
+    [
+     "Turfs in Thane",
+     "/turfs/thane"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ]
+  },
+  "/sports/football/thane": {
+   "robots": "index",
+   "title": "Football Turfs in Thane — Book by the Hour | PlayTurf",
+   "description": "1 football turf in Thane with hourly rates from ₹1000. Live availability and instant booking.",
+   "h1": "Football Turfs in Thane",
+   "sections": [
+    {
+     "h2": "Football venues",
+     "body": "Lff Turf — ₹1000/hour — Near Shivar Garden,Near Shivar Garden,Opposite Brahma Dev Temple, Opposite Mfc Chikan,Mira Bhayander Road,Shivar Garden-Mira Road East-401107"
+    }
+   ],
+   "links": [
+    [
+     "All sports",
+     "/sports"
+    ],
+    [
+     "Turfs in Thane",
+     "/turfs/thane"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ]
+  },
+  "/turfs/palghar": {
+   "robots": "index",
+   "title": "Sports Turfs in Palghar — Book by the Hour | PlayTurf",
+   "description": "1 sports turf in Palghar. See hourly rates from ₹1000, check live slot availability and book instantly.",
+   "h1": "Sports Turfs in Palghar",
+   "sections": [
+    {
+     "h2": "Venues in Palghar",
+     "body": "Suvidha Astroturf — Cricket, Football — ₹1000/hour — Ali Villa,Near Malungi Wadi,Vasai West-401201"
+    }
+   ],
+   "links": [
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Open games",
+     "/open-games"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ]
+  },
+  "/turf/suvidha-astroturf-turf-30": {
+   "robots": "index",
+   "title": "Suvidha Astroturf — Cricket Turf in Palghar | PlayTurf",
+   "description": "Book Suvidha Astroturf in Palghar from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "h1": "Suvidha Astroturf",
+   "sections": [
+    {
+     "h2": "Venue details",
+     "body": "Suvidha Astroturf is a sports turf in Palghar. Address: Ali Villa,Near Malungi Wadi,Vasai West-401201. Operating hours: 06:00 AM � 11:00 PM."
+    },
+    {
+     "h2": "Sports and facilities",
+     "body": "Sports offered: Cricket, Football. Facilities: Floodlights, Parking, Washroom, Drinking water."
+    },
+    {
+     "h2": "Booking",
+     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+    }
+   ],
+   "links": [
+    [
+     "Cricket Turfs",
+     "/sports/cricket"
+    ],
+    [
+     "Football Turfs",
+     "/sports/football"
+    ],
+    [
+     "Turfs in Palghar",
+     "/turfs/palghar"
+    ],
+    [
+     "Turfs in Ali Villa",
+     "/turfs/palghar/ali-villa"
+    ],
+    [
+     "Futsal Hub — Delhi",
+     "/turf/futsal-hub-turf-4"
+    ],
+    [
+     "Hilltop Grounds — Bangalore",
+     "/turf/hilltop-grounds-turf-5"
+    ],
+    [
+     "Arena 360 — Mumbai",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Nine Stars Turfs X SportVot — Dahisar East",
+     "/turf/nine-stars-turfs-x-sportvot-turf-7-re"
+    ],
+    [
+     "Greenfield Arena — Bangalore",
+     "/turf/greenfield-arena-turf-1"
+    ],
+    [
+     "BoxCric Cage — Hyderabad",
+     "/turf/boxcric-cage-turf-3"
+    ],
+    [
+     "Skyline Rooftop Turf — Mumbai",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India — Mumbai",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "All turfs",
+     "/turfs"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ],
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "SportsActivityLocation",
+     "name": "Suvidha Astroturf",
+     "url": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/suvidha-astroturf-turf-30/",
+     "description": "Suvidha Astroturf is a sports turf situated in Vasai West, Palghar. It is located near Near Malungi Wadi. Established in 2018, the venue offers well-maintained playing surfaces and floodlit courts for players of all skill levels.",
+     "image": [
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
+      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=1200",
+      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920"
+     ],
+     "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Ali Villa,Near Malungi Wadi,Vasai West-401201",
+      "addressLocality": "Palghar",
+      "addressCountry": "IN"
+     },
+     "sport": [
+      "Cricket",
+      "Football"
+     ],
+     "publicAccess": true,
+     "priceRange": "₹1000/hour",
+     "isAccessibleForFree": false,
+     "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": 19.338942,
+      "longitude": 72.814737
+     },
+     "amenityFeature": [
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Floodlights",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Parking",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Washroom",
+       "value": true
+      },
+      {
+       "@type": "LocationFeatureSpecification",
+       "name": "Drinking water",
+       "value": true
+      }
+     ],
+     "potentialAction": {
+      "@type": "ReserveAction",
+      "target": {
+       "@type": "EntryPoint",
+       "urlTemplate": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/suvidha-astroturf-turf-30/",
+       "inLanguage": "en-IN",
+       "actionPlatform": [
+        "http://schema.org/DesktopWebPlatform",
+        "http://schema.org/MobileWebPlatform"
+       ]
+      },
+      "result": {
+       "@type": "Reservation",
+       "name": "Book Suvidha Astroturf"
+      }
+     }
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Turfs",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Palghar",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turfs/palghar/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 4,
+       "name": "Suvidha Astroturf",
+       "item": "https://play-turf-git-main-abhishekjha06s-projects.vercel.app/turf/suvidha-astroturf-turf-30/"
+      }
+     ]
+    }
+   ]
+  },
+  "/sports/cricket/palghar": {
+   "robots": "index",
+   "title": "Cricket Turfs in Palghar — Book by the Hour | PlayTurf",
+   "description": "1 cricket turf in Palghar with hourly rates from ₹1000. Live availability and instant booking.",
+   "h1": "Cricket Turfs in Palghar",
+   "sections": [
+    {
+     "h2": "Cricket venues",
+     "body": "Suvidha Astroturf — ₹1000/hour — Ali Villa,Near Malungi Wadi,Vasai West-401201"
+    }
+   ],
+   "links": [
+    [
+     "All sports",
+     "/sports"
+    ],
+    [
+     "Turfs in Palghar",
+     "/turfs/palghar"
+    ],
+    [
+     "Homepage",
+     "/"
+    ]
+   ]
+  },
+  "/sports/football/palghar": {
+   "robots": "index",
+   "title": "Football Turfs in Palghar — Book by the Hour | PlayTurf",
+   "description": "1 football turf in Palghar with hourly rates from ₹1000. Live availability and instant booking.",
+   "h1": "Football Turfs in Palghar",
+   "sections": [
+    {
+     "h2": "Football venues",
+     "body": "Suvidha Astroturf — ₹1000/hour — Ali Villa,Near Malungi Wadi,Vasai West-401201"
+    }
+   ],
+   "links": [
+    [
+     "All sports",
+     "/sports"
+    ],
+    [
+     "Turfs in Palghar",
+     "/turfs/palghar"
     ],
     [
      "Homepage",

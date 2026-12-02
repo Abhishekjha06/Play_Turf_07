@@ -18,7 +18,7 @@ export type PublicTurfMetadata = {
 };
 
 export function usePublicSeoMetadata(slug: string | null | undefined): PublicTurfMetadata | null {
-  const [meta, setMeta] = useState<PublicTurfMetadata | null>(null);
+  const [result, setResult] = useState<{ slug: string; metadata: PublicTurfMetadata } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -31,7 +31,7 @@ export function usePublicSeoMetadata(slug: string | null | undefined): PublicTur
           .eq("entity_type", "turf")
           .eq("slug", slug)
           .maybeSingle();
-        if (alive && !error && data) setMeta(data as PublicTurfMetadata);
+        if (alive && !error && data) setResult({ slug, metadata: data as PublicTurfMetadata });
       })
       .catch(() => {
         // view missing (migration 001 unapplied) or network — keep null
@@ -41,5 +41,5 @@ export function usePublicSeoMetadata(slug: string | null | undefined): PublicTur
     };
   }, [slug]);
 
-  return meta;
+  return result && result.slug === slug ? result.metadata : null;
 }

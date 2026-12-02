@@ -97,6 +97,7 @@ const BookingContent = () => {
     const { turfId } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
+    const landingPath = typeof location.state?.landingPath === "string" ? location.state.landingPath : undefined;
 
     const [searchParams] = useSearchParams();
 
@@ -294,6 +295,7 @@ const BookingContent = () => {
 
         trackEvent("Slot Selected", {
             turfId: turf?.id,
+            landingPath,
             date,
             time: s,
             sport: selectedSport,
@@ -527,6 +529,7 @@ const BookingContent = () => {
 
             trackEvent("Booking Start", {
             turf_id: turf.id,
+            landingPath,
             turf_name: turf.name,
             amount: total,
             hours,
@@ -548,10 +551,11 @@ const BookingContent = () => {
             trackEvent("Payment Success", { bookingId: b.id, amount: total });
             trackEvent("Booking Complete", {
                 turfId: turf.id,
+                landingPath,
                 bookingId: b.id,
                 date,
                 time: slot,
-                amount: turf.price_per_hour,
+                amount: total,
             });
             toast.success("Payment successful!");
         } catch (e) {

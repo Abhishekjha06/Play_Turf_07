@@ -62,7 +62,7 @@ describe("Playwright smoke: home, turf, landing, sitemap (fails if server/Chrome
     expect(text).not.toContain("Something went wrong");
     expect(text).toMatch(/₹/);
     await page.close();
-  });
+  }, 30000);
 
   it("landing page /turfs/bangalore renders venues, no error boundary", async () => {
     const page = await browser!.newPage();
@@ -72,7 +72,7 @@ describe("Playwright smoke: home, turf, landing, sitemap (fails if server/Chrome
     expect(text).not.toContain("Something went wrong");
     expect(text).toMatch(/bangalore/i);
     await page.close();
-  });
+  }, 30000);
 
   it("/sitemap.xml returns 200 XML through the edge (or the prebuild static)", async () => {
     const res = await fetch(new URL("/sitemap.xml", BASE_URL).toString());

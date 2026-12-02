@@ -38,3 +38,6 @@ ALTER TABLE public.turfs DROP COLUMN IF EXISTS updated_at;
 DROP INDEX IF EXISTS turfs_slug_unique_idx;
 ALTER TABLE public.turfs DROP COLUMN IF EXISTS slug;
 ALTER TABLE public.turfs DROP COLUMN IF EXISTS locality;
+-- 001 creates status on databases where turfs had none (production). IF EXISTS
+-- keeps this safe on schemas that already carried the column.
+ALTER TABLE public.turfs DROP COLUMN IF EXISTS status;

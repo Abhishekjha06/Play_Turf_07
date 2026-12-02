@@ -1,14 +1,13 @@
 {
   "installCommand": "cd components && npm install",
-  "buildCommand": "cd components && npm run build",
+  "buildCommand": "cd components && npm run build:vercel",
   "outputDirectory": "components/dist",
   "framework": "vite",
   "trailingSlash": true,
   "rewrites": [
     {
       "source": "/sitemap.xml",
-      "destination": "/api/serve",
-      "force": true
+      "destination": "/api/serve"
     },
     {
       "source": "/((?!api/|assets/|.*\\.(?:js|css|svg|png|jpg|jpeg|gif|ico|webp|woff|woff2|ttf|otf|eot|json|xml|txt|webmanifest|map)).*)",
@@ -106,7 +105,7 @@
   ],
   "functions": {
     "api/serve.js": {
-      "includeFiles": "spa-index.html"
+      "includeFiles": "api/spa-index.html"
     }
   }
 }

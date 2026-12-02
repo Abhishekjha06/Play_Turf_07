@@ -876,13 +876,15 @@ PlayTurf is designed for rapid delivery using automated CI/CD pipelines.
    - Create the `turf-images` bucket in Supabase Storage with public access enabled.
 
 2. **Frontend Deployment on Vercel**:
-   - Link your Git repository to Vercel.
-   - Set up the environment variables:
+   - Link your Git repository to Vercel and keep the Root Directory at the repository root so Vercel includes `api/serve.js`.
+   - Set these environment variables:
      ```env
-     NEXT_PUBLIC_SUPABASE_URL=your-supabase-project-url
-     NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+     VITE_SUPABASE_URL=https://your-project.supabase.co
+     VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+     VITE_SITE_ORIGIN=https://your-public-domain.example
      ```
-   - Deploy. Vercel automatically configures edge middleware cache headers and routing routes.
+   - Use your actual public domain for `VITE_SITE_ORIGIN`. The production build rejects the fallback Vercel URL.
+   - To enable the database-backed engine and sitemap, apply the SEO migrations and set `VITE_SEO_ENGINE_ENABLED=1` and `VITE_SEO_SITEMAP_ENABLED=1` before deploying.
 
 ---
 

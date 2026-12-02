@@ -9,6 +9,7 @@ import {
 } from "./shared";
 import { SITE_NAME, breadcrumbJsonLd, slugMatches, slugify } from "@/lib/seo";
 import { useLandingOverride } from "@/lib/seo-engine/useLandingOverride";
+import { ANDHERI_CRICKET_PATH, andheriCricketLanding } from "@/lib/seo-engine/locality.shared.mjs";
 
 /** /turfs/:city/ — venues in a real city only (noindex when the city has none). */
 export function TurfsCity() {
@@ -92,6 +93,11 @@ export function TurfsCity() {
       </p>
 
       <QuickFacts count={cityTurfs.length} sports={sports} {...range} />
+      {andheriCricketLanding(cityTurfs).venues.length > 0 && (
+        <Link to={ANDHERI_CRICKET_PATH} className="mx-4 mt-5 inline-block text-sm font-semibold text-primary underline underline-offset-4">
+          Cricket turfs in Andheri East
+        </Link>
+      )}
 
       <h2 className="px-4 mt-7 font-display font-bold text-base text-foreground">
         All {realCity} venues

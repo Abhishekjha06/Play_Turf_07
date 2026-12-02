@@ -92,9 +92,11 @@ describe("migration 001 RLS structure (static)", () => {
 });
 
 describe("sitemap route wiring (static, item 4)", () => {
-  it("forces /sitemap.xml through serve.js so no static file shadows it", () => {
+  it("rewrites /sitemap.xml through serve.js after the Vercel packaging step", () => {
     const rewrite = vercel.rewrites[0];
-    expect(rewrite).toEqual({ source: "/sitemap.xml", destination: "/api/serve", force: true });
+    expect(rewrite).toEqual({ source: "/sitemap.xml", destination: "/api/serve" });
+    expect(vercel.buildCommand).toContain("npm run build:vercel");
+    expect(vercel.functions["api/serve.js"].includeFiles).toBe("api/spa-index.html");
   });
 
   it("keeps trailingSlash:true consistent with the canonical policy", () => {

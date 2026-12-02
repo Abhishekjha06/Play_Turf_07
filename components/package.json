@@ -7,6 +7,7 @@
     "dev": "vite",
     "prebuild": "node scripts/sync-site-origin.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-agent-content.mjs",
     "build": "vite build",
+    "build:vercel": "npm run build && node scripts/copy-spa-index.mjs",
     "build:dev": "vite build --mode development",
     "seo:assets": "node scripts/generate-seo-assets.mjs",
     "lint": "eslint .",
@@ -14,7 +15,6 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "postbuild": "node scripts/copy-spa-index.mjs",
     "artifact:hygiene": "node scripts/check-artifact-hygiene.mjs"
   },
   "dependencies": {

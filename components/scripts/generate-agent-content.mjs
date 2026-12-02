@@ -13,6 +13,8 @@ import { siteOrigin, assertProductionOrigin, buildRuntimeSeoConfig, canonicalize
 import { resolveSeoFlags, SEO_DEFAULT_SPORTS, SEO_ENGINE_CONFIG } from "../src/config/seo-engine.config.mjs";
 import { buildTurfJsonLd, buildBreadcrumbJsonLd } from "../src/lib/seo-engine/jsonld.turf.shared.mjs";
 import { buildInternalLinks } from "../src/lib/seo-engine/internal-links.shared.mjs";
+import { evaluateLandingPage } from "../src/lib/seo-engine/associations.shared.mjs";
+import { ANDHERI_CRICKET_PATH, andheriCricketLanding } from "../src/lib/seo-engine/locality.shared.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -253,6 +255,7 @@ for (const [city, list] of byCity) {
   const priceMin = Math.min(...list.map((t) => t.price_per_hour).filter(Boolean));
   addRoute(`/turfs/${citySlug}`, {
     robots: "index",
+    includeInSitemap: evaluateLandingPage("location", { listings: list }).indexable,
     title: `Sports Turfs in ${city} — Book by the Hour | PlayTurf`,
     description: `${list.length} sports ${list.length === 1 ? "turf" : "turfs"} in ${city}. See hourly rates from ₹${priceMin}, check live slot availability and book instantly.`,
     h1: `Sports Turfs in ${city}`,
@@ -306,6 +309,7 @@ for (const [city, list] of byCity) {
     const sportVenues = list.filter((t) => (t.sport_types || []).includes(s));
     addRoute(`/sports/${slugify(s)}/${citySlug}`, {
       robots: "index",
+      includeInSitemap: evaluateLandingPage("category_location", { listings: sportVenues, parentListings: list }).indexable,
       title: `${s} Turfs in ${city} — Book by the Hour | PlayTurf`,
       description: `${sportVenues.length} ${s.toLowerCase()} ${sportVenues.length === 1 ? "turf" : "turfs"} in ${city} with hourly rates from ₹${Math.min(...sportVenues.map((t) => t.price_per_hour).filter(Boolean))}. Live availability and instant booking.`,
       h1: `${s} Turfs in ${city}`,
@@ -316,6 +320,24 @@ for (const [city, list] of byCity) {
 }
 
 // ── Valid browser-only routes (never 404, never indexed) ──────────────────
+const cricketLanding = andheriCricketLanding(turfs);
+if (cricketLanding.venues.length) {
+  addRoute(ANDHERI_CRICKET_PATH, {
+    title: cricketLanding.title,
+    h1: cricketLanding.h1,
+    description: cricketLanding.description,
+    robots: cricketLanding.venues.length > 1 ? "index" : "noindex",
+    sections: [{
+      h2: "Compare cricket venues",
+      body: cricketLanding.venues.map((t) =>
+        [t.name, t.address, t.price_per_hour > 0 ? `₹${t.price_per_hour}/hour` : "", t.timing, (t.amenities || []).join(", ")].filter(Boolean).join(" · ")
+      ),
+    }],
+    links: [["All Mumbai turfs", "/turfs/mumbai"], ...cricketLanding.venues.map((t) => [t.name, `/turf/${slugForRow(t)}`])],
+  });
+  routes["/turfs/mumbai"]?.links.push(["Cricket turfs in Andheri East", ANDHERI_CRICKET_PATH]);
+}
+
 const knownSpaPaths = [
   "/login", "/signup", "/forgot-password", "/bookings", "/more", "/avatar", "/theme",
   "/tournaments", "/offers", "/auth/callback", "/client/login", "/admin/login",

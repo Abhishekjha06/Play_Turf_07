@@ -91,11 +91,11 @@ export function resolveSeoFlags(env = {}) {
     return s === "1" || s === "true" || s === "on";
   };
   return {
-    enabled: bool(env.SEO_ENGINE_ENABLED),
-    aiEnabled: bool(env.SEO_AI_ENABLED),
-    landingPagesEnabled: bool(env.SEO_LANDING_PAGES_ENABLED),
-    sitemapEnabled: bool(env.SEO_SITEMAP_ENABLED),
-    redirectsEnabled: bool(env.SEO_REDIRECTS_ENABLED),
+    enabled: bool(env.VITE_SEO_ENGINE_ENABLED ?? env.SEO_ENGINE_ENABLED),
+    aiEnabled: bool(env.VITE_SEO_AI_ENABLED ?? env.SEO_AI_ENABLED),
+    landingPagesEnabled: bool(env.VITE_SEO_LANDING_PAGES_ENABLED ?? env.SEO_LANDING_PAGES_ENABLED),
+    sitemapEnabled: bool(env.VITE_SEO_SITEMAP_ENABLED ?? env.SEO_SITEMAP_ENABLED),
+    redirectsEnabled: bool(env.VITE_SEO_REDIRECTS_ENABLED ?? env.SEO_REDIRECTS_ENABLED),
     // item 1: opt-in soft fallback for pre-migration environments only.
     allowUnfilteredTurfsFallback:
       bool(env.SEO_ALLOW_UNFILTERED_TURFS) || bool(env.VITE_SEO_ALLOW_UNFILTERED_TURFS),

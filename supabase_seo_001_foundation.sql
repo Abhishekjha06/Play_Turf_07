@@ -21,13 +21,32 @@
 --     future slug change writes a 301 here.
 -- ============================================================================
 
+-- Preflight: 001 depends on supabase_admin_rbac.sql (site_settings for the
+-- feature flags, is_playturf_admin(uuid) for every policy below). Fail with a
+-- named prerequisite instead of a cryptic 42883/42P01 mid-script.
+DO $preflight$
+BEGIN
+  IF to_regclass('public.site_settings') IS NULL THEN
+    RAISE EXCEPTION 'seo 001 prerequisite missing: public.site_settings — run supabase_admin_rbac.sql first';
+  END IF;
+  IF to_regprocedure('public.is_playturf_admin(uuid)') IS NULL THEN
+    RAISE EXCEPTION 'seo 001 prerequisite missing: is_playturf_admin(uuid) — run supabase_admin_rbac.sql first';
+  END IF;
+END
+$preflight$;
+
 -- ----------------------------------------------------------------------------
--- 1. turfs: slug, locality, updated_at (reversible, non-destructive)
+-- 1. turfs: slug, locality, updated_at, status (reversible, non-destructive)
 -- ----------------------------------------------------------------------------
 
 ALTER TABLE public.turfs ADD COLUMN IF NOT EXISTS slug text;
 ALTER TABLE public.turfs ADD COLUMN IF NOT EXISTS locality text;
 ALTER TABLE public.turfs ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+-- Production turfs carries no status column (drift vs. the repo schema, where
+-- an older local migration added it). The engine's published-only gating needs
+-- it; DEFAULT 'published' keeps every existing turf live, so the current app
+-- sees zero behavior change.
+ALTER TABLE public.turfs ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'published';
 
 CREATE UNIQUE INDEX IF NOT EXISTS turfs_slug_unique_idx
   ON public.turfs (slug) WHERE slug IS NOT NULL;
@@ -345,7 +364,8 @@ CREATE TABLE IF NOT EXISTS public.seo_landing_pages (
   listing_count       integer NOT NULL DEFAULT 0,
   unique_content_words integer NOT NULL DEFAULT 0,
   is_indexable        boolean NOT NULL DEFAULT false,
-  route_path          text,  -- the REAL app route this landing page maps to (worker-written; single source for sitemap)
+  route_path          text,
+  updated_at          timestamptz NOT NULL DEFAULT now(),  -- the REAL app route this landing page maps to (worker-written; single source for sitemap)
   -- Amendment 9: explicit, dashboard-flagged override to force index below
   -- threshold. Admin-only, audited; always produces a validation issue row.
   override_index      boolean NOT NULL DEFAULT false,

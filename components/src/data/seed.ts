@@ -14,6 +14,7 @@ import offerGroup from "@/assets/offer-group.webp";
 export type Turf = {
   id: string;
   name: string;
+  slug?: string | null;
   city: string;
   address: string;
   lat?: number;

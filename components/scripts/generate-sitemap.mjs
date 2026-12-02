@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { siteOrigin, assertProductionOrigin, canonicalizeUrl } from "../src/lib/seo-engine/canonical.shared.mjs";
 import { evaluateLandingPage } from "../src/lib/seo-engine/associations.shared.mjs";
 import { resolveSeoFlags } from "../src/config/seo-engine.config.mjs";
+import { ANDHERI_CRICKET_PATH, andheriCricketLanding } from "../src/lib/seo-engine/locality.shared.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(__dirname, "..", "public");
@@ -113,17 +114,17 @@ add("/about", {});
 add("/contact", {});
 add("/privacy", {});
 
-// 2. Blog guides (static content in src/data/blogPosts.ts)
+// 2. Blog guides (same data as the app and the crawler renderer)
 try {
-  const blogSrc = fs.readFileSync(
-    path.resolve(__dirname, "..", "src", "data", "blogPosts.ts"),
+  const posts = JSON.parse(fs.readFileSync(
+    path.resolve(__dirname, "..", "src", "data", "blogPosts.json"),
     "utf8"
-  );
-  for (const m of blogSrc.matchAll(/slug:\s*"([a-z0-9-]+)"/g)) {
-    add(`/blog/${m[1]}`, {});
+  ));
+  for (const post of posts) {
+    add(`/blog/${post.slug}`, {});
   }
 } catch {
-  console.warn("blogPosts.ts not readable — skipping blog URLs");
+  console.warn("blogPosts.json not readable — skipping blog URLs");
 }
 
 // 3. Data-driven routes from real venues
@@ -135,6 +136,7 @@ let landingDropped = 0;
 try {
   const turfs = await fetchTurfs();
   turfCount = Array.isArray(turfs) ? turfs.length : 0;
+  if (andheriCricketLanding(turfs).venues.length > 1) add(ANDHERI_CRICKET_PATH);
 
   const byCity = new Map();
   for (const t of turfs) {

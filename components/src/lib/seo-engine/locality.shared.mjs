@@ -14,6 +14,25 @@
  * Pure .mjs — shared by the worker, tests and future scripts.
  */
 
+export const ANDHERI_CRICKET_PATH = "/turfs/mumbai/andheri-east";
+
+export function andheriCricketLanding(turfs) {
+  const venues = turfs.filter((turf) =>
+    (turf.city || "").trim().toLowerCase() === "mumbai" &&
+    (turf.locality?.trim()
+      ? /^andheri\s+east$/i.test(turf.locality.trim())
+      : /\bandheri\s+east\b/i.test(turf.address || "")) &&
+    turf.sport_types?.some((sport) => /^(box\s+)?cricket$/i.test(sport.trim()))
+  );
+  const h1 = "Cricket Turfs in Andheri East, Mumbai";
+  return {
+    venues,
+    h1,
+    title: `${h1} | PlayTurf`,
+    description: "Compare cricket turfs in Andheri East by hourly price, opening hours and facilities. Pick a venue to check available slots.",
+  };
+}
+
 /** Address convention: "Locality, City" (e.g. "Indiranagar, Bangalore") —
  *  only strings actually following the convention yield a locality. */
 export function deriveLocality(address) {

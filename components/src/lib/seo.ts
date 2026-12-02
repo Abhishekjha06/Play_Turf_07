@@ -74,6 +74,7 @@ export function matchTurfParam(
 ): Turf | undefined {
   return (
     turfs.find((t) => t.id === param) ??
+    turfs.find((t) => t.slug === param) ??
     turfs.find((t) => buildTurfSlug(t) === param)
   );
 }

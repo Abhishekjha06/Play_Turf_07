@@ -146,6 +146,7 @@ const TurfDetail = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const joinGameId = location.state?.joinGameId;
+  const landingPath = typeof location.state?.landingPath === "string" ? location.state.landingPath : location.pathname;
   const { user } = useAuth();
 
   const [turf, setTurf] = useState<Turf | null>(null);
@@ -176,6 +177,7 @@ const TurfDetail = () => {
   const [hoursOpen, setHoursOpen] = useState(false);
 
  const handleBookNow = () => {
+  if (turf) trackEvent("Availability Opened", { turfId: turf.id, landingPath });
   setSelectedSport(null);
   setShowSportPopup(true);
 };
@@ -484,13 +486,14 @@ const TurfDetail = () => {
   // the SPA serves the SAME title/description the bot HTML does
   // (usePublicSeoMetadata ← seo_public_metadata view); otherwise the local
   // template keeps the pre-engine behaviour. Hooks run unconditionally.
-  const publicMeta = usePublicSeoMetadata(turf ? buildTurfSlug(turf) : null);
+  const publicMeta = usePublicSeoMetadata(turf ? turf.slug || buildTurfSlug(turf) : null);
   useSeo(
     turf
       ? {
           title: publicMeta?.seo_title || `${turf.name} — ${turf.sport_types?.[0] || "Sports"} Turf in ${turf.city} | ${SITE_NAME}`,
           description: publicMeta?.meta_description || `Book ${turf.name} in ${turf.city} from ₹${turf.price_per_hour}/hour. ${(turf.sport_types || []).join(", ")} courts, ${(turf.amenities || []).slice(0, 4).join(", ")}. Live slot availability and instant booking.`,
-          path: turfPath(turf),
+          path: publicMeta?.canonical_url || turfPath(turf),
+          noindex: publicMeta?.robots_index === false,
           image: /^https?:/i.test(turf.image) ? turf.image : undefined,
           imageAlt: `${turf.name} — sports turf in ${turf.city}`,
           jsonLd: [
@@ -621,6 +624,19 @@ const TurfDetail = () => {
               </p>
             </div>
           </div>
+
+          {Boolean(turf.amenities?.length) && (
+            <p className="mt-3 text-sm text-soft">{turf.amenities.slice(0, 4).join(" · ")}</p>
+          )}
+          {!joinGameId && (
+            <button
+              type="button"
+              onClick={handleBookNow}
+              className="mt-4 min-h-11 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground pressable"
+            >
+              Check available slots
+            </button>
+          )}
 
           <div className="flex items-center justify-between gap-2 mt-4">
             <button
@@ -1173,8 +1189,9 @@ const TurfDetail = () => {
 
                 setShowSportPopup(false);
 
-                navigate(`/booking/new/${turf.id}?sport=${encodeURIComponent(selectedSport)}&date=${selectedDate}`
-              );
+                navigate(`/booking/new/${turf.id}?sport=${encodeURIComponent(selectedSport)}&date=${selectedDate}`, {
+                  state: { landingPath },
+                });
               }
             }
               className="w-full rounded-xl bg-primary text-primary-foreground py-3 text-sm font-black disabled:opacity-40"
