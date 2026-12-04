@@ -3,6 +3,9 @@
   "buildCommand": "cd components && npm run build:vercel",
   "outputDirectory": "components/dist",
   "framework": "vite",
+  "functions": {
+    "api/welcome-email.mjs": { "maxDuration": 60, "includeFiles": "supabase/templates/welcome.html" }
+  },
   "trailingSlash": true,
   "redirects": [
     {

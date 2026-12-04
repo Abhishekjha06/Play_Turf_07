@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { MobileShell } from "@/layout/MobileShell";
 import { AppHeader } from "@/layout/AppHeader";
 import { BottomNav } from "@/layout/BottomNav";
+import { isAdminRole } from "@/admin/admin-rbac";
 import { useAuth } from "@/hooks/use-auth";
 import { signOut, signInWithGoogle } from "@/lib/auth";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
@@ -35,6 +36,7 @@ const More = () => {
   const [switching, setSwitching] = useState(false);
 
   const menuItems = [
+    ...(user ? [{ label: "Email address", icon: UserCircle2, to: "/account/email", toast: "", action: null }] : []),
     { label: "Choose Avatar", icon: Smile, to: "/avatar", toast: "", action: null },
     { label: "App Appearance", icon: Palette, to: "/theme", toast: "", action: null },
     { label: "Tournaments", icon: Trophy, to: "/tournaments", toast: "", action: null },
@@ -58,11 +60,10 @@ const More = () => {
     toast.success("Signed out");
   };
 
-  const handleQuickLogin = async (role: "admin" | "client") => {
+  const handleClientLogin = async () => {
     setSwitching(true);
     try {
-      await signInWithGoogle(role);
-      toast.success(`Signed in as ${role === "admin" ? "Admin" : "Client"}`);
+      await signInWithGoogle("client");
     } catch {
       toast.error("Sign-in failed");
     } finally {
@@ -136,15 +137,7 @@ const More = () => {
         {!user && (
           <div className="mt-1 flex gap-2">
             <button
-              onClick={() => handleQuickLogin("admin")}
-              disabled={switching}
-              className="flex-1 card-panel rounded-2xl px-3 py-2.5 flex items-center justify-center gap-2 pressable text-xs font-semibold disabled:opacity-50"
-            >
-              <Shield className="h-3.5 w-3.5 text-primary" />
-              {switching ? "…" : "Sign in as Admin"}
-            </button>
-            <button
-              onClick={() => handleQuickLogin("client")}
+              onClick={handleClientLogin}
               disabled={switching}
               className="flex-1 card-panel rounded-2xl px-3 py-2.5 flex items-center justify-center gap-2 pressable text-xs font-semibold disabled:opacity-50"
             >
@@ -171,16 +164,18 @@ const More = () => {
         {/* Admin Panel & Client Panel (for logged-in users) */}
         {user && (
           <>
-            <Link
-              to="/admin"
-              className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable"
-            >
-              <div className="h-9 w-9 rounded-full bg-primary/15 grid place-items-center">
-                <Shield className="h-4 w-4 text-primary" />
-              </div>
-              <span className="flex-1 text-sm font-semibold">Admin Panel</span>
-              <ChevronRight className="h-4 w-4 text-muted2" />
-            </Link>
+            {isAdminRole(user.role) && (
+              <Link
+                to="/admin"
+                className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable"
+              >
+                <div className="h-9 w-9 rounded-full bg-primary/15 grid place-items-center">
+                  <Shield className="h-4 w-4 text-primary" />
+                </div>
+                <span className="flex-1 text-sm font-semibold">Admin Panel</span>
+                <ChevronRight className="h-4 w-4 text-muted2" />
+              </Link>
+            )}
 
             <Link
               to="/client/dashboard"
@@ -193,23 +188,9 @@ const More = () => {
               <ChevronRight className="h-4 w-4 text-muted2" />
             </Link>
 
-            {/* Role switcher (for testing — switch between roles without logging out) */}
-            {user.role !== "admin" && (
-              <button
-                onClick={() => handleQuickLogin("admin")}
-                disabled={switching}
-                className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable text-left disabled:opacity-50"
-              >
-                <div className="h-9 w-9 rounded-full bg-primary/10 grid place-items-center">
-                  <RefreshCw className="h-4 w-4 text-primary" />
-                </div>
-                <span className="flex-1 text-sm">Switch to Admin</span>
-                <Zap className="h-3.5 w-3.5 text-primary" />
-              </button>
-            )}
             {user.role !== "client" && (
               <button
-                onClick={() => handleQuickLogin("client")}
+                onClick={handleClientLogin}
                 disabled={switching}
                 className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable text-left disabled:opacity-50"
               >

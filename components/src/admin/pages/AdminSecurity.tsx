@@ -1,3 +1,4 @@
+import EmailAuthMetrics from "../EmailAuthMetrics";
 /**
  * /admin/security — administrators, MFA enrollment, login attempts and the
  * audit log. Only Super Admins see other administrators; every admin manages
@@ -18,7 +19,7 @@ import {
 import { listAuditLog, listProfiles, type AuditEntry } from "../admin-api";
 import { PERMISSIONS, ROLE_LABELS, type AdminRole } from "../admin-rbac";
 
-type Tab = "mfa" | "admins" | "audit" | "attempts";
+type Tab = "mfa" | "admins" | "audit" | "attempts" | "email";
 
 export default function AdminSecurity() {
   const { user } = useAuth();
@@ -33,7 +34,7 @@ export default function AdminSecurity() {
         subtitle={isSuper ? "Your MFA, administrator accounts, audit log, and login attempts." : "Manage the authenticator for your own account."}
       />
       <div className="mb-4 flex flex-wrap gap-1.5">
-        {([["mfa", "My MFA"], ...(isSuper ? [["admins", "Administrators"], ["audit", "Audit Log"], ["attempts", "Login Attempts"]] as const : [])] as const).map(([key, label]) => (
+        {([["mfa", "My MFA"], ...(isSuper ? [["admins", "Administrators"], ["audit", "Audit Log"], ["attempts", "Login Attempts"], ["email", "Email Authentication"]] as const : [])] as const).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key as Tab)}
@@ -47,6 +48,7 @@ export default function AdminSecurity() {
       {tab === "mfa" && <MfaPanel />}
       {tab === "admins" && isSuper && <AdminsPanel myRole={myRole} />}
       {tab === "audit" && isSuper && <AuditPanel />}
+      {tab === "email" && isSuper && <EmailAuthMetrics />}
       {tab === "attempts" && isSuper && <AttemptsPanel />}
     </PermissionGuard>
   );

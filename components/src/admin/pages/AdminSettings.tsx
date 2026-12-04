@@ -1,3 +1,4 @@
+import { AuthTurnstile, useAuthCaptcha } from "@/components/AuthTurnstile";
 /**
  * /admin/settings — platform configuration (site_settings migration table),
  * system health and the beta program (existing real dashboards). High-risk
@@ -44,6 +45,7 @@ export default function AdminSettings() {
   const [loading, setLoading] = useState(true);
   const [reauthFor, setReauthFor] = useState<string | null>(null);
   const [reauthPassword, setReauthPassword] = useState("");
+  const captcha = useAuthCaptcha();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function AdminSettings() {
   const confirmReauth = async () => {
     setBusy(true);
     try {
-      const ok = await reauthenticateAdmin(reauthPassword);
+      const ok = await reauthenticateAdmin(reauthPassword, captcha.token || undefined).finally(captcha.reset);
       if (!ok) {
         toast.error("Reauthentication failed — password did not match.");
         return;
@@ -175,14 +177,15 @@ export default function AdminSettings() {
               type="password"
               value={reauthPassword}
               onChange={(e) => setReauthPassword(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && reauthPassword && confirmReauth()}
+              onKeyDown={(e) => e.key === "Enter" && reauthPassword && (!captcha.required || captcha.token) && confirmReauth()}
               autoFocus
               className="mt-3 h-11 w-full rounded-xl border border-white/10 bg-[#080a09] px-3.5 text-sm text-zinc-100 outline-none focus:border-teal-400/40"
               placeholder="Administrator password"
             />
+            <AuthTurnstile key={captcha.version} onToken={captcha.setToken} />
             <div className="mt-4 flex justify-end gap-2">
               <button onClick={() => { setReauthFor(null); setReauthPassword(""); }} className="rounded-xl border border-white/10 px-4 py-2 text-xs font-bold text-zinc-300 hover:bg-white/5">Cancel</button>
-              <button onClick={confirmReauth} disabled={busy || !reauthPassword} className="rounded-xl bg-teal-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-[#04110e] disabled:opacity-40">
+              <button onClick={confirmReauth} disabled={busy || !reauthPassword || (captcha.required && !captcha.token)} className="rounded-xl bg-teal-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-[#04110e] disabled:opacity-40">
                 {busy ? "Verifying…" : "Confirm & save"}
               </button>
             </div>

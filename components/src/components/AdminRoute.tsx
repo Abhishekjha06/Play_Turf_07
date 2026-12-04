@@ -3,7 +3,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { getSupabase, withTimeout } from "@/lib/supabase";
 import { getAalStatus, listFactors } from "@/admin/admin-mfa";
-import { isAdminRole } from "@/admin/admin-rbac";
+import { getAccountRole, isAdminRole } from "@/admin/admin-rbac";
 
 interface AdminRouteProps {
     children: ReactNode;
@@ -29,7 +29,7 @@ export function AdminRoute({ children }: AdminRouteProps) {
     const [check, setCheck] = useState<{
         account: typeof user;
         attempt: number;
-        status: "allowed" | "suspended" | "mfa" | "unavailable" | "migration";
+        status: "allowed" | "denied" | "suspended" | "mfa" | "unavailable" | "migration";
     } | null>(null);
 
     useEffect(() => {
@@ -41,13 +41,17 @@ export function AdminRoute({ children }: AdminRouteProps) {
         void (async () => {
             try {
                 const supabase = await getSupabase();
+                const { data: { user: account }, error: authError } = await withTimeout(supabase.auth.getUser());
+                if (authError) throw authError;
+                if (!account || account.id !== user.user_id) return finish("denied");
                 const { data: profile, error } = await withTimeout(supabase
                     .from("profiles")
-                    .select("is_suspended")
+                    .select("role, is_suspended")
                     .eq("id", user.user_id)
                     .maybeSingle());
                 if (error?.code === "42703" || error?.code === "PGRST204") return finish("migration");
                 if (error || !profile) throw error || new Error("Admin profile unavailable");
+                if (!isAdminRole(getAccountRole(account, profile.role))) return finish("denied");
                 if (profile.is_suspended) return finish("suspended");
                 const factors = await withTimeout(listFactors());
                 if (factors.some((f) => f.status === "verified")) {
@@ -80,21 +84,8 @@ export function AdminRoute({ children }: AdminRouteProps) {
         );
     }
 
-    if (!isAdminRole(user.role)) {
-        return (
-            <div className="admin-root min-h-screen grid place-items-center bg-[#070808] p-6">
-                <div className="text-center">
-                    <h1 className="text-xl font-black text-white">Access denied</h1>
-                    <p className="mt-2 max-w-sm text-sm text-zinc-400">
-                        This account does not hold an administrator role. If you believe this is wrong,
-                        contact a Super Admin — roles can only be granted by another Super Admin.
-                    </p>
-                    <a href="/" className="mt-6 inline-block rounded-xl bg-teal-500 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-[#04110e]">
-                        Back to PlayTurf
-                    </a>
-                </div>
-            </div>
-        );
+    if (!isAdminRole(user.role) || status === "denied") {
+        return <Navigate to="/" replace />;
     }
 
     if (status === "unavailable" || status === "migration") {

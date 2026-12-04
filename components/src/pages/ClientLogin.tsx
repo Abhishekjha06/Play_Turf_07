@@ -1,3 +1,4 @@
+import { AuthTurnstile, useAuthCaptcha } from "@/components/AuthTurnstile";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MobileShell } from "@/layout/MobileShell";
@@ -9,11 +10,13 @@ import { api } from "@/lib/api";
 
 const ClientLogin = () => {
     const navigate = useNavigate();
+    const captcha = useAuthCaptcha();
     const [clientId, setClientId] = useState("");
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
 
     const handleClientLogin = async () => {
+        if (loading || (captcha.required && !captcha.token)) return;
         if (!clientId.trim()) {
             toast.error("Please enter client ID");
             return;
@@ -25,12 +28,13 @@ const ClientLogin = () => {
         setLoading(true);
         try {
             const normalizedClient = clientId.trim().toLowerCase();
-            const u = await api.clientLogin(normalizedClient, password);
+            const u = await api.clientLogin(normalizedClient, password, captcha.token || undefined);
             toast.success(`Welcome ${u.name}!`);
             navigate("/client/dashboard");
         } catch (error) {
             toast.error((error as Error).message || "Invalid credentials");
         } finally {
+            captcha.reset();
             setLoading(false);
         }
     };
@@ -91,9 +95,10 @@ const ClientLogin = () => {
                             />
                         </div>
 
+                        <AuthTurnstile key={captcha.version} onToken={captcha.setToken} />
                         <button
                             onClick={handleClientLogin}
-                            disabled={loading}
+                            disabled={loading || (captcha.required && !captcha.token)}
                             className="w-full bg-primary text-primary-foreground font-semibold rounded-full py-3 text-sm pressable disabled:opacity-50 min-h-[44px]"
                             data-testid="client-login-submit"
                         >

@@ -15,6 +15,12 @@ if (import.meta.env.DEV) {
   console.log("=========================");
 }
 
+let recovery: { accessToken: string; expiresAt: number } | undefined;
+
+export function getRecoveryAccessToken() {
+  return recovery && Date.now() < recovery.expiresAt ? recovery.accessToken : undefined;
+}
+
 let _client: SupabaseClient | null = null;
 let _initPromise: Promise<SupabaseClient> | null = null;
 
@@ -114,6 +120,13 @@ async function createSupabaseClient(): Promise<SupabaseClient> {
       },
     });
 
+    client.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) {
+        recovery = { accessToken: session.access_token, expiresAt: Date.now() + 300_000 };
+      } else if (event === "SIGNED_OUT" || (session && recovery?.accessToken !== session.access_token)) {
+        recovery = undefined;
+      }
+    });
     return client;
   } catch (err) {
     console.error("Failed to initialize Supabase client:", err);

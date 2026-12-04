@@ -80,13 +80,14 @@ export async function unenrollFactor(factorId: string): Promise<void> {
  * Re-authenticate the current admin (password step-up for high-risk actions).
  * Returns true when the password matches the signed-in admin's account.
  */
-export async function reauthenticateAdmin(password: string): Promise<boolean> {
+export async function reauthenticateAdmin(password: string, captchaToken?: string): Promise<boolean> {
   const supabase = await getSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.email) return false;
   const { error } = await supabase.auth.signInWithPassword({
     email: user.email,
     password,
+    options: { captchaToken },
   });
   return !error;
 }

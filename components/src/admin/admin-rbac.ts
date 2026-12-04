@@ -111,6 +111,14 @@ export function isAdminRole(role: string | undefined | null): role is AdminRole 
   return !!role && (ADMIN_ROLES as readonly string[]).includes(role);
 }
 
+export function getAccountRole(
+  account: { email?: string | null; email_confirmed_at?: string | null },
+  profileRole: string | null | undefined,
+): string {
+  if (isAdminRole(profileRole) && (!account.email || !account.email_confirmed_at)) return "user";
+  return profileRole || "user";
+}
+
 export function hasPermission(role: string | undefined | null, permission: AdminPermission): boolean {
   if (!isAdminRole(role)) return false;
   return PERMISSIONS[role].includes(permission);

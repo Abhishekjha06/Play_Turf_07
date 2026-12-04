@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getSupabase, withTimeout } from "@/lib/supabase";
-import { refreshUser } from "@/lib/auth";
+import { isAdminRole } from "@/admin/admin-rbac";
+import { safeAuthReturn } from "@/lib/email-otp";
+import { getSupabase } from "@/lib/supabase";
+import { getUser, refreshUser } from "@/lib/auth";
 
 export default function AuthCallbackRoute() {
   const navigate = useNavigate();
@@ -36,26 +38,11 @@ export default function AuthCallbackRoute() {
         // Refresh local auth store so every subscriber sees the user
         await refreshUser();
 
-        const { data } = await withTimeout(supabase.auth.getSession());
-        if (data.session) {
-          // Fetch profile and check role
-          const { data: profile } = await withTimeout(
-            supabase
-              .from("profiles")
-              .select("role")
-              .eq("id", data.session.user.id)
-              .maybeSingle()
-          );
-
-          if (profile?.role === "super_admin") {
-            redirectUrl = "/admin";
-          } else {
-            const savedRedirect = localStorage.getItem("play_turf_post_login_redirect");
-            if (savedRedirect) {
-              redirectUrl = savedRedirect;
-              localStorage.removeItem("play_turf_post_login_redirect");
-            }
-          }
+        const user = getUser();
+        if (user) {
+          const savedRedirect = localStorage.getItem("play_turf_post_login_redirect");
+          localStorage.removeItem("play_turf_post_login_redirect");
+          redirectUrl = isAdminRole(user.role) ? "/admin" : safeAuthReturn(savedRedirect);
         }
       } catch (err) {
         console.error("Auth callback error:", err);

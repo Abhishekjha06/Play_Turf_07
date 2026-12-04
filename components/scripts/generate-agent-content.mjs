@@ -310,7 +310,7 @@ const knownSpaPaths = [
 ];
 const privatePrefixes = [
   "/admin", "/client/", "/booking/", "/bookings", "/login", "/signup",
-  "/forgot-password", "/avatar", "/theme", "/luxury/theme", "/more", "/auth/callback", "/api/",
+  "/forgot-password", "/avatar", "/theme", "/luxury/theme", "/more", "/auth", "/account/email", "/api/",
 ];
 
 // ── Write ──────────────────────────────────────────────────────────────────

@@ -41,6 +41,9 @@ const OpenGames = lazy(() => import("@/pages/OpenGames"));
 const Offers = lazy(() => import("@/pages/Offers"));
 const Login = lazy(() => import("@/pages/Login"));
 const Signup = lazy(() => import("@/pages/Signup"));
+const EmailOtp = lazy(() => import("@/pages/EmailOtp"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const EmailSettings = lazy(() => import("@/pages/EmailSettings"));
 const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const AuthCallbackRoute = lazy(() => import("@/pages/AuthCallbackRoute"));
 const More = lazy(() => import("@/pages/More"));
@@ -165,6 +168,10 @@ export default function App() {
                       <Route path="/offers" element={<Offers />} />
                       <Route path="/login" element={<Login />} />
                       <Route path="/signup" element={<Signup />} />
+                      <Route path="/auth/email/login" element={<EmailOtp key="login" mode="login" />} />
+                      <Route path="/auth/email/register" element={<EmailOtp key="register" mode="register" />} />
+                      <Route path="/auth/reset-password" element={<ResetPassword />} />
+                      <Route path="/account/email" element={<EmailSettings />} />
                       <Route path="/forgot-password" element={<ForgotPassword />} />
                       <Route path="/auth/callback" element={<AuthCallbackRoute />} />
                       <Route path="/more" element={<More />} />

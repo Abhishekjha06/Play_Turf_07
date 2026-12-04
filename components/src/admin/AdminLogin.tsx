@@ -1,3 +1,4 @@
+import { AuthTurnstile, useAuthCaptcha } from "@/components/AuthTurnstile";
 /**
  * /admin/login — dedicated admin authentication.
  *
@@ -13,20 +14,22 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { KeyRound, Loader2, Lock, Mail, ShieldCheck, Smartphone } from "lucide-react";
 import { api } from "@/lib/api";
 import { refreshUser } from "@/lib/auth";
+import { safeAuthReturn } from "@/lib/email-otp";
 import { getSupabase, withTimeout } from "@/lib/supabase";
 import { checkRateLimit, recordRateLimitAttempt } from "@/lib/rate-limit";
 import { useSeo } from "@/hooks/use-seo";
 import { getAalStatus, listFactors, verifyTotp } from "./admin-mfa";
-import { isAdminRole } from "./admin-rbac";
+import { getAccountRole, isAdminRole } from "./admin-rbac";
 
 type Step = "credentials" | "mfa";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
+  const captcha = useAuthCaptcha();
   const [params] = useSearchParams();
   // Only same-origin relative paths may be used as a post-login target.
-  const rawNext = params.get("next") || "/admin";
-  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/admin";
+  const safeNext = safeAuthReturn(params.get("next"));
+  const next = /^\/admin(?:[/?#]|$)/.test(safeNext) && !/^\/admin\/login(?:[/?#]|$)/.test(safeNext) ? safeNext : "/admin";
   const stepRef = useRef(false);
 
   useSeo({
@@ -67,10 +70,10 @@ export default function AdminLogin() {
       if (!user || !canContinue()) return;
       const { data: profile } = await withTimeout(supabase
         .from("profiles")
-        .select("role")
+        .select("role, is_suspended")
         .eq("id", user.id)
         .maybeSingle());
-      if (isAdminRole(profile?.role) && canContinue()) await continueAdminSignIn(canContinue);
+      if (isAdminRole(getAccountRole(user, profile?.role)) && !profile?.is_suspended && canContinue()) await continueAdminSignIn(canContinue);
     })().catch(() => {
       if (canContinue()) setError("Could not check your existing session. Please sign in again.");
     });
@@ -78,7 +81,7 @@ export default function AdminLogin() {
   }, [continueAdminSignIn]);
 
   const handleCredentials = async () => {
-    if (stepRef.current) return;
+    if (stepRef.current || (captcha.required && !captcha.token)) return;
     if (!email.trim() || !password) {
       setError("Enter your administrator email and password.");
       return;
@@ -96,7 +99,7 @@ export default function AdminLogin() {
       }
 
       try {
-        await api.adminPasswordSignIn(identifier, password);
+        await api.adminPasswordSignIn(identifier, password, captcha.token || undefined);
       } catch (authErr) {
         await recordRateLimitAttempt(identifier, "admin_login").catch(() => {});
         throw authErr;
@@ -107,6 +110,7 @@ export default function AdminLogin() {
     } catch (e) {
       setError((e as Error).message || "Sign-in failed.");
     } finally {
+      captcha.reset();
       stepRef.current = false;
       setBusy(false);
     }
@@ -183,9 +187,10 @@ export default function AdminLogin() {
 
               {error && <p className="rounded-xl border border-rose-400/25 bg-rose-400/[0.06] p-2.5 text-xs text-rose-300">{error}</p>}
 
+              <AuthTurnstile key={captcha.version} onToken={captcha.setToken} />
               <button
                 onClick={handleCredentials}
-                disabled={busy}
+                disabled={busy || (captcha.required && !captcha.token)}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-teal-500 text-xs font-black uppercase tracking-widest text-[#04110e] transition hover:bg-teal-400 disabled:opacity-50"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}

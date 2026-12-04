@@ -1,11 +1,14 @@
+import { AuthTurnstile, useAuthCaptcha } from "@/components/AuthTurnstile";
 import { useSeo } from "@/hooks/use-seo";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { MobileShell } from "@/layout/MobileShell";
 import { BackButton } from "@/layout/BackButton";
+import { emailOtpEnabled, safeAuthReturn } from "@/lib/email-otp";
 import { getSupabase } from "@/lib/supabase";
-import { refreshUser } from "@/lib/auth";
+import { isAdminRole } from "@/admin/admin-rbac";
+import { getUser, refreshUser } from "@/lib/auth";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import heroNight from "@/assets/hero-night-turf.webp";
@@ -21,8 +24,9 @@ const Login = () => {
   useSeo({ title: "Sign In", description: "Sign in to book turfs and join games.", path: "/login", noindex: true });
 
   const navigate = useNavigate();
+  const captcha = useAuthCaptcha();
   const location = useLocation();
-  const redirectUrl = location.state?.from || "/";
+  const redirectUrl = safeAuthReturn(location.state?.from);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const submittingRef = useRef(false);
@@ -54,10 +58,11 @@ const Login = () => {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const onSubmit = async (data: LoginFormValues) => {
-    if (submittingRef.current) return; // synchronous guard — a same-tick double-click must not fire two sign-ins
+    if (submittingRef.current || (captcha.required && !captcha.token)) return; // synchronous guard — a same-tick double-click must not fire two sign-ins
     submittingRef.current = true;
     setLoading(true);
     await handleSupabaseLogin(data);
+    captcha.reset();
     submittingRef.current = false;
     setLoading(false);
   };
@@ -75,6 +80,7 @@ const Login = () => {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: formData.email,
         password: formData.password,
+        options: { captchaToken: captcha.token || undefined },
       });
 
       if (error) throw error;
@@ -87,11 +93,10 @@ const Login = () => {
       }
 
       // Check / Create profile if missing
-      let role = "user";
       if (data.user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("id, role")
+          .select("id")
           .eq("id", data.user.id)
           .single();
 
@@ -111,8 +116,6 @@ const Login = () => {
             console.error("Failed to create profile:", profileError);
             toast.error("Error creating user profile");
           }
-        } else {
-          role = profile.role || "user";
         }
       }
 
@@ -125,7 +128,8 @@ const Login = () => {
       identifyUser(data.user.id, { email: formData.email });
       trackEvent("Login", { method: "supabase" });
       
-      if (role === "super_admin" || role === "admin") {
+      const account = getUser();
+      if (account?.user_id === data.user.id && isAdminRole(account.role)) {
         navigate("/admin");
       } else {
         navigate(redirectUrl);
@@ -153,14 +157,14 @@ const Login = () => {
   };
 
   const handleResendConfirmation = async () => {
-    if (!unconfirmedEmail || resending || resendCooldown > 0) return;
+    if (!unconfirmedEmail || resending || resendCooldown > 0 || (captcha.required && !captcha.token)) return;
     setResending(true);
     try {
       const supabase = await getSupabase();
       const { error } = await supabase.auth.resend({
         type: "signup",
         email: unconfirmedEmail,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback`, captchaToken: captcha.token || undefined },
       });
       if (error) throw error;
       setResendCooldown(60); // cooldown before the next resend
@@ -168,6 +172,7 @@ const Login = () => {
     } catch (e: any) {
       toast.error(e?.message || "Could not resend the email. Please try again in a minute.");
     } finally {
+      captcha.reset();
       setResending(false);
     }
   };
@@ -240,6 +245,7 @@ const Login = () => {
               <div className="h-px flex-1 bg-white/10" />
             </div>
 
+            <AuthTurnstile key={captcha.version} onToken={captcha.setToken} />
             <form onSubmit={handleSubmit(onSubmit)} className="rounded-3xl border border-white/10 bg-panel-2/80 p-5 text-left space-y-3">
               <div>
                 <label htmlFor="login-email" className="block text-xs font-medium text-soft mb-1">Email Address</label>
@@ -287,12 +293,13 @@ const Login = () => {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || (captcha.required && !captcha.token)}
                 className="mt-4 w-full bg-foreground text-background font-semibold rounded-full py-3 text-sm pressable disabled:opacity-50"
               >
                 {loading ? "Signing in..." : "Sign In"}
               </button>
             </form>
+            {emailOtpEnabled && <Link to="/auth/email/login" state={{ from: redirectUrl }} className="mt-4 block text-center text-sm text-primary underline">Sign in with an email code</Link>}
             
             {unconfirmedEmail && (
               <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left">
@@ -303,7 +310,7 @@ const Login = () => {
                 <button
                   type="button"
                   onClick={handleResendConfirmation}
-                  disabled={resending || resendCooldown > 0}
+                  disabled={resending || resendCooldown > 0 || (captcha.required && !captcha.token)}
                   className="mt-2 w-full rounded-full border border-amber-400/40 bg-amber-400/15 py-2.5 text-xs font-semibold text-amber-100 pressable disabled:opacity-50"
                 >
                   {resending

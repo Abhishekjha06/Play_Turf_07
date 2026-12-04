@@ -1,3 +1,4 @@
+import { AuthTurnstile, useAuthCaptcha } from "@/components/AuthTurnstile";
 import { useSeo } from "@/hooks/use-seo";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -13,10 +14,12 @@ const ForgotPassword = () => {
   useSeo({ title: "Reset Password", description: "Reset your PlayTurf password.", path: "/forgot-password", noindex: true });
 
   const [email, setEmail] = useState("");
+  const captcha = useAuthCaptcha();
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
 
   const handleResetPassword = async () => {
+    if (loading || (captcha.required && !captcha.token)) return;
     if (!email) {
       toast.error("Please enter your email");
       return;
@@ -33,16 +36,18 @@ const ForgotPassword = () => {
       if (!supabase) throw new Error("Supabase is not configured");
 
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        captchaToken: captcha.token || undefined,
+        redirectTo: `${window.location.origin}/auth/reset-password/`,
       });
 
-      if (error) throw error;
+      if (error && !["user_not_found", "email_address_not_authorized"].includes(error.code || "")) throw error;
 
       setSent(true);
-      toast.success("Password reset email sent!");
+      toast.success("If recovery is available, we?ll send an email.");
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(err?.code === "captcha_failed" ? "Complete the security check again." : "Could not request recovery right now.");
     } finally {
+      captcha.reset();
       setLoading(false);
     }
   };
@@ -84,9 +89,10 @@ const ForgotPassword = () => {
                 />
               </div>
 
+              <AuthTurnstile key={captcha.version} onToken={captcha.setToken} />
               <button
                 onClick={handleResetPassword}
-                disabled={loading}
+                disabled={loading || (captcha.required && !captcha.token)}
                 className="mt-4 w-full bg-primary text-primary-foreground font-semibold rounded-full py-3 text-sm pressable disabled:opacity-50"
               >
                 {loading ? "Sending..." : "Send Reset Link"}
