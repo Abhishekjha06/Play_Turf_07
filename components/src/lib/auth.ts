@@ -13,6 +13,7 @@ import {
 import { signInWithGoogle as authServiceGoogle } from "@/services/authService";
 import { getSupabase, withTimeout, clearSupabaseCache } from "@/lib/supabase";
 import { DEFAULT_AVATAR_ID } from "@/lib/avatars";
+import { loadSessionProfile } from "@/lib/session-profile";
 import type { SupabaseClient, User as SupabaseUser } from "@supabase/supabase-js";
 
 // minimal store using plain event emitter pattern
@@ -33,10 +34,7 @@ export function isLoading() { return _loading; }
  * degrades gracefully.
  */
 async function fetchProfile(supabase: SupabaseClient, userId: string): Promise<{ role: string; avatarId: string }> {
-  const { data: profile, error } = await withTimeout(
-    supabase.from("profiles").select("role, avatar_id").eq("id", userId).maybeSingle(),
-    8000
-  );
+  const { data: profile, error } = await loadSessionProfile(supabase, userId);
   if (error) console.warn("Profile fetch error:", error);
   return {
     role: profile?.role || "user",
@@ -70,6 +68,7 @@ function mapAuthUser(user: SupabaseUser, profileRole: string, avatarId: string):
 // switch becomes a no-op instead of validating the NEW user's session.
 let revalidateTimer: ReturnType<typeof setTimeout> | null = null;
 let validationEpoch = 0;
+let latestRefresh: Promise<void> | undefined;
 
 function clearRevalidation() {
   if (revalidateTimer) {
@@ -89,6 +88,21 @@ function scheduleRevalidation(delayMs = 30_000) {
 
 export async function refreshUser() {
   const epoch = ++validationEpoch;
+  const refresh = Promise.resolve().then(() => refreshSnapshot(epoch));
+  latestRefresh = refresh;
+  await refresh;
+
+  // A sign-in or MFA event may have started a newer snapshot while this one
+  // was pending. Navigation callers need the result of that newer snapshot.
+  let completed = refresh;
+  while (latestRefresh && latestRefresh !== completed) {
+    completed = latestRefresh;
+    await completed;
+  }
+}
+
+async function refreshSnapshot(epoch: number) {
+  if (epoch !== validationEpoch) return;
   clearRevalidation();
   _loading = true; emit();
   initSupabaseListener(); // lazy init on first use

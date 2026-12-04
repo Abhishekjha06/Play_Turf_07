@@ -2,6 +2,7 @@ import { getAccountRole, isAdminRole } from "@/admin/admin-rbac";
 import type { User } from "@/data/seed";
 import { getSupabase, withTimeout } from "../supabase";
 import { DEFAULT_AVATAR_ID } from "@/lib/avatars";
+import { loadSessionProfile } from "@/lib/session-profile";
 
 export type OtpVerifyPayload = {
   phone: string;
@@ -77,13 +78,8 @@ export async function me(): Promise<User | null> {
     const { data: { user }, error } = await withTimeout(supabase.auth.getUser());
     if (error || !user) return null;
 
-    const { data: profile } = await withTimeout(
-      supabase
-        .from("profiles")
-        .select("role, full_name, phone, avatar_id")
-        .eq("id", user.id)
-        .maybeSingle()
-    );
+    const { data: profile, error: profileError } = await loadSessionProfile(supabase, user.id);
+    if (profileError) return null;
     const userRole = getAccountRole(user, profile?.role);
     return {
       user_id: user.id,
@@ -126,15 +122,14 @@ export async function adminPasswordSignIn(email: string, password: string, meGet
       }
       throw new Error("Could not verify administrator permissions. Please try again.");
     }
-    const suspended =
-      profile?.is_suspended === true;
+    const suspended = profile?.is_suspended === true;
 
     if (
       !profile ||
       !isAdminRole(getAccountRole(data.user, profile.role)) ||
       suspended
     ) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       throw new Error(
         suspended
           ? "This administrator account is suspended. Contact a Super Admin."
@@ -144,8 +139,7 @@ export async function adminPasswordSignIn(email: string, password: string, meGet
   }
 
   const meUser = await meGetter();
-  if (!meUser) throw new Error("Failed to load admin profile");
-  if (!isAdminRole(meUser.role)) {
+  if (!meUser || meUser.user_id !== data.user?.id || !isAdminRole(meUser.role)) {
     await supabase.auth.signOut({ scope: "local" });
     throw new Error("Could not load the administrator role from your profile.");
   }

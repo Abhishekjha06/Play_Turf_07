@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { getSupabase, withTimeout } from "@/lib/supabase";
 import { getAalStatus, listFactors } from "@/admin/admin-mfa";
@@ -85,7 +85,22 @@ export function AdminRoute({ children }: AdminRouteProps) {
     }
 
     if (!isAdminRole(user.role) || status === "denied") {
-        return <Navigate to="/" replace />;
+        return (
+            <div className="admin-root grid min-h-dvh place-items-center bg-[#050606] p-5">
+                <div className="max-w-sm text-center">
+                    <h1 className="text-xl font-bold text-white">Administrator account required</h1>
+                    <p className="mt-2 text-sm text-zinc-400">
+                        Sign in with the verified email assigned an administrator role in PlayTurf.
+                    </p>
+                    <Link to={loginUrl} className="mt-6 inline-block rounded-xl bg-teal-500 px-5 py-2.5 text-sm font-semibold text-[#04110e]">
+                        Sign in with an admin account
+                    </Link>
+                    <Link to="/" className="mt-4 block text-sm text-zinc-300 underline">
+                        Back to bookings
+                    </Link>
+                </div>
+            </div>
+        );
     }
 
     if (status === "unavailable" || status === "migration") {

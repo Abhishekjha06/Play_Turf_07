@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { KeyRound, Loader2, Lock, Mail, ShieldCheck, Smartphone } from "lucide-react";
 import { api } from "@/lib/api";
-import { refreshUser } from "@/lib/auth";
+import { getUser, refreshUser } from "@/lib/auth";
 import { safeAuthReturn } from "@/lib/email-otp";
 import { getSupabase, withTimeout } from "@/lib/supabase";
 import { checkRateLimit, recordRateLimitAttempt } from "@/lib/rate-limit";
@@ -45,6 +45,7 @@ export default function AdminLogin() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mfaFactors, setMfaFactors] = useState<{ id: string; name: string }[]>([]);
+  const [factorId, setFactorId] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   const [mfaError, setMfaError] = useState<string | null>(null);
 
@@ -53,12 +54,18 @@ export default function AdminLogin() {
     const needsMfa = factors.length > 0 && (await withTimeout(getAalStatus())).current !== "aal2";
     if (!canContinue()) return;
     if (needsMfa) {
-      setMfaFactors(factors.map((factor) => ({ id: factor.id, name: factor.friendly_name || "Authenticator" })));
+      const authenticators = factors.filter(factor => factor.factor_type === "totp");
+      if (!authenticators.length) throw new Error("This account needs an authenticator app to sign in to the admin panel.");
+      setMfaFactors(authenticators.map((factor) => ({ id: factor.id, name: factor.friendly_name || "Authenticator" })));
+      setFactorId(authenticators[0].id);
       setStep("mfa");
       return;
     }
     await refreshUser();
-    if (canContinue()) navigate(next, { replace: true });
+    if (canContinue()) {
+      if (!isAdminRole(getUser()?.role)) throw new Error("Could not load the verified administrator session. Try signing in again.");
+      navigate(next, { replace: true });
+    }
   }, [navigate, next]);
 
   useEffect(() => {
@@ -101,7 +108,9 @@ export default function AdminLogin() {
       try {
         await api.adminPasswordSignIn(identifier, password, captcha.token || undefined);
       } catch (authErr) {
-        await recordRateLimitAttempt(identifier, "admin_login").catch(() => {});
+        if ((authErr as { code?: string } | null)?.code === "invalid_credentials") {
+          await recordRateLimitAttempt(identifier, "admin_login").catch(() => {});
+        }
         throw authErr;
       }
 
@@ -117,10 +126,11 @@ export default function AdminLogin() {
   };
 
   const handleMfa = async () => {
+    if (stepRef.current || mfaCode.length !== 6) return;
+    stepRef.current = true;
     setMfaError(null);
     setBusy(true);
     try {
-      const factorId = mfaFactors[0]?.id;
       if (!factorId) throw new Error("No authenticator found. Sign in again.");
       const ok = await verifyTotp(factorId, mfaCode);
       if (!ok) {
@@ -134,11 +144,11 @@ export default function AdminLogin() {
         setMfaError("Second factor could not be verified. Sign in again.");
         return;
       }
-      await refreshUser();
-      navigate(next, { replace: true });
+      await continueAdminSignIn();
     } catch (e) {
       setMfaError((e as Error).message || "Verification failed.");
     } finally {
+      stepRef.current = false;
       setBusy(false);
     }
   };
@@ -209,9 +219,22 @@ export default function AdminLogin() {
                 <Smartphone className="h-3.5 w-3.5" /> Two-factor authentication
               </div>
               <p className="text-xs leading-relaxed text-zinc-400">
-                Enter the 6-digit code from <b className="text-zinc-200">{mfaFactors[0]?.name || "your authenticator"}</b> to
+                Enter the 6-digit code from <b className="text-zinc-200">{mfaFactors.find(factor => factor.id === factorId)?.name || "your authenticator"}</b> to
                 complete sign-in.
               </p>
+              {mfaFactors.length > 1 && (
+                <label className="block text-xs text-zinc-300">
+                  Authenticator
+                  <select
+                    className="mt-1 w-full rounded-lg border border-white/10 bg-[#080a09] p-2.5 text-zinc-100"
+                    disabled={busy}
+                    value={factorId}
+                    onChange={e => { setFactorId(e.target.value); setMfaCode(""); setMfaError(null); }}
+                  >
+                    {mfaFactors.map(factor => <option key={factor.id} value={factor.id}>{factor.name}</option>)}
+                  </select>
+                </label>
+              )}
               <input
                 inputMode="numeric"
                 autoComplete="one-time-code"
