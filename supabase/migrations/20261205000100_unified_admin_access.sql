@@ -454,10 +454,13 @@ BEGIN
       USING (host_user_id = (SELECT auth.uid()::text))
       WITH CHECK (host_user_id = (SELECT auth.uid()::text));
   END IF;
-  IF to_regprocedure('public.cancel_open_game(text,text,boolean)') IS NOT NULL THEN
+  IF to_regprocedure('public.playturf_cancel_open_game(text,text,boolean)') IS NULL
+    AND to_regprocedure('public.cancel_open_game(text,text,boolean)') IS NOT NULL THEN
     ALTER FUNCTION public.cancel_open_game(text, text, boolean) RENAME TO playturf_cancel_open_game;
+  END IF;
+  IF to_regprocedure('public.playturf_cancel_open_game(text,text,boolean)') IS NOT NULL THEN
     REVOKE EXECUTE ON FUNCTION public.playturf_cancel_open_game(text, text, boolean) FROM PUBLIC, anon, authenticated;
-    CREATE FUNCTION public.cancel_open_game(p_game_id text, p_user_id text, p_is_admin boolean DEFAULT false)
+    CREATE OR REPLACE FUNCTION public.cancel_open_game(p_game_id text, p_user_id text, p_is_admin boolean DEFAULT false)
     RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
     AS $wrapper$
     BEGIN
@@ -510,10 +513,13 @@ BEGIN
   IF to_regprocedure('public.seo_claim_jobs(integer)') IS NOT NULL THEN
     REVOKE EXECUTE ON FUNCTION public.seo_claim_jobs(integer) FROM PUBLIC, anon, authenticated;
   END IF;
-  IF to_regprocedure('public.seo_admin_set_slug(bigint,text,text)') IS NOT NULL THEN
+  IF to_regprocedure('public.playturf_seo_set_slug(bigint,text,text)') IS NULL
+    AND to_regprocedure('public.seo_admin_set_slug(bigint,text,text)') IS NOT NULL THEN
     ALTER FUNCTION public.seo_admin_set_slug(bigint, text, text) RENAME TO playturf_seo_set_slug;
+  END IF;
+  IF to_regprocedure('public.playturf_seo_set_slug(bigint,text,text)') IS NOT NULL THEN
     REVOKE EXECUTE ON FUNCTION public.playturf_seo_set_slug(bigint, text, text) FROM PUBLIC, anon, authenticated;
-    CREATE FUNCTION public.seo_admin_set_slug(p_metadata_id bigint, p_new_slug text, p_actor text DEFAULT 'admin')
+    CREATE OR REPLACE FUNCTION public.seo_admin_set_slug(p_metadata_id bigint, p_new_slug text, p_actor text DEFAULT 'admin')
     RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
     AS $wrapper$
     BEGIN
@@ -549,11 +555,13 @@ GRANT EXECUTE ON FUNCTION public.log_admin_action(text, text, jsonb, jsonb, text
 
 DO $email_metrics$
 BEGIN
-  IF to_regprocedure('public.email_auth_admin_metrics()') IS NOT NULL
-    AND to_regprocedure('public.playturf_email_auth_metrics()') IS NULL THEN
+  IF to_regprocedure('public.playturf_email_auth_metrics()') IS NULL
+    AND to_regprocedure('public.email_auth_admin_metrics()') IS NOT NULL THEN
     ALTER FUNCTION public.email_auth_admin_metrics() RENAME TO playturf_email_auth_metrics;
+  END IF;
+  IF to_regprocedure('public.playturf_email_auth_metrics()') IS NOT NULL THEN
     REVOKE EXECUTE ON FUNCTION public.playturf_email_auth_metrics() FROM PUBLIC, anon, authenticated;
-    CREATE FUNCTION public.email_auth_admin_metrics()
+    CREATE OR REPLACE FUNCTION public.email_auth_admin_metrics()
     RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
     AS $wrapper$
     BEGIN

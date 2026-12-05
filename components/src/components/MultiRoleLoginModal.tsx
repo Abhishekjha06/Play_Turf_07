@@ -9,28 +9,18 @@ import { toast } from "sonner";
 export const MultiRoleLoginModal: React.FC = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const [isOpen, setIsOpen] = useState(false);
-  const inAdminPanel = /^\/admin(?:\/|$)/i.test(location.pathname);
+  const accountId = user?.user_id;
+  const isAdminOrAuthPage = /^\/(?:admin|auth|login|signup|forgot-password|reset-password)(?:\/|$)/i.test(pathname)
+    || /^\/client\/login(?:\/|$)/i.test(pathname);
+  const canShow = !loading && user?.role === "client" && !isAdminOrAuthPage;
 
   useEffect(() => {
-    if (loading || !user || inAdminPanel) {
-      setIsOpen(false);
-      return;
-    }
+    setIsOpen(canShow && !sessionStorage.getItem("selected_mode"));
+  }, [accountId, canShow]);
 
-    const isPrivileged = user.role === "client";
-    const selectedMode = sessionStorage.getItem("selected_mode");
-    const onAuthPages = ["/login", "/signup"].includes(location.pathname);
-
-    if (isPrivileged && !selectedMode && !onAuthPages) {
-      setIsOpen(true);
-    } else {
-      setIsOpen(false);
-    }
-  }, [user, loading, location.pathname, inAdminPanel]);
-
-  if (!isOpen || !user || inAdminPanel) return null;
+  if (!isOpen || !user || !canShow) return null;
 
   const handleSelectMode = (mode: "client" | "user", redirectPath: string) => {
     sessionStorage.setItem("selected_mode", mode);
@@ -80,7 +70,7 @@ export const MultiRoleLoginModal: React.FC = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent
-        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-panel-2/95 p-6 shadow-2xl backdrop-blur-xl gap-0"
+        className="w-full max-w-md rounded-3xl border border-white/10 bg-panel-2/95 p-6 shadow-2xl backdrop-blur-xl gap-0"
         onPointerDownOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
