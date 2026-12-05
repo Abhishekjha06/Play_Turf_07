@@ -5,6 +5,8 @@ import { useLocation, useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff, Mail, Smartphone } from "lucide-react";
 import { MobileShell } from "@/layout/MobileShell";
 import { BackButton } from "@/layout/BackButton";
+import { EmailOtpForm } from "@/pages/EmailOtp";
+import { PhoneForm } from "@/pages/PhoneOtp";
 import { emailOtpEnabled, safeAuthReturn } from "@/lib/email-otp";
 import { getAdminReturn, saveOAuthReturn } from "@/lib/admin-auth-return";
 import { getSupabase } from "@/lib/supabase";
@@ -21,16 +23,19 @@ import { trackEvent, identifyUser } from "@/lib/analytics";
 
 
 
-const Login = () => {
+const Login = ({ method = "email" }: { method?: "email" | "phone" | "email-code" }) => {
   const navigate = useNavigate();
-  const { search, state } = useLocation();
+  const { pathname, search, state } = useLocation();
   const adminReturn = getAdminReturn(search);
   const returnTo = adminReturn ?? safeAuthReturn(state?.from);
   const adminQuery = adminReturn ? `?${new URLSearchParams({ next: adminReturn })}` : "";
+  const usingPhone = method === "phone";
+  const usingEmailCode = method === "email-code" && emailOtpEnabled;
+  const methodLink = "flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold text-soft hover:bg-white/5 aria-[current=true]:bg-primary/15 aria-[current=true]:text-foreground";
   useSeo({
     title: adminReturn ? "Admin Sign In" : "Sign In",
     description: adminReturn ? "Sign in to the PlayTurf admin panel." : "Sign in to book turfs and join games.",
-    path: "/login",
+    path: pathname,
     noindex: true,
   });
   const captcha = useAuthCaptcha();
@@ -201,17 +206,17 @@ const Login = () => {
         <BackButton />
       </div>
 
-      <div className="relative z-10 px-5 pt-16 flex flex-col items-center text-center">
+      <div className="relative z-10 flex flex-col items-center px-5 pb-16 pt-6 text-center sm:pt-10">
         <motion.div initial={prefersReducedMotion ? {} : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="font-display font-extrabold text-4xl">
+          <div className="font-display text-4xl font-extrabold">
             <span className="text-foreground">Play</span><span className="neon-text">Turf</span>
-          </h1>
-          <p className="mt-2 text-soft text-sm tracking-[0.3em] uppercase">{adminReturn ? "Admin sign in" : "BookMySports"}</p>
+          </div>
+          <h1 className="mt-3 text-lg font-semibold">{adminReturn ? "Admin sign in" : "Sign in"}</h1>
         </motion.div>
 
         <motion.div
           initial={prefersReducedMotion ? {} : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="mt-10 w-full max-w-sm"
+          className="mt-6 w-full max-w-sm"
         >
           <div className="space-y-4">
             <button
@@ -229,97 +234,109 @@ const Login = () => {
               {googlePending ? "Opening Google…" : "Continue with Google"}
             </button>
 
-            <div className="grid gap-2 sm:grid-cols-2">
-              {emailOtpEnabled && <Link to={`/auth/email/login${adminQuery}`} state={state} className="flex items-center justify-center gap-2 rounded-full border border-white/15 bg-panel-2/80 px-3 py-3 text-sm font-semibold hover:bg-panel-2">
-                <Mail className="h-4 w-4" aria-hidden="true" /> Email a code
-              </Link>}
-              <Link to={`/auth/phone/login${adminQuery}`} state={state} className="flex items-center justify-center gap-2 rounded-full border border-white/15 bg-panel-2/80 px-3 py-3 text-sm font-semibold hover:bg-panel-2">
-                <Smartphone className="h-4 w-4" aria-hidden="true" /> Text a code
+            <nav aria-label="Sign-in method" className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-panel-2/80 p-1">
+              <Link to={`/login${adminQuery}`} state={state} aria-current={!usingPhone} className={methodLink}>
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" /> Email address
               </Link>
-            </div>
+              <Link to={`/auth/phone/login${adminQuery}`} state={state} aria-current={usingPhone} className={methodLink}>
+                <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" /> Phone number
+              </Link>
+            </nav>
 
-            <div className="flex items-center gap-4 py-2">
-              <div className="h-px flex-1 bg-white/10" />
-              <span className="text-xs text-soft">OR</span>
-              <div className="h-px flex-1 bg-white/10" />
-            </div>
-
-            <AuthTurnstile key={captcha.version} onToken={captcha.setToken} />
-            <form onSubmit={handleSubmit(onSubmit)} className="rounded-3xl border border-white/10 bg-panel-2/80 p-5 text-left space-y-3">
-              <div>
-                <label htmlFor="login-email" className="block text-xs font-medium text-soft mb-1">Email Address</label>
-                <input
-                  id="login-email"
-                  {...register("email")}
-                  aria-invalid={errors.email ? "true" : "false"}
-                  aria-describedby={errors.email ? "login-email-error" : undefined}
-                  className="h-12 w-full rounded-2xl border border-white/10 bg-background px-4 text-sm outline-none focus:border-primary"
-                  placeholder="you@example.com"
-                  type="email"
-                  autoComplete="username"
-                />
-                {errors.email && <p id="login-email-error" className="text-destructive text-xs mt-1 ml-1">{errors.email.message}</p>}
-              </div>
-
-              <div>
-                <label htmlFor="login-password" className="block text-xs font-medium text-soft mb-1">Password</label>
-                <div className="relative">
-                  <input
-                    id="login-password"
-                    type={showPassword ? "text" : "password"}
-                    {...register("password")}
-                    aria-invalid={errors.password ? "true" : "false"}
-                    aria-describedby={errors.password ? "login-password-error" : undefined}
-                    className="h-12 w-full rounded-2xl border border-white/10 bg-background px-4 pr-10 text-sm outline-none focus:border-primary"
-                    placeholder="Enter your password"
-                    autoComplete="current-password"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-soft hover:text-foreground"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-                {errors.password && <p id="login-password-error" className="text-destructive text-xs mt-1 ml-1">{errors.password.message}</p>}
-              </div>
-              
-              <div className="flex justify-end mt-2">
-                <Link to="/forgot-password" className="text-xs text-soft hover:text-primary">
-                  Forgot Password?
+            {usingPhone ? (
+              <section className="space-y-4 rounded-3xl border border-white/10 bg-panel-2/80 p-5 text-left">
+                <h2 className="text-lg font-semibold">Sign in with SMS</h2>
+                <PhoneForm />
+              </section>
+            ) : usingEmailCode ? (
+              <section className="rounded-3xl border border-white/10 bg-panel-2/80 p-5 text-left">
+                <EmailOtpForm mode="login" />
+                <Link to={`/login${adminQuery}`} state={state} className="mt-4 inline-block text-sm text-primary underline">
+                  Use email and password
                 </Link>
-              </div>
+              </section>
+            ) : (
+              <>
+                <form onSubmit={handleSubmit(onSubmit)} className="rounded-3xl border border-white/10 bg-panel-2/80 p-5 text-left space-y-3">
+                  {method === "email-code" && <p role="status" className="text-sm text-soft">Email codes are currently unavailable. You can sign in with your password.</p>}
+                  <div>
+                    <label htmlFor="login-email" className="block text-xs font-medium text-soft mb-1">Email Address</label>
+                    <input
+                      id="login-email"
+                      {...register("email")}
+                      aria-invalid={errors.email ? "true" : "false"}
+                      aria-describedby={errors.email ? "login-email-error" : undefined}
+                      className="h-12 w-full rounded-2xl border border-white/10 bg-background px-4 text-sm outline-none focus:border-primary"
+                      placeholder="you@example.com"
+                      type="email"
+                      autoComplete="username"
+                    />
+                    {errors.email && <p id="login-email-error" className="text-destructive text-xs mt-1 ml-1">{errors.email.message}</p>}
+                  </div>
 
-              <button
-                type="submit"
-                disabled={loading || googlePending || (captcha.required && !captcha.token)}
-                className="mt-4 w-full bg-foreground text-background font-semibold rounded-full py-3 text-sm pressable disabled:opacity-50"
-              >
-                {loading ? "Signing in..." : "Sign In"}
-              </button>
-            </form>
-            
-            {unconfirmedEmail && (
-              <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left">
-                <p className="text-xs leading-relaxed text-amber-200">
-                  <span className="font-semibold">{unconfirmedEmail}</span> isn&apos;t confirmed yet.
-                  Click the link we emailed you, then sign in.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleResendConfirmation}
-                  disabled={resending || resendCooldown > 0 || (captcha.required && !captcha.token)}
-                  className="mt-2 w-full rounded-full border border-amber-400/40 bg-amber-400/15 py-2.5 text-xs font-semibold text-amber-100 pressable disabled:opacity-50"
-                >
-                  {resending
-                    ? "Resending…"
-                    : resendCooldown > 0
-                      ? `Resend available in ${resendCooldown}s`
-                      : "Resend confirmation email"}
-                </button>
-              </div>
+                  <div>
+                    <label htmlFor="login-password" className="block text-xs font-medium text-soft mb-1">Password</label>
+                    <div className="relative">
+                      <input
+                        id="login-password"
+                        type={showPassword ? "text" : "password"}
+                        {...register("password")}
+                        aria-invalid={errors.password ? "true" : "false"}
+                        aria-describedby={errors.password ? "login-password-error" : undefined}
+                        className="h-12 w-full rounded-2xl border border-white/10 bg-background px-4 pr-10 text-sm outline-none focus:border-primary"
+                        placeholder="Enter your password"
+                        autoComplete="current-password"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-soft hover:text-foreground"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                    {errors.password && <p id="login-password-error" className="text-destructive text-xs mt-1 ml-1">{errors.password.message}</p>}
+                  </div>
+
+                  <div className="flex justify-end mt-2">
+                    <Link to="/forgot-password" className="text-xs text-soft hover:text-primary">
+                      Forgot Password?
+                    </Link>
+                  </div>
+
+                  <AuthTurnstile key={captcha.version} onToken={captcha.setToken} />
+                  <button
+                    type="submit"
+                    disabled={loading || googlePending || (captcha.required && !captcha.token)}
+                    className="mt-4 w-full bg-foreground text-background font-semibold rounded-full py-3 text-sm pressable disabled:opacity-50"
+                  >
+                    {loading ? "Signing in..." : "Sign In"}
+                  </button>
+                  {emailOtpEnabled && <Link to={`/auth/email/login${adminQuery}`} state={state} className="block text-center text-sm text-primary underline">Email me a code</Link>}
+                </form>
+
+                {unconfirmedEmail && (
+                  <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left">
+                    <p className="text-xs leading-relaxed text-amber-200">
+                      <span className="font-semibold">{unconfirmedEmail}</span> isn&apos;t confirmed yet.
+                      Click the link we emailed you, then sign in.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleResendConfirmation}
+                      disabled={resending || resendCooldown > 0 || (captcha.required && !captcha.token)}
+                      className="mt-2 w-full rounded-full border border-amber-400/40 bg-amber-400/15 py-2.5 text-xs font-semibold text-amber-100 pressable disabled:opacity-50"
+                    >
+                      {resending
+                        ? "Resending…"
+                        : resendCooldown > 0
+                          ? `Resend available in ${resendCooldown}s`
+                          : "Resend confirmation email"}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
 
             <p className="text-sm text-soft mt-4">

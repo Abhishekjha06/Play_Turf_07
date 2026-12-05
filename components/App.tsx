@@ -168,12 +168,12 @@ export default function App() {
                       <Route path="/offers" element={<Offers />} />
                       <Route path="/login" element={<Login />} />
                       <Route path="/signup" element={<Signup />} />
-                      <Route path="/auth/email/login" element={<EmailOtp key="login" mode="login" />} />
-                      <Route path="/auth/email/register" element={<EmailOtp key="register" mode="register" />} />
-                      <Route path="/auth/phone/login" element={<PhoneOtp key="phone-login" mode="login" />} />
+                      <Route path="/auth/email/login" element={<Login method="email-code" />} />
+                      <Route path="/auth/email/register" element={<EmailOtp />} />
+                      <Route path="/auth/phone/login" element={<Login method="phone" />} />
                       <Route path="/auth/reset-password" element={<ResetPassword />} />
                       <Route path="/account/email" element={<EmailSettings />} />
-                      <Route path="/account/phone" element={<PhoneOtp key="phone-account" mode="account" />} />
+                      <Route path="/account/phone" element={<PhoneOtp />} />
                       <Route path="/forgot-password" element={<ForgotPassword />} />
                       <Route path="/auth/callback" element={<AuthCallbackRoute />} />
                       <Route path="/more" element={<More />} />

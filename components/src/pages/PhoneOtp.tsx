@@ -18,28 +18,35 @@ import { Label } from "@/ui/label";
 
 const emptyCode = () => Array<string>(6).fill("");
 
-export default function PhoneOtp({ mode }: { mode: "login" | "account" }) {
+export default function PhoneOtp() {
   const { user, loading } = useAuth();
-  const location = useLocation();
-  const accountId = mode === "account" ? user?.user_id : undefined;
   useSeo({
-    title: mode === "account" ? "Verify phone number" : "Sign in with SMS",
+    title: "Verify phone number",
     description: "Verify a mobile number on your PlayTurf account with an SMS code.",
-    path: location.pathname,
+    path: "/account/phone",
     noindex: true,
   });
-  if (mode === "account" && !accountId) {
+  if (!user) {
     if (loading) return <MobileShell><p role="status" className="p-6">Loading account…</p></MobileShell>;
     return <Navigate to="/login" replace state={{ from: "/account/phone" }} />;
   }
-  return <PhoneForm key={accountId ?? "login"} accountId={accountId} />;
+  return (
+    <MobileShell>
+      <div className="mx-auto flex min-h-[75dvh] w-full max-w-md items-center px-4 py-10">
+        <section className="card-panel w-full space-y-4 rounded-3xl p-5 sm:p-8">
+          <Link className="text-sm text-primary underline" to="/more">Back to account</Link>
+          <h1 className="text-2xl font-bold">Verify phone number</h1>
+          <PhoneForm key={user.user_id} accountId={user.user_id} />
+        </section>
+      </div>
+    </MobileShell>
+  );
 }
 
-function PhoneForm({ accountId }: { accountId?: string }) {
+export function PhoneForm({ accountId }: { accountId?: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const next = getAdminReturn(location.search);
-  const backToLogin = next ? `/login?${new URLSearchParams({ next })}` : "/login";
   const captcha = useAuthCaptcha();
   const [phone, setPhone] = useState("");
   const [sentTo, setSentTo] = useState("");
@@ -141,42 +148,34 @@ function PhoneForm({ accountId }: { accountId?: string }) {
   }
 
   return (
-    <MobileShell>
-      <main className="mx-auto flex min-h-[75dvh] w-full max-w-md items-center px-4 py-10">
-        <section className="card-panel w-full space-y-4 rounded-3xl p-5 sm:p-8">
-          <Link className="text-sm text-primary underline" to={accountId ? "/more" : backToLogin} state={location.state}>
-            {accountId ? "Back to account" : "Other sign-in options"}
-          </Link>
-          <h1 className="text-2xl font-bold">{accountId ? "Verify phone number" : "Sign in with SMS"}</h1>
-          {verifiedPhone && <p className="text-sm">Verified number {verifiedPhone}</p>}
-          {sentTo ? <p className="text-sm text-muted-foreground">SMS code for {sentTo.slice(0, 3)} •••• {sentTo.slice(-4)}</p>
-            : !accountId && <p className="text-sm text-muted-foreground">Use the number you verified in your PlayTurf account.</p>}
-          <form className="space-y-4" onSubmit={submit}>
-            <fieldset className="space-y-2" disabled={busy}>
-              {!sentTo && <>
-                <Label htmlFor="otp-phone">Mobile number</Label>
-                <Input id="otp-phone" type="tel" autoComplete="tel" placeholder="+91 98765 43210" maxLength={30}
-                  value={phone} onChange={event => setPhone(event.target.value)} data-sentry-mask className="ph-no-capture" required />
-              </>}
-              {sending ? !accountId && <AuthTurnstile key={captcha.version} onToken={captcha.setToken} />
-                : <OtpInput value={code} onChange={setCode} />}
-            </fieldset>
-            {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={busy || (sending ? wait > 0 || (captchaNeeded && !captcha.token) : verifyingLocked || code.some(digit => !digit))}>
-              {busy ? "Please wait…" : sending ? wait > 0 ? `Send available in ${wait}s` : sentTo ? "Resend code" : "Send SMS code" : "Verify SMS code"}
-            </Button>
-          </form>
-          {sentTo && <div className="flex flex-wrap justify-between gap-2">
-            <Button type="button" variant="link" className="h-auto p-0" disabled={busy} onClick={() => {
-              setSentTo(""); setCode(emptyCode()); setMessage(""); setError(""); setResending(false); captcha.reset();
-            }}>Change number</Button>
-            <Button type="button" variant="link" className="h-auto p-0" disabled={busy || (!resending && wait > 0)} onClick={() => {
-              setResending(value => !value); setError(""); captcha.reset();
-            }}>{resending ? "Back to verification" : wait > 0 ? `Resend in ${wait}s` : "Resend code"}</Button>
-          </div>}
-        </section>
-      </main>
-    </MobileShell>
+    <>
+    {verifiedPhone && <p className="text-sm">Verified number {verifiedPhone}</p>}
+    {sentTo ? <p className="text-sm text-muted-foreground">SMS code for {sentTo.slice(0, 3)} •••• {sentTo.slice(-4)}</p>
+      : !accountId && <p className="text-sm text-muted-foreground">Use the number you verified in your PlayTurf account.</p>}
+    <form className="space-y-4" onSubmit={submit}>
+      <fieldset className="space-y-2" disabled={busy}>
+        {!sentTo && <>
+          <Label htmlFor="otp-phone">Mobile number</Label>
+          <Input id="otp-phone" type="tel" autoComplete="tel" placeholder="+91 98765 43210" maxLength={30}
+            value={phone} onChange={event => setPhone(event.target.value)} data-sentry-mask className="ph-no-capture" required />
+        </>}
+        {sending ? !accountId && <AuthTurnstile key={captcha.version} onToken={captcha.setToken} />
+          : <OtpInput value={code} onChange={setCode} />}
+      </fieldset>
+      {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <Button type="submit" className="w-full" disabled={busy || (sending ? wait > 0 || (captchaNeeded && !captcha.token) : verifyingLocked || code.some(digit => !digit))}>
+        {busy ? "Please wait…" : sending ? wait > 0 ? `Send available in ${wait}s` : sentTo ? "Resend code" : "Send SMS code" : "Verify SMS code"}
+      </Button>
+    </form>
+    {sentTo && <div className="flex flex-wrap justify-between gap-2">
+      <Button type="button" variant="link" className="h-auto p-0" disabled={busy} onClick={() => {
+        setSentTo(""); setCode(emptyCode()); setMessage(""); setError(""); setResending(false); captcha.reset();
+      }}>Change number</Button>
+      <Button type="button" variant="link" className="h-auto p-0" disabled={busy || (!resending && wait > 0)} onClick={() => {
+        setResending(value => !value); setError(""); captcha.reset();
+      }}>{resending ? "Back to verification" : wait > 0 ? `Resend in ${wait}s` : "Resend code"}</Button>
+    </div>}
+    </>
   );
 }

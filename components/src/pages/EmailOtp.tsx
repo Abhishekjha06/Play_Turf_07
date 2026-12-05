@@ -30,12 +30,29 @@ const messages: Record<string, string> = {
   unavailable: "Verification is temporarily unavailable. Try again shortly.",
 };
 
-export default function EmailOtp({ mode }: { mode: Mode }) {
+export default function EmailOtp() {
+  const location = useLocation();
+  useSeo({ title: labels.register, description: "Verify your PlayTurf email address.", path: location.pathname, noindex: true });
+  if (!emailOtpEnabled) return <Navigate to="/signup" state={location.state} replace />;
+
+  return (
+    <MobileShell>
+      <div className="mx-auto flex min-h-[75dvh] w-full max-w-md items-center px-4 py-10">
+        <section className="card-panel w-full rounded-3xl p-5 sm:p-8">
+          <Link to="/" aria-label="PlayTurf home"><img width="58" height="58" src="/playturf-logo.webp" alt="PlayTurf" /></Link>
+          <h1 className="mb-5 mt-4 text-2xl font-bold">{labels.register}</h1>
+          <EmailOtpForm mode="register" />
+          <Link to="/signup" state={location.state} className="mt-5 inline-block text-sm text-primary underline">Register with a password</Link>
+        </section>
+      </div>
+    </MobileShell>
+  );
+}
+
+export function EmailOtpForm({ mode }: { mode: Mode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const adminReturn = mode === "login" ? getAdminReturn(location.search) : undefined;
-  const loginPath = adminReturn ? `/login?${new URLSearchParams({ next: adminReturn })}` : "/login";
-  useSeo({ title: labels[mode], description: "Verify your PlayTurf email address.", path: location.pathname, noindex: true });
 
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -135,7 +152,6 @@ export default function EmailOtp({ mode }: { mode: Mode }) {
     setWidgetVersion(value => value + 1);
   };
 
-  if (!emailOtpEnabled) return <Navigate to={mode === "register" ? "/signup" : loginPath} state={location.state} replace />;
   const remaining = Math.max(0, Math.ceil((cooldown - now) / 1000));
   const locked = Math.max(0, Math.ceil((lockUntil - now) / 1000));
   const requestStep = !challenge || resendOpen;
@@ -148,13 +164,10 @@ export default function EmailOtp({ mode }: { mode: Mode }) {
   };
 
   return (
-    <MobileShell>
-      <main className="mx-auto flex min-h-[75dvh] w-full max-w-md items-center px-4 py-10">
-        <section className="card-panel w-full rounded-3xl p-5 sm:p-8">
-          <Link to="/" aria-label="PlayTurf home"><img width="58" height="58" src="/playturf-logo.webp" alt="PlayTurf" /></Link>
-          <h1 className="mb-5 mt-4 text-2xl font-bold">
-            {challenge ? "Verify your email" : labels[mode]}
-          </h1>
+    <>
+          {(challenge || mode === "login") && <h2 className="mb-3 text-lg font-semibold">
+            {challenge ? "Verify your email" : labels.login}
+          </h2>}
           {challenge && <p className="mb-4 text-sm text-muted-foreground">Enter the code sent to {destination}.</p>}
           <form onSubmit={submit} className="space-y-4">
             <fieldset disabled={busy} className="space-y-4">
@@ -162,34 +175,31 @@ export default function EmailOtp({ mode }: { mode: Mode }) {
                 <>
                   {!challenge && (
                     <>
-                      {mode === "register" && <div className="space-y-2"><Label htmlFor="otp-name">Full name</Label>
-                        <Input id="otp-name" autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} /></div>}
-                      <div className="space-y-2"><Label htmlFor="otp-email">Email address</Label>
-                        <Input id="otp-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></div>
-                    </>
-                  )}
-                  <AuthTurnstile key={widgetVersion} onToken={setCaptcha} onError={captchaError} />
-                  {!turnstileConfigured && <p role="alert" className="text-sm text-destructive">{messages.unavailable}</p>}
-                </>
-              ) : <OtpInput value={code} onChange={setCode} />}
-            </fieldset>
-            {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <Button className="w-full" type="submit" disabled={busy || (requestStep ? !captcha || remaining > 0 : code.some(digit => !digit) || locked > 0)}>
-              {busy ? "Please wait…" : !requestStep ? "Verify and continue"
-                : remaining ? `Send available in ${remaining}s` : challenge ? "Resend code" : "Send code"}
-            </Button>
-          </form>
-          {challenge && <div className="mt-4 flex flex-wrap justify-between gap-3 text-sm">
-            <Button variant="link" className="h-auto p-0" disabled={busy} onClick={changeEmail}>Change email</Button>
-            <Button variant="link" className="h-auto p-0" disabled={busy || (!resendOpen && remaining > 0)}
-              onClick={() => { setCaptcha(""); setResendOpen(value => !value); }}>
-              {resendOpen ? "Back to verification" : remaining ? `Resend in ${remaining}s` : "Resend OTP"}
-            </Button>
-          </div>}
-          <Link to={mode === "register" ? "/signup" : loginPath} state={location.state} className="mt-5 inline-block text-sm text-primary underline">{mode === "register" ? "Register with a password" : "Other sign-in options"}</Link>
-        </section>
-      </main>
-    </MobileShell>
+                {mode === "register" && <div className="space-y-2"><Label htmlFor="otp-name">Full name</Label>
+                  <Input id="otp-name" autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} /></div>}
+                <div className="space-y-2"><Label htmlFor="otp-email">Email address</Label>
+                  <Input id="otp-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></div>
+              </>
+            )}
+            <AuthTurnstile key={widgetVersion} onToken={setCaptcha} onError={captchaError} />
+            {!turnstileConfigured && <p role="alert" className="text-sm text-destructive">{messages.unavailable}</p>}
+          </>
+        ) : <OtpInput value={code} onChange={setCode} />}
+      </fieldset>
+      {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <Button className="w-full" type="submit" disabled={busy || (requestStep ? !captcha || remaining > 0 : code.some(digit => !digit) || locked > 0)}>
+        {busy ? "Please wait…" : !requestStep ? "Verify and continue"
+          : remaining ? `Send available in ${remaining}s` : challenge ? "Resend code" : "Send code"}
+      </Button>
+    </form>
+    {challenge && <div className="mt-4 flex flex-wrap justify-between gap-3 text-sm">
+      <Button variant="link" className="h-auto p-0" disabled={busy} onClick={changeEmail}>Change email</Button>
+      <Button variant="link" className="h-auto p-0" disabled={busy || (!resendOpen && remaining > 0)}
+        onClick={() => { setCaptcha(""); setResendOpen(value => !value); }}>
+        {resendOpen ? "Back to verification" : remaining ? `Resend in ${remaining}s` : "Resend OTP"}
+      </Button>
+    </div>}
+    </>
   );
 }
