@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { withTimeout } from "@/lib/supabase";
 
 export async function loadSessionProfile(supabase: SupabaseClient, userId: string) {
@@ -13,4 +13,15 @@ export async function loadSessionProfile(supabase: SupabaseClient, userId: strin
     8000,
   );
   return { ...fallback, data: fallback.data && { ...fallback.data, avatar_id: null } };
+}
+
+export function prepareSignInProfile(supabase: SupabaseClient, user: User) {
+  const verifiedPhone = user.phone_confirmed_at ? user.phone?.replace(/^\+?91(?=\d{10}$)/, "") : undefined;
+  const contactPhone = verifiedPhone ?? user.user_metadata?.phone;
+  const fullName = user.user_metadata?.full_name || user.user_metadata?.name;
+  return withTimeout(supabase.from("profiles").upsert({
+    id: user.id,
+    full_name: typeof fullName === "string" && fullName.trim() ? fullName.trim().slice(0, 80) : "Player",
+    phone: typeof contactPhone === "string" && /^\d{10}$/.test(contactPhone) ? contactPhone : "0000000000",
+  }, { onConflict: "id", ignoreDuplicates: true }));
 }

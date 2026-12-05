@@ -36,6 +36,7 @@ const More = () => {
 
   const menuItems = [
     ...(user ? [{ label: "Email address", icon: UserCircle2, to: "/account/email", toast: "", action: null }] : []),
+    ...(user ? [{ label: "Verify phone number", icon: UserCircle2, to: "/account/phone", toast: "", action: null }] : []),
     { label: "Choose Avatar", icon: Smile, to: "/avatar", toast: "", action: null },
     { label: "App Appearance", icon: Palette, to: "/theme", toast: "", action: null },
     { label: "Tournaments", icon: Trophy, to: "/tournaments", toast: "", action: null },

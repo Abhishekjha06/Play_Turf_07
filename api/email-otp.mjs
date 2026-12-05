@@ -46,8 +46,10 @@ export function createEmailOtpHandler(env, transport = fetch) {
       return reply(res, 503, { error: "unavailable" });
     }
     try {
-      const origin = new URL(env.APP_URL).origin;
-      if (req.headers.origin !== origin) return reply(res, 403, { error: "origin" });
+      const origins = [env.APP_URL, ...(env.EMAIL_OTP_ALLOWED_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean)]
+        .map(value => new URL(value).origin);
+      const origin = req.headers.origin;
+      if (!origins.includes(origin)) return reply(res, 403, { error: "origin" });
       const ip = env.VERCEL
         ? req.headers["x-forwarded-for"]
         : req.socket?.remoteAddress;
@@ -120,7 +122,7 @@ export function createEmailOtpHandler(env, transport = fetch) {
           ...security,
         };
         const { response, body } = await callAuth("otp?redirect_to=" + encodeURIComponent(origin + route), payload);
-        if (!response.ok && body.code === "captcha_failed") {
+        if (!response.ok && (body.error_code ?? body.code) === "captcha_failed") {
           await limits.releaseCaptchaFailure(email, id);
           await count("captcha_failures");
           return reply(res, 400, { error: "captcha" });

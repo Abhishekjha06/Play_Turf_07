@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase";
 import { getUser, refreshUser } from "@/lib/auth";
-import { takeAdminOAuthReturn } from "@/lib/admin-auth-return";
+import { getAdminReturn, takeOAuthReturn } from "@/lib/admin-auth-return";
+import { prepareSignInProfile } from "@/lib/session-profile";
 
 export default function AuthCallbackRoute() {
   const navigate = useNavigate();
@@ -13,14 +14,25 @@ export default function AuthCallbackRoute() {
     if (started.current) return;
     started.current = true;
     const processAuth = async () => {
-      const adminReturn = takeAdminOAuthReturn();
+      const destination = takeOAuthReturn();
+      const adminReturn = destination && getAdminReturn(new URLSearchParams({ next: destination }).toString());
       let redirectUrl = adminReturn ? `/login?${new URLSearchParams({ next: adminReturn })}` : "/login";
       try {
         try {
+          const current = new URL(window.location.href);
+          const fragment = new URLSearchParams(current.hash.slice(1));
+          if (current.searchParams.has("error") || current.searchParams.has("error_code") ||
+              fragment.has("error") || fragment.has("error_code")) throw new Error("OAuth sign-in failed");
           const supabase = await getSupabase();
+          const { error: initializationError } = await supabase.auth.initialize();
+          if (initializationError) throw initializationError;
           // getSession waits for the client's built-in PKCE exchange to finish.
           const { data, error } = await supabase.auth.getSession();
           if (error || !data.session) throw new Error("No callback session");
+          if (!adminReturn && data.session.user.email_confirmed_at) {
+            const profile = await prepareSignInProfile(supabase, data.session.user).catch(() => ({ error: true }));
+            if (profile.error) toast.error("Signed in, but your PlayTurf profile could not be prepared.");
+          }
         } finally {
           window.history.replaceState(window.history.state, "", window.location.pathname);
         }
@@ -29,11 +41,11 @@ export default function AuthCallbackRoute() {
 
         const user = getUser();
         if (!user) throw new Error("No authenticated user");
-        redirectUrl = adminReturn ?? "/";
+        redirectUrl = destination ?? "/";
       } catch {
         toast.error("Could not finish signing in. Please start sign-in again.");
       }
-      navigate(redirectUrl, { replace: true });
+      navigate(redirectUrl, { replace: true, state: redirectUrl === "/login" ? { from: destination } : undefined });
     };
 
     processAuth();

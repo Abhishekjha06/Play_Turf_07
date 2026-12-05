@@ -5,14 +5,11 @@ import { OfflineIndicator } from '@/ui/OfflineIndicator';
 import { FeedbackModal } from '@/ui/FeedbackModal';
 import { ServiceWorkerUpdateBanner } from './ServiceWorkerUpdateBanner';
 import { MessageSquarePlus } from 'lucide-react';
-import { getAdminReturn } from "@/lib/admin-auth-return";
 
 const AppWrapper: React.FC = () => {
     const [showSplash, setShowSplash] = useState(() => {
         if (typeof window === "undefined") return true;
-        const { pathname, search } = window.location;
-        if (/^\/(?:admin(?:\/|$)|auth\/callback\/?$)/i.test(pathname)) return false;
-        return !/^\/(?:login|auth\/email\/login)\/?$/i.test(pathname) || !getAdminReturn(search);
+        return !/^\/(?:admin(?:\/|$)|(?:login|auth\/(?:callback|(?:email|phone)\/login))\/?$)/i.test(window.location.pathname);
     });
     const [feedbackOpen, setFeedbackOpen] = useState(false);
 

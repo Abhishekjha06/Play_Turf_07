@@ -5,7 +5,7 @@ export function safeAuthReturn(value: unknown, origin = window.location.origin):
   try {
     const target = new URL(value, origin);
     if (target.origin !== origin || value.startsWith("//") || target.pathname.startsWith("//")) return "/";
-    if (/^\/(?:auth(?:\/|$)|login\/?$|signup\/?$|forgot-password\/?$)/i.test(target.pathname)) return "/";
+    if (/^\/(?:auth(?:\/|$)|(?:admin\/login|client\/login|login|signup|forgot-password|reset-password)\/?$)/i.test(target.pathname)) return "/";
     return target.pathname + target.search + target.hash;
   } catch {
     return "/";

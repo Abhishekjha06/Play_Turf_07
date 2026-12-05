@@ -7,7 +7,7 @@ import { useSeo } from "@/hooks/use-seo";
 import { MobileShell } from "@/layout/MobileShell";
 import { refreshUser } from "@/lib/auth";
 import { emailOtpEnabled, EmailOtpError, otpRequest, safeAuthReturn } from "@/lib/email-otp";
-import { getAdminReturn, saveAdminOAuthReturn } from "@/lib/admin-auth-return";
+import { getAdminReturn, saveOAuthReturn } from "@/lib/admin-auth-return";
 import { getSupabase } from "@/lib/supabase";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
@@ -16,7 +16,7 @@ import { Label } from "@/ui/label";
 type Mode = "login" | "register";
 const emptyCode = () => Array<string>(6).fill("");
 const labels: Record<Mode, string> = {
-  login: "Sign in with a code",
+  login: "Sign in with an email code",
   register: "Create your PlayTurf account",
 };
 const messages: Record<string, string> = {
@@ -34,6 +34,7 @@ export default function EmailOtp({ mode }: { mode: Mode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const adminReturn = mode === "login" ? getAdminReturn(location.search) : undefined;
+  const loginPath = adminReturn ? `/login?${new URLSearchParams({ next: adminReturn })}` : "/login";
   useSeo({ title: labels[mode], description: "Verify your PlayTurf email address.", path: location.pathname, noindex: true });
 
   const [email, setEmail] = useState("");
@@ -82,6 +83,7 @@ export default function EmailOtp({ mode }: { mode: Mode }) {
 
   const send = () => run(async () => {
     if (!captcha) throw new EmailOtpError("captcha");
+    if (Date.now() < cooldown) return;
     try {
       const destination = email.trim().toLowerCase();
       const result = await otpRequest<{ challenge: string; retryAfter: number }>({
@@ -102,6 +104,7 @@ export default function EmailOtp({ mode }: { mode: Mode }) {
   });
 
   const verify = () => run(async () => {
+    if (!challenge || !/^\d{6}$/.test(code.join("")) || Date.now() < lockUntil) return;
     const result = await otpRequest<{ access_token?: string; refresh_token?: string }>({
       action: "verify", mode, email, challenge, code: code.join(""),
     });
@@ -112,13 +115,14 @@ export default function EmailOtp({ mode }: { mode: Mode }) {
       access_token: result.access_token, refresh_token: result.refresh_token,
     });
     if (sessionError) throw new EmailOtpError("unavailable");
-    saveAdminOAuthReturn();
-    const { data: created, error: profileError } = await supabase.rpc("ensure_email_otp_profile");
+    saveOAuthReturn();
+    const { data: created, error: profileError } = adminReturn
+      ? { data: false, error: null } : await supabase.rpc("ensure_email_otp_profile");
     if (profileError) toast.error("Signed in, but your profile could not be prepared.");
     await refreshUser();
     toast.success("Email verified");
     const from = safeAuthReturn(location.state?.from);
-    navigate(mode === "login" ? adminReturn ?? "/" : created && from === "/" ? "/avatar" : from, { replace: true });
+    navigate(mode === "login" ? adminReturn ?? from : created && from === "/" ? "/avatar" : from, { replace: true });
   });
 
   const changeEmail = () => {
@@ -131,7 +135,7 @@ export default function EmailOtp({ mode }: { mode: Mode }) {
     setWidgetVersion(value => value + 1);
   };
 
-  if (!emailOtpEnabled) return <Navigate to={adminReturn ? `/login?${new URLSearchParams({ next: adminReturn })}` : "/login"} replace />;
+  if (!emailOtpEnabled) return <Navigate to={mode === "register" ? "/signup" : loginPath} state={location.state} replace />;
   const remaining = Math.max(0, Math.ceil((cooldown - now) / 1000));
   const locked = Math.max(0, Math.ceil((lockUntil - now) / 1000));
   const requestStep = !challenge || resendOpen;
@@ -183,7 +187,7 @@ export default function EmailOtp({ mode }: { mode: Mode }) {
               {resendOpen ? "Back to verification" : remaining ? `Resend in ${remaining}s` : "Resend OTP"}
             </Button>
           </div>}
-          <Link to={mode === "register" ? "/signup" : "/login"} state={location.state} className="mt-5 inline-block text-sm text-primary underline">{mode === "register" ? "Register with a password" : "Use password sign-in"}</Link>
+          <Link to={mode === "register" ? "/signup" : loginPath} state={location.state} className="mt-5 inline-block text-sm text-primary underline">{mode === "register" ? "Register with a password" : "Other sign-in options"}</Link>
         </section>
       </main>
     </MobileShell>

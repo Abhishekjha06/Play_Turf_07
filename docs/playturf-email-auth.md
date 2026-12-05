@@ -24,7 +24,8 @@ Password recovery uses Supabase’s dedicated PKCE recovery link. The reset form
 | Variable | Where used |
 |---|---|
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Existing browser and Vercel Supabase configuration |
-| `APP_URL` | Exact origin allowed by the Vercel OTP endpoint and QStash destination checks |
+| `APP_URL` | Primary origin for the Vercel OTP endpoint and QStash destination checks |
+| `EMAIL_OTP_ALLOWED_ORIGINS` | Optional comma-separated exact origins for the email-code endpoint, such as a Vercel alias. Add their callback URLs to Supabase and hostnames to Turnstile too |
 | `VITE_EMAIL_OTP_ENABLED`, `EMAIL_OTP_ENABLED` | Frontend and server feature flags |
 | `VITE_TURNSTILE_SITE_KEY` | Public widget site key |
 | `AUTH_OTP_SECRET` | Server-only random secret of at least 32 bytes for hashing Redis identifiers |
@@ -44,6 +45,11 @@ The Turnstile secret belongs in Supabase Auth. The Resend SMTP password belongs 
 4. Set the production Site URL to `https://play-turf.in`. List the exact deployed callback paths, including any existing slash variants used by the frontend: `/auth/callback`, `/auth/callback/`, and `/auth/reset-password/`. Use explicit staging origins on the staging project. Verify that the Google OAuth callback remains configured. Avoid wildcard preview origins.
 5. Create a Managed Turnstile widget for the exact deployment hostnames. Expose its site key in the app and enter its secret in Supabase Auth bot protection. Deploy the CAPTCHA-capable frontend before enabling native CAPTCHA, as it also affects existing password sign-in, account confirmation and recovery. Verify that an invalid and a replayed widget token both fail at Supabase. Enable both OTP flags only after the staging smoke checks pass. [Turnstile setup](https://developers.cloudflare.com/turnstile/get-started/), [Supabase Auth limits](https://supabase.com/docs/guides/auth/rate-limits).
 6. In Upstash, use a Redis region near the Vercel function and Supabase project. The server uses Redis REST and atomic Lua operations. No JavaScript Redis client was present in the Vercel app; installing the Upstash packages failed under the workspace network restriction, so the checked-in implementation uses the Redis REST commands without adding dependencies.
+
+### Google and SMS sign-in
+
+- For Google sign-in, enable Google in Supabase Auth, use the Supabase Auth callback URL in the Google OAuth client, and allow the exact PlayTurf `/auth/callback/` URL for every intended app origin. [Supabase Google sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
+- For SMS sign-in, enable the Phone provider and configure SMS delivery and phone confirmation in Supabase Auth. Existing users can sign in with another method, open **More → Verify phone number**, and enter the SMS code to link the number to their account. A contact number saved on a PlayTurf profile does not count as a verified sign-in number. SMS sign-in uses existing accounts and does not create a new account. Verify SMS delivery with a test account before relying on the method. [Supabase phone sign-in guide](https://supabase.com/docs/guides/auth/phone-login).
 
 ### Welcome delivery and monitoring
 

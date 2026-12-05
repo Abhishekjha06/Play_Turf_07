@@ -12,10 +12,10 @@ const env = {
 };
 const base = { email: " Player@Example.test ", action: "send", mode: "login", captcha: "test-widget" };
 
-function fixture({ sendRetry = 0, sendStatus = 200, sendError, verifyStatus = 200, verification = 0, brokenRedis = false, metricsStatus = 200 } = {}) {
+function fixture({ sendRetry = 0, sendStatus = 200, sendError, verifyStatus = 200, verification = 0, brokenRedis = false, metricsStatus = 200, allowedOrigins } = {}) {
   const requests = [];
   let current;
-  const serve = createEmailOtpHandler(env, async (input, options) => {
+  const serve = createEmailOtpHandler({ ...env, EMAIL_OTP_ALLOWED_ORIGINS: allowedOrigins }, async (input, options) => {
     const url = new URL(input);
     const body = options.body ? JSON.parse(options.body) : undefined;
     if (url.hostname === "redis.test") {
@@ -30,7 +30,7 @@ function fixture({ sendRetry = 0, sendStatus = 200, sendError, verifyStatus = 20
     }
     requests.push({ url, body });
     if (url.pathname.endsWith("/email_auth_admin_metrics")) return Response.json({}, { status: metricsStatus });
-    if (url.pathname.endsWith("/otp")) return Response.json(sendError ? { code: sendError } : {}, { status: sendStatus });
+    if (url.pathname.endsWith("/otp")) return Response.json(sendError ? { error_code: sendError, code: sendStatus } : {}, { status: sendStatus });
     return Response.json({ access_token: "session", refresh_token: "refresh" }, { status: verifyStatus });
   });
   const call = async (body, origin = env.APP_URL, authorization) => {
@@ -86,6 +86,14 @@ test("rejects invalid CAPTCHA and cross-origin requests", async () => {
   assert.equal((await call(base, "https://unrelated.test")).code, 403);
   assert.equal(requests.length, 0);
   assert.equal((await call(base)).value.error, "captcha");
+});
+
+test("email codes use the callback from an explicitly allowed app origin", async () => {
+  const alias = "https://play-turf-preview.test";
+  const { call, requests } = fixture({ allowedOrigins: alias });
+  assert.equal((await call(base, alias + ".unrelated.test")).code, 403);
+  assert.equal((await call(base, alias)).code, 200);
+  assert.equal(requests[0].url.searchParams.get("redirect_to"), alias + "/auth/callback/");
 });
 
 test("verification requires a challenge, consumes it on success and refuses recovery mode", async () => {

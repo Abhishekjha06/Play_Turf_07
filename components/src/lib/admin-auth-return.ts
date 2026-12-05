@@ -1,6 +1,6 @@
 import { safeAuthReturn } from "@/lib/email-otp";
 
-const oauthReturnKey = "playturf:admin-oauth-return";
+const oauthReturnKey = "playturf:oauth-return";
 
 export function getAdminReturn(search: string): string | undefined {
   const target = safeAuthReturn(new URLSearchParams(search).get("next"));
@@ -8,7 +8,7 @@ export function getAdminReturn(search: string): string | undefined {
   if (/^\/admin(?:\/|$)/i.test(pathname) && !/^\/admin\/login\/?$/i.test(pathname)) return target;
 }
 
-export function saveAdminOAuthReturn(target?: string) {
+export function saveOAuthReturn(target?: string) {
   try {
     if (target) sessionStorage.setItem(oauthReturnKey, target);
     else sessionStorage.removeItem(oauthReturnKey);
@@ -17,11 +17,11 @@ export function saveAdminOAuthReturn(target?: string) {
   }
 }
 
-export function takeAdminOAuthReturn(): string | undefined {
+export function takeOAuthReturn(): string | undefined {
   try {
     const target = sessionStorage.getItem(oauthReturnKey);
     sessionStorage.removeItem(oauthReturnKey);
-    return target ? getAdminReturn(new URLSearchParams({ next: target }).toString()) : undefined;
+    return target ? safeAuthReturn(target) : undefined;
   } catch {
     return undefined;
   }

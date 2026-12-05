@@ -6155,6 +6155,7 @@
   "/more",
   "/auth",
   "/account/email",
+  "/account/phone",
   "/api/"
  ]
 }
