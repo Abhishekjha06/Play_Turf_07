@@ -5,7 +5,7 @@
  * from the legacy admin, same real lib/notifications pipeline).
  */
 import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { api } from "@/lib/api";
 import {
   addNotification, adminCreateNotification, adminDeleteNotification, adminEditNotification,
@@ -25,8 +25,7 @@ import type { AdminRole } from "../admin-rbac";
 type Tab = "banners" | "events" | "blog" | "notifications";
 
 export default function AdminCms() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const [tab, setTab] = useState<Tab>("banners");
 
   return (
@@ -63,10 +62,10 @@ function BannersTab({ myRole }: { myRole: AdminRole }) {
   const [loading, setLoading] = useState(true);
 
   const load = () => {
-    api
+    return api
       .listBanners()
       .then(setBanners)
-      .catch((e) => toast.error((e as Error).message || "Failed to load banners"))
+      .catch((e) => { toast.error((e as Error).message || "Failed to load banners"); })
       .finally(() => setLoading(false));
   };
   useEffect(() => { load(); }, []);
@@ -88,10 +87,10 @@ function EventBannersTab() {
   const [loading, setLoading] = useState(true);
 
   const load = () => {
-    api
+    return api
       .admin.listEventBanners()
       .then(setBanners)
-      .catch((e) => toast.error((e as Error).message || "Failed to load event banners"))
+      .catch((e) => { toast.error((e as Error).message || "Failed to load event banners"); })
       .finally(() => setLoading(false));
   };
   useEffect(() => { load(); }, []);

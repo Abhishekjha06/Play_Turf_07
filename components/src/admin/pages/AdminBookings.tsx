@@ -6,18 +6,16 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { Download } from "lucide-react";
 import { AdminPageHeader, DataTable, Pagination, SearchInput, SimulatedDataBanner, StatusBadge } from "../ui";
 import { PermissionGuard } from "../AdminLayout";
 import { downloadCsv, fetchBookingRows, type BookingRow } from "../admin-api";
-import type { AdminRole } from "../admin-rbac";
 
 const PAGE_SIZE = 25;
 
 export default function AdminBookings() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const [params] = useSearchParams();
   const [rows, setRows] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,11 +104,11 @@ export default function AdminBookings() {
 
       {error && <p className="mb-3 rounded-xl border border-rose-400/25 bg-rose-400/[0.06] p-3 text-xs text-rose-300">{error}</p>}
 
-      <DataTable
+      <DataTable<BookingRow>
         loading={loading}
         rowKey={(r: BookingRow) => r.id}
         rows={pageRows}
-        onRowClick={setDetail}
+        onRowClick={(row) => setDetail(row)}
         columns={[
           {
             key: "id", header: "Booking",

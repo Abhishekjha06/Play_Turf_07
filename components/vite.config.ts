@@ -61,7 +61,7 @@ export default defineConfig(({ mode }) => ({
         importScripts: ["push-sw.js"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api/, /^\/admin/, /^\/client\/login/],
+        navigateFallbackDenylist: [/^\/api/, /^\/admin/, /^\/(?:login|auth)(?:\/|\?|$)/, /^\/client\/login/, /^\/sitemap\.xml(?:\?|$)/],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
         runtimeCaching: [
           {
@@ -89,17 +89,8 @@ export default defineConfig(({ mode }) => ({
             },
           },
           {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "supabase-api-cache",
-              expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 60 * 5, // 5 minutes
-              },
-              networkTimeoutSeconds: 10,
-              cacheableResponse: { statuses: [0, 200] },
-            },
+            urlPattern: ({ url }) => /^\/(auth|rest|storage|functions)\/v1\//.test(url.pathname),
+            handler: "NetworkOnly",
           },
           {
             urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp|avif)$/i,

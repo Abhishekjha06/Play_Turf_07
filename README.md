@@ -624,6 +624,10 @@ CREATE POLICY "Users can create bookings under their own user_id"
 
 The Admin Panel (`/admin/*`) is the central portal for global platform operators.
 
+Administrators sign in at `/login` and start on the homepage. **More → Admin Panel** verifies their active Supabase session, confirmed email, and assigned `profiles.role`. If the account has an authenticator enrolled, opening the panel prompts for its code.
+
+Apply [the unified admin access migration](supabase/migrations/20261205000100_unified_admin_access.sql) before deploying the frontend. On projects that still use the manual SQL setup, apply `supabase_admin_setup.sql`, any optional banner and SEO setup, then `supabase_admin_hardening.sql`. Apply `supabase_booking_reliability.sql` after hardening to install demo checkout confirmation. Unified admin access installs the admin booking summary itself. If email OTP is enabled, apply the two preceding timestamped email migrations before unified admin access. Accounts that only have the legacy `profiles.is_admin` flag need an explicit admin role.
+
 ### 8.1 Dashboard
 * **Purpose**: High-level platform health reporting.
 * **Features**: Live metrics (Daily Active Users, Revenue charts, active bookings count).
@@ -876,13 +880,22 @@ PlayTurf is designed for rapid delivery using automated CI/CD pipelines.
    - Create the `turf-images` bucket in Supabase Storage with public access enabled.
 
 2. **Frontend Deployment on Vercel**:
-   - Link your Git repository to Vercel.
-   - Set up the environment variables:
+   - Link your Git repository to Vercel and keep the Root Directory at the repository root so Vercel includes `api/serve.js`.
+   - Set these environment variables:
      ```env
-     NEXT_PUBLIC_SUPABASE_URL=your-supabase-project-url
-     NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+     VITE_SUPABASE_URL=https://your-project.supabase.co
+     VITE_SUPABASE_ANON_KEY=your-supabase-anon-key
+     VITE_SITE_ORIGIN=https://play-turf.in
      ```
-   - Deploy. Vercel automatically configures edge middleware cache headers and routing routes.
+   - Assign `play-turf.in` as the Production domain in Vercel. The production build rejects a `vercel.app` value for `VITE_SITE_ORIGIN`.
+   - Apply `supabase_admin_rbac.sql` and then `supabase_seo_001_foundation.sql` to the Supabase project configured in Vercel if those migrations are pending. The SEO build reads published venues using `public.turfs.status` even when the database-backed engine is disabled.
+   - To enable the database-backed engine and sitemap, finish applying the remaining SEO migrations and set `VITE_SEO_ENGINE_ENABLED=1` and `VITE_SEO_SITEMAP_ENABLED=1` before deploying.
+   - Apply `supabase_booking_reliability.sql` after the admin hardening migration and before deploying the demo booking and admin dashboard changes.
+
+3. **Frontend Deployment on Cloudflare Pages**:
+   - Set the project root to `components`, the build command to `npm run build`, and the output directory to `dist`.
+   - Set the frontend environment variables listed above. Use the public site URL for `VITE_SITE_ORIGIN`.
+   - The Pages build publishes the Vite frontend. The server functions under `api/` use the Vercel deployment.
 
 ---
 

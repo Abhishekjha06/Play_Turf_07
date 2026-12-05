@@ -11,6 +11,7 @@ import type { OpenGame } from "@/types/openGames";
 import { trackEvent } from "@/lib/analytics";
 import { useRealtimeOpenGames } from "@/lib/realtime";
 import { useSeo } from "@/hooks/use-seo";
+import { usePublicSeoMetadata } from "@/lib/seo-engine/usePublicSeoMetadata";
 import {
   SITE_NAME, breadcrumbJsonLd, buildTurfSlug, matchTurfParam, slugify,
   turfJsonLd, turfPath,
@@ -25,6 +26,7 @@ import { toast } from "sonner";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/ui/carousel";
 import { MobileGallery } from "@/ui/MobileGallery";
 import { SimilarTurfsNearby } from "@/turf/SimilarTurfsNearby";
+import { TurfInternalLinks } from "@/turf/TurfInternalLinks";
 import { formatDateDMY } from "@/open-games/OpenGameCard";
 
 /** "today" / "tomorrow" / DD-MM-YYYY — from the game's real date. */
@@ -144,6 +146,7 @@ const TurfDetail = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const joinGameId = location.state?.joinGameId;
+  const landingPath = typeof location.state?.landingPath === "string" ? location.state.landingPath : location.pathname;
   const { user } = useAuth();
 
   const [turf, setTurf] = useState<Turf | null>(null);
@@ -174,6 +177,7 @@ const TurfDetail = () => {
   const [hoursOpen, setHoursOpen] = useState(false);
 
  const handleBookNow = () => {
+  if (turf) trackEvent("Availability Opened", { turfId: turf.id, landingPath });
   setSelectedSport(null);
   setShowSportPopup(true);
 };
@@ -478,13 +482,18 @@ const TurfDetail = () => {
   };
 
   // ── SEO: real venue metadata + SportsActivityLocation schema ──
-  // Computed unconditionally (Rules of Hooks); applied when the turf is real.
+  // Phase 2 DOM parity: when the engine has published metadata for this slug,
+  // the SPA serves the SAME title/description the bot HTML does
+  // (usePublicSeoMetadata ← seo_public_metadata view); otherwise the local
+  // template keeps the pre-engine behaviour. Hooks run unconditionally.
+  const publicMeta = usePublicSeoMetadata(turf ? turf.slug || buildTurfSlug(turf) : null);
   useSeo(
     turf
       ? {
-          title: `${turf.name} — ${turf.sport_types?.[0] || "Sports"} Turf in ${turf.city} | ${SITE_NAME}`,
-          description: `Book ${turf.name} in ${turf.city} from ₹${turf.price_per_hour}/hour. ${(turf.sport_types || []).join(", ")} courts, ${(turf.amenities || []).slice(0, 4).join(", ")}. Live slot availability and instant booking.`,
-          path: turfPath(turf),
+          title: publicMeta?.seo_title || `${turf.name} — ${turf.sport_types?.[0] || "Sports"} Turf in ${turf.city} | ${SITE_NAME}`,
+          description: publicMeta?.meta_description || `Book ${turf.name} in ${turf.city} from ₹${turf.price_per_hour}/hour. ${(turf.sport_types || []).join(", ")} courts, ${(turf.amenities || []).slice(0, 4).join(", ")}. Live slot availability and instant booking.`,
+          path: publicMeta?.canonical_url || turfPath(turf),
+          noindex: publicMeta?.robots_index === false,
           image: /^https?:/i.test(turf.image) ? turf.image : undefined,
           imageAlt: `${turf.name} — sports turf in ${turf.city}`,
           jsonLd: [
@@ -607,7 +616,7 @@ const TurfDetail = () => {
             <div className="shrink-0 rounded-2xl bg-panel-2 border border-white/5 px-3 py-2 text-center min-w-[92px]">
               <div className="flex items-center justify-center gap-1">
                 <Star className="h-5 w-5 fill-primary text-primary" />
-                <span className="font-bold text-lg leading-none">{turf.rating}</span>
+                <span className="font-bold text-lg leading-none">{reviews.length ? Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10 : "–"}</span>
               </div>
               <div className="h-px bg-white/10 my-1.5" />
               <p className="text-xs text-muted2 whitespace-nowrap">
@@ -615,6 +624,19 @@ const TurfDetail = () => {
               </p>
             </div>
           </div>
+
+          {Boolean(turf.amenities?.length) && (
+            <p className="mt-3 text-sm text-soft">{turf.amenities.slice(0, 4).join(" · ")}</p>
+          )}
+          {!joinGameId && (
+            <button
+              type="button"
+              onClick={handleBookNow}
+              className="mt-4 min-h-11 w-full rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground pressable"
+            >
+              Check available slots
+            </button>
+          )}
 
           <div className="flex items-center justify-between gap-2 mt-4">
             <button
@@ -989,6 +1011,7 @@ const TurfDetail = () => {
 
         {/* Similar Turfs Nearby — Recommendation Engine V1 */}
         <section ref={nearbyRef} className="mt-5 mb-2 scroll-mt-16">
+          <TurfInternalLinks turf={turf} />
           <SimilarTurfsNearby currentTurf={turf} selectedSport={selectedSport} />
         </section>
       </motion.div>
@@ -1166,8 +1189,9 @@ const TurfDetail = () => {
 
                 setShowSportPopup(false);
 
-                navigate(`/booking/new/${turf.id}?sport=${encodeURIComponent(selectedSport)}&date=${selectedDate}`
-              );
+                navigate(`/booking/new/${turf.id}?sport=${encodeURIComponent(selectedSport)}&date=${selectedDate}`, {
+                  state: { landingPath },
+                });
               }
             }
               className="w-full rounded-xl bg-primary text-primary-foreground py-3 text-sm font-black disabled:opacity-40"

@@ -5,7 +5,6 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/ui/dial
 import { SlideToConfirm } from "@/ui/SlideToConfirm";
 import { VsBadge } from "@/cricket/components/VsBadge";
 import { TeamAvatar } from "@/cricket/components/TeamAvatar";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import playTurfLogo from "../assets/play-turf-logo.png";
 
@@ -14,8 +13,8 @@ interface BookingConfirmPayProps {
     booking: any;
     cricket: any;
     total: number;
-    pay: () => void;
-    paymentMethods: Array<{ value: string; label: string; icon: any }>;
+    pay: () => Promise<void>;
+    requiresTeams: boolean;
 }
 
 function TeamSummary({ team }: { team: any }) {
@@ -45,7 +44,7 @@ export function BookingConfirmPay({
     cricket,
     total,
     pay,
-    paymentMethods
+    requiresTeams
 }: BookingConfirmPayProps) {
     const [agreed, setAgreed] = useState(false);
     const [showPolicyModal, setShowPolicyModal] = useState(false);
@@ -65,7 +64,7 @@ export function BookingConfirmPay({
                 <img src={playTurfLogo} alt="Play Turf Logo" className="w-8 h-8 object-contain drop-shadow-[0_0_8px_hsl(var(--primary)/0.5)]" />
                 <div>
                     <h2 className="font-display font-black text-base text-foreground tracking-tight leading-none">PLAYTURF</h2>
-                    <p className="text-[9px] text-muted-foreground font-extrabold mt-1 uppercase tracking-widest">Billing & Checkout</p>
+                    <p className="text-[9px] text-muted-foreground font-extrabold mt-1 uppercase tracking-widest">Demo checkout</p>
                 </div>
             </div>
 
@@ -75,18 +74,18 @@ export function BookingConfirmPay({
             >
                 <div className="absolute top-0 left-0 right-0 h-[2.5px] bg-gradient-neon" />
 
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                {requiresTeams && <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                     <TeamSummary team={cricket.teamA} />
                     <VsBadge />
                     <TeamSummary team={cricket.teamB} />
-                </div>
+                </div>}
 
                 <div
                     className="mt-4 rounded-2xl border p-4 transition-all"
                     style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}
                 >
                     <p className="text-[9px] font-extrabold uppercase tracking-widest text-muted-foreground">Booking ID Reference</p>
-                    <p className="break-all text-sm font-black text-foreground font-display mt-0.5">{cricket.state.bookingId}</p>
+                    <p className="break-all text-sm font-black text-foreground font-display mt-0.5">{booking.id}</p>
                 </div>
             </Card>
 
@@ -113,36 +112,11 @@ export function BookingConfirmPay({
                 bordered
             >
                 <div className="flex items-center gap-2 text-xs font-black tracking-widest text-primary">
-                    <ShieldCheck className="h-4.5 w-4.5 text-primary" /> SECURE MOCK GATEWAY
+                    <ShieldCheck className="h-4.5 w-4.5 text-primary" /> DEMO BOOKING
                 </div>
                 <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed font-semibold">
-                    Select your preferred mock billing profile. This confirms your booking slots instantly inside real-time system logs.
+                    Confirm your reservation in PlayTurf. No money will be collected.
                 </p>
-                <div className="mt-4 grid grid-cols-3 gap-2.5">
-                    {paymentMethods.map((method) => {
-                        const Icon = method.icon;
-                        const active = method.value === cricket.state.paymentMethod;
-                        return (
-                            <button
-                                key={method.value}
-                                onClick={() => cricket.setPaymentMethod(method.value)}
-                                className={cn(
-                                    "rounded-2xl border p-3 text-left transition-all duration-350 cursor-pointer",
-                                    active ? "border-primary shadow-lg scale-[1.02]" : "border-border hover:border-primary/30"
-                                )}
-                                style={{
-                                    backgroundColor: active ? "var(--l-accent-soft)" : "var(--card-bg)",
-                                    borderColor: active ? "var(--primary)" : "var(--border-primary)",
-                                    boxShadow: active ? "var(--l-shadow-glow)" : "none"
-                                }}
-                            >
-                                <Icon className={cn("mb-2.5 h-4.5 w-4.5", active ? "text-primary animate-pulse" : "text-muted-foreground")} />
-                                <span className="font-extrabold text-foreground text-xs block leading-none">{method.label}</span>
-                                <span className="mt-1 block text-[8px] text-muted-foreground uppercase font-bold tracking-wider">Demo profile</span>
-                            </button>
-                        );
-                    })}
-                </div>
             </Card>
 
             {/* Privacy Policy Checkbox Card */}
@@ -179,15 +153,15 @@ export function BookingConfirmPay({
                 }}
             >
                 <div>
-                    <p className="text-[8px] text-muted-foreground uppercase font-black tracking-wider leading-none">EST. TOTAL CHARGES</p>
+                    <p className="text-[8px] text-muted-foreground uppercase font-black tracking-wider leading-none">DEMO BOOKING VALUE</p>
                     <p className="text-lg font-black text-primary leading-none mt-1 font-display">
                         Rs {booking.amount}
                     </p>
                 </div>
                 <SlideToConfirm
                     onConfirm={handleConfirm}
-                    text="Slide to Pay"
-                    successText="Paid & Confirmed"
+                    text="Slide to Confirm"
+                    successText="Booking Confirmed"
                     width={200}
                     className="bg-panel hover:bg-panel-2 border-border shadow-neon h-11"
                 />
@@ -198,7 +172,7 @@ export function BookingConfirmPay({
                 <DialogContent className="card-panel relative flex flex-col gap-4 overflow-hidden rounded-3xl p-6 shadow-2xl bg-panel-2 border-0 w-full max-w-lg max-h-[85vh]">
                     <DialogTitle className="text-lg font-bold font-display">Privacy Policy & Terms</DialogTitle>
                     <DialogDescription className="sr-only">
-                        Please read our Booking, Cancellation & Refund Terms carefully.
+                        Review the demo booking and cancellation terms.
                     </DialogDescription>
 
                     <div className="overflow-y-auto pr-2 text-xs text-muted-foreground space-y-4 leading-relaxed max-h-[60vh] no-scrollbar">
@@ -213,22 +187,22 @@ export function BookingConfirmPay({
 
                         <div>
                             <h3 className="font-bold text-foreground text-sm mb-1">Slot Reservation Policy</h3>
-                            <p>Upon successful payment, the selected booking slot(s) are immediately marked as "Booked" and become unavailable to other users. For multi-hour bookings, all covered time slots are reserved and displayed as booked (e.g. 12:00 PM to 03:00 PM blocks 12:00 PM, 01:00 PM, and 02:00 PM).</p>
+                            <p>Confirming a demo booking reserves all selected hours together.</p>
                         </div>
 
                         <div>
                             <h3 className="font-bold text-foreground text-sm mb-1">Cancellation Policy</h3>
-                            <p>Users are eligible for a full refund if they cancel their booking within 15 minutes of successful payment. The cancellation window is calculated from the booking creation time, not the scheduled play time.</p>
+                            <p>The 15-minute cancellation window starts when the reservation is created.</p>
                         </div>
 
                         <div>
                             <h3 className="font-bold text-foreground text-sm mb-1">Refund Policy</h3>
-                            <p>A 100% refund will be issued when the booking is cancelled within 15 minutes of creation. Approved refunds will be processed through the original payment method. Processing times may vary depending on the financial institution or UPI provider.</p>
+                            <p>Demo checkout collects no money, so no refund is due.</p>
                         </div>
 
                         <div>
                             <h3 className="font-bold text-foreground text-sm mb-1">Booking Confirmation</h3>
-                            <p>Immediately after payment, the booking is confirmed and slots become unavailable to others. After the 15-minute cancellation window expires, the booking remains confirmed, cancellation is no longer available, and no automatic refund will be issued.</p>
+                            <p>Confirmed reservations keep the selected slots unavailable to other players.</p>
                         </div>
 
                         <div>

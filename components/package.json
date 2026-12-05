@@ -5,16 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/generate-sitemap.mjs && node scripts/generate-agent-content.mjs",
+    "prebuild": "node scripts/sync-site-origin.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-agent-content.mjs",
     "build": "vite build",
+    "build:vercel": "npm run build && node scripts/copy-spa-index.mjs",
     "build:dev": "vite build --mode development",
     "seo:assets": "node scripts/generate-seo-assets.mjs",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "postbuild": "node scripts/copy-spa-index.mjs"
+    "artifact:hygiene": "node scripts/check-artifact-hygiene.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
@@ -70,6 +71,7 @@
     "globals": "^15.15.0",
     "jsdom": "^30.1.3",
     "lovable-tagger": "^1.1.13",
+    "playwright-core": "^1.65.1",
     "postcss": "^8.5.6",
     "sharp": "^0.35.2",
     "tailwindcss": "^3.4.17",

@@ -24,6 +24,42 @@ WHERE schemaname = 'public'
   AND (policyname ILIKE '%service_role%' OR tablename IN ('bookings','profiles','rate_limits','admin_logs','feedbacks'))
 ORDER BY tablename, policyname;
 
+-- Enforced prerequisite check: every table/column the sections below touch.
+-- Fail with a named list instead of a mid-script 42703 (the dashboard runs
+-- this file as ONE transaction, so a failure leaves nothing half-applied).
+DO $preflight$
+DECLARE
+  need    text[] := ARRAY[
+    'profiles.role', 'profiles.is_admin',
+    'bookings.turf_id', 'bookings.date', 'bookings.start_time',
+    'bookings.end_time', 'bookings.pitch_id',
+    'bookings.status', 'bookings.created_at'
+  ];
+  c       text;
+  missing text := '';
+BEGIN
+  IF to_regclass('public.bookings') IS NULL THEN
+    missing := missing || ' table public.bookings;';
+  END IF;
+  IF to_regclass('public.feedbacks') IS NULL THEN
+    missing := missing || ' table public.feedbacks;';
+  END IF;
+  FOREACH c IN ARRAY need LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name  = split_part(c, '.', 1)
+        AND column_name = split_part(c, '.', 2)
+    ) THEN
+      missing := missing || ' ' || c || ';';
+    END IF;
+  END LOOP;
+  IF missing <> '' THEN
+    RAISE EXCEPTION 'security_fixes prerequisite missing:% — these must exist first (see supabase_schema.sql)', missing;
+  END IF;
+END
+$preflight$;
+
 
 -- ---------------------------------------------------------------------------
 -- SECTION 1 — profiles: prevent self-elevation of role / is_admin
@@ -85,6 +121,7 @@ BEGIN
     EXECUTE format('DROP POLICY IF EXISTS "Allow service_role full access on %I" ON public.%I', t, t);
     EXECUTE format('DROP POLICY IF EXISTS "Service role full access on %I" ON public.%I', t, t);
     -- Admins (profiles.role admin/super_admin, or is_admin) manage these tables
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', 'Admins can manage ' || t, t);
     EXECUTE format($f$
       CREATE POLICY "Admins can manage %I"
         ON public.%I FOR ALL
@@ -113,6 +150,11 @@ DECLARE
 BEGIN
   FOREACH t IN ARRAY ARRAY['turfs','offers','banners','tournaments','reviews','favorites','bookings','rate_limits','admin_logs']
   LOOP
+    -- Production drift guard: skip tables this project never created
+    -- (rate_limits/admin_logs are optional); there is nothing to tighten.
+    IF to_regclass(format('public.%I', t)) IS NULL THEN
+      CONTINUE;
+    END IF;
     EXECUTE format(
       'DROP POLICY IF EXISTS "svc_role_full_access_%I" ON public.%I', t, t);
     EXECUTE format($f$
@@ -167,9 +209,17 @@ CREATE POLICY "Admins can manage bookings"
 -- rate_limits / admin_logs: never readable/writable by clients at all
 -- (the client-side rate limiter fails open when this table is unavailable —
 -- that is by design; real limits belong on the server).
-DROP POLICY IF EXISTS "Service role full access on rate_limits" ON public.rate_limits;
-DROP POLICY IF EXISTS "Service role full access on admin_logs" ON public.admin_logs;
-DROP POLICY IF EXISTS "Allow public insert on rate_limits" ON public.rate_limits;
+-- Production drift guard: DROP POLICY needs the table to exist.
+DO $$
+BEGIN
+  IF to_regclass('public.rate_limits') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS "Service role full access on rate_limits" ON public.rate_limits';
+    EXECUTE 'DROP POLICY IF EXISTS "Allow public insert on rate_limits" ON public.rate_limits';
+  END IF;
+  IF to_regclass('public.admin_logs') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS "Service role full access on admin_logs" ON public.admin_logs';
+  END IF;
+END $$;
 
 
 -- ---------------------------------------------------------------------------
@@ -192,8 +242,29 @@ CREATE POLICY "Users can create feedbacks"
 -- Strategy: normalize all rows to lowercase + lowercase every future write.
 -- ---------------------------------------------------------------------------
 
--- 5.1 Normalize existing rows
+-- 5.1 Normalize existing rows. The overlap/expiry trigger is disabled for
+-- this one bulk pass: case-normalizing a CANCELLED row that shares a slot
+-- with the active booking that reused it, or a PENDING row whose slot has
+-- since passed (abandoned checkout — the exact bug this file fixes), must
+-- not raise false conflicts. Re-enabled immediately after; the whole file
+-- is one transaction, so a failure restores everything.
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_trigger
+             WHERE tgrelid = 'public.bookings'::regclass
+               AND tgname = 'trg_check_booking_overlap_and_expiry'
+               AND NOT tgisinternal) THEN
+    EXECUTE 'ALTER TABLE public.bookings DISABLE TRIGGER trg_check_booking_overlap_and_expiry';
+  END IF;
+END $$;
 UPDATE public.bookings SET status = lower(status) WHERE status <> lower(status);
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_trigger
+             WHERE tgrelid = 'public.bookings'::regclass
+               AND tgname = 'trg_check_booking_overlap_and_expiry'
+               AND NOT tgisinternal) THEN
+    EXECUTE 'ALTER TABLE public.bookings ENABLE TRIGGER trg_check_booking_overlap_and_expiry';
+  END IF;
+END $$;
 
 -- 5.2 Force lowercase on every future write (RPCs, SQL fns, app all converge)
 CREATE OR REPLACE FUNCTION public.normalize_booking_status()
@@ -213,6 +284,10 @@ CREATE TRIGGER trg_bookings_status_lowercase
   EXECUTE FUNCTION public.normalize_booking_status();
 
 -- 5.3 Recreate the uniqueness index case-insensitively and pitch-aware
+-- Production drift: bookings.is_split_booking comes from the base schema's
+-- additive migration; production never got it. The app never writes it —
+-- DEFAULT false keeps the index predicate identical to the repo schema.
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS is_split_booking boolean NOT NULL DEFAULT false;
 DROP INDEX IF EXISTS public.unique_active_booking;
 CREATE UNIQUE INDEX IF NOT EXISTS unique_active_booking
 ON public.bookings (turf_id, date, start_time, COALESCE(pitch_id, -1))
@@ -233,6 +308,14 @@ DECLARE
     slot_timestamp timestamp;
     current_server_time timestamp;
 BEGIN
+    -- 0. A cancelled booking occupies nothing: skip conflict + expiry checks
+    -- for rows that are cancelled after this write (case transitions of a
+    -- cancelled row, and expire_pending_bookings() below, must not raise
+    -- false "already booked" / "expired" errors).
+    IF lower(NEW.status) = 'cancelled' THEN
+        RETURN NEW;
+    END IF;
+
     -- 1. Expiry Validation (Asia/Kolkata for Indian turf locations)
     IF NEW.date = to_char(timezone('Asia/Kolkata'::text, now()), 'YYYY-MM-DD') THEN
         slot_timestamp := (NEW.date || ' ' || NEW.start_time)::timestamp;

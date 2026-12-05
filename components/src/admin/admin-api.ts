@@ -6,7 +6,7 @@
  * (admin_audit_log, site_settings, seo_pages, profiles.is_suspended) degrade
  * gracefully: the UI shows a "run migration" banner instead of fake data.
  */
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, withTimeout } from "@/lib/supabase";
 import { hasPermission, isAdminRole, type AdminRole } from "./admin-rbac";
 
 /** Thrown by PostgREST when a migration table/column doesn't exist yet. */
@@ -105,13 +105,13 @@ export type BookingRow = {
 };
 
 /** One fetch, many aggregates — bookings table is small enough today. */
-export async function fetchBookingRows(): Promise<BookingRow[]> {
+export async function fetchBookingRows(limit = 5000): Promise<BookingRow[]> {
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from("bookings")
     .select("id,status,date,start_time,amount,turf_id,turf_name,user_id,payment_id,created_at")
     .order("created_at", { ascending: false })
-    .limit(5000);
+    .limit(limit);
   if (error) throw error;
   return (data || []) as BookingRow[];
 }
@@ -139,7 +139,7 @@ export async function fetchTurfsAdmin(): Promise<{ rows: TurfRow[]; missingSchem
   const { data, error } = await supabase
     .from("turfs")
     .select("*")
-    .order("created_at", { ascending: false, nullFirst: false })
+    .order("created_at", { ascending: false, nullsFirst: false })
     .limit(1000);
   if (error) {
     if (isMissingSchemaError(error)) return { rows: [], missingSchema: true };
@@ -148,7 +148,18 @@ export async function fetchTurfsAdmin(): Promise<{ rows: TurfRow[]; missingSchem
   return { rows: (data || []) as unknown as TurfRow[], missingSchema: false };
 }
 
-export async function getOverviewStats() {
+type BookingOverview = {
+  total: number;
+  today: number;
+  pending: number;
+  confirmed: number;
+  cancelled: number;
+  completed: number;
+  bookingValue: number;
+  daily: { date: string; value: number }[];
+};
+
+export async function getOverviewStats(role: AdminRole) {
   const supabase = await getSupabase();
   type Filter = { col: string; op: "eq" | "gte" | "in"; val: string | number | string[] };
   const count = async (table: string, filters?: Filter[]) => {
@@ -163,47 +174,36 @@ export async function getOverviewStats() {
     return n ?? 0;
   };
 
-  const today = new Date().toLocaleDateString("en-CA");
-  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const rangeStart = new Date(today + "T00:00:00Z");
+  rangeStart.setUTCDate(rangeStart.getUTCDate() - 29);
+  const canReadBookings = hasPermission(role, "bookings.view");
+  const loadBookingOverview = async (): Promise<BookingOverview> => {
+    const { data, error } = await supabase.rpc("admin_booking_overview", {
+      p_start: rangeStart.toISOString().slice(0, 10),
+      p_end: today,
+    });
+    if (error?.code === "PGRST202") throw new Error("Apply the unified admin access migration to load booking totals.");
+    if (error) throw error;
+    return data as BookingOverview;
+  };
+  const loadProfileOverview = async () => {
+    const { data, error } = await supabase.rpc("admin_profile_overview");
+    if (error) throw error;
+    return data as { totalUsers: number; newUsers7d: number; turfOwners: number; admins: number };
+  };
 
   const [
-    totalUsers, newUsers7d, turfOwners, admins,
-    totalVenues, totalBookings, games,
-    todayBookings, upcomingBookings,
-  ] = await Promise.all([
-    count("profiles"),
-    count("profiles", [{ col: "created_at", op: "gte", val: weekAgo }]),
-    count("profiles", [{ col: "role", op: "eq", val: "client" }]),
-    count("profiles", [{ col: "role", op: "in", val: ["admin", "super_admin", "finance_admin", "content_admin", "support_admin"] }]),
+    profiles,
+    totalVenues, games, bookingOverview, recentBookings,
+  ] = await withTimeout(Promise.all([
+    loadProfileOverview(),
     count("turfs"),
-    count("bookings"),
     count("games", [{ col: "status", op: "in", val: ["open", "full"] }]),
-    count("bookings", [{ col: "date", op: "eq", val: today }]),
-    count("bookings", [{ col: "date", op: "gte", val: today }]),
-  ]);
-
-  const bookingRows = await fetchBookingRows();
-  const norm = (s: string | null) => (s || "").toLowerCase();
-  const statusCount = (s: string) => bookingRows.filter((b) => norm(b.status) === s).length;
-  const confirmed = bookingRows.filter((b) => norm(b.status) === "confirmed");
-  // Venue revenue = confirmed booking amounts. Payments run through the
-  // simulated checkout — this is booking value, NOT settled revenue.
-  const bookingValue = confirmed.reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
-  const attempts = confirmed.length + statusCount("pending");
-  const conversion = attempts > 0 ? Math.round((confirmed.length / attempts) * 100) : 0;
-
-  return {
-    totalUsers, newUsers7d, turfOwners, admins,
-    totalVenues, totalBookings, games,
-    todayBookings, upcomingBookings,
-    pendingBookings: statusCount("pending"),
-    completedBookings: statusCount("completed"),
-    cancelledBookings: statusCount("cancelled"),
-    confirmedBookings: confirmed.length,
-    bookingValue,
-    conversion,
-    bookingRows,
-  };
+    canReadBookings ? loadBookingOverview() : Promise.resolve(null),
+    canReadBookings ? fetchBookingRows(6) : Promise.resolve([]),
+  ]), 12000);
+  return { ...profiles, totalVenues, games, bookingOverview, recentBookings };
 }
 
 // ---------------------------------------------------------------------------
@@ -440,3 +440,340 @@ export function isAdmin(role: string | null | undefined): boolean {
 }
 
 export type { AdminRole };
+
+
+// ---------------------------------------------------------------------------
+// SEO Engine Phase 3: aliases, review queue, landing pages
+// ---------------------------------------------------------------------------
+
+export type SportCategoryRow = { id: number; name: string; slug: string; parent_id: number | null };
+export type SportAliasRow = { id: number; alias: string; category_id: number; created_by: string | null };
+export type ValidationIssueRow = {
+  id: number;
+  entity_type: string;
+  entity_id: string;
+  code: string;
+  severity: string;
+  message: string;
+  detected_at: string;
+  resolved_at: string | null;
+};
+export type LandingPageRow = {
+  id: number;
+  page_type: string;
+  category_id: number | null;
+  location_id: number | null;
+  slug: string;
+  listing_count: number;
+  unique_content_words: number;
+  is_indexable: boolean;
+  override_index: boolean;
+  status: string;
+};
+
+export async function listSportCategories(): Promise<{ rows: SportCategoryRow[]; missingSchema: boolean }> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.from('seo_sport_categories').select('*').order('name');
+  if (error) {
+    if (isMissingSchemaError(error)) return { rows: [], missingSchema: true };
+    throw error;
+  }
+  return { rows: (data || []) as unknown as SportCategoryRow[], missingSchema: false };
+}
+
+export async function listSportAliases(): Promise<{ rows: SportAliasRow[]; missingSchema: boolean }> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.from('seo_category_aliases').select('*').order('alias');
+  if (error) {
+    if (isMissingSchemaError(error)) return { rows: [], missingSchema: true };
+    throw error;
+  }
+  return { rows: (data || []) as unknown as SportAliasRow[], missingSchema: false };
+}
+
+export async function upsertSportAlias(alias: string, categoryId: number, role?: string | null) {
+  return withAudit(
+    { action: 'seo.alias.upsert', recordId: alias },
+    async () => {
+      const supabase = await getSupabase();
+      const { data, error } = await supabase
+        .from('seo_category_aliases')
+        .upsert({ alias, category_id: categoryId }, { onConflict: 'alias' })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    role
+  );
+}
+
+export async function deleteSportAlias(id: number, role?: string | null) {
+  return withAudit(
+    { action: 'seo.alias.delete', recordId: String(id) },
+    async () => {
+      const supabase = await getSupabase();
+      const { error } = await supabase.from('seo_category_aliases').delete().eq('id', id);
+      if (error) throw error;
+    },
+    role
+  );
+}
+
+export async function listValidationIssues(openOnly = true): Promise<{ rows: ValidationIssueRow[]; missingSchema: boolean }> {
+  const supabase = await getSupabase();
+  let q = supabase.from('seo_validation_issues').select('*').order('detected_at', { ascending: false }).limit(100);
+  if (openOnly) q = q.is('resolved_at', null);
+  const { data, error } = await q;
+  if (error) {
+    if (isMissingSchemaError(error)) return { rows: [], missingSchema: true };
+    throw error;
+  }
+  return { rows: (data || []) as unknown as ValidationIssueRow[], missingSchema: false };
+}
+
+export async function resolveValidationIssue(id: number, role?: string | null) {
+  return withAudit(
+    { action: 'seo.issue.resolve', recordId: String(id) },
+    async () => {
+      const supabase = await getSupabase();
+      const { error } = await supabase
+        .from('seo_validation_issues')
+        .update({ resolved_at: new Date().toISOString() })
+        .eq('id', id);
+      if (error) throw error;
+    },
+    role
+  );
+}
+
+export async function listLandingPages(): Promise<{ rows: LandingPageRow[]; missingSchema: boolean }> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.from('seo_landing_pages').select('*').order('slug');
+  if (error) {
+    if (isMissingSchemaError(error)) return { rows: [], missingSchema: true };
+    throw error;
+  }
+  return { rows: (data || []) as unknown as LandingPageRow[], missingSchema: false };
+}
+
+export async function patchLandingPage(
+  id: number,
+  patch: { override_index?: boolean; status?: string },
+  role?: string | null
+) {
+  return withAudit(
+    { action: 'seo.landing.patch', recordId: String(id) },
+    async () => {
+      const supabase = await getSupabase();
+      const { data, error } = await supabase
+        .from('seo_landing_pages')
+        .update({ ...patch, approved_at: patch.status === 'approved' ? new Date().toISOString() : undefined })
+        .eq('id', id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    role
+  );
+}
+
+
+export async function listOutboxJobs(): Promise<{ rows: { id: number; entity_id: string; op: string; status: string; created_at: string }[]; missingSchema: boolean }> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase
+    .from('seo_generation_jobs')
+    .select('id, entity_id, op, status, created_at')
+    .in('status', ['pending', 'processing'])
+    .order('created_at', { ascending: true })
+    .limit(200);
+  if (error) {
+    if (isMissingSchemaError(error)) return { rows: [], missingSchema: true };
+    throw error;
+  }
+  return { rows: (data || []) as unknown as { id: number; entity_id: string; op: string; status: string; created_at: string }[], missingSchema: false };
+}
+
+
+// ---------------------------------------------------------------------------
+// Phase 4a: per-turf metadata management (edit + 301 + lock + version + rollback)
+// ---------------------------------------------------------------------------
+
+export type TurfSeoMetadataRow = {
+  id: number;
+  entity_id: string;
+  seo_title: string | null;
+  meta_description: string | null;
+  h1: string | null;
+  slug: string | null;
+  canonical_url: string | null;
+  robots_index: boolean;
+  status: string;
+  version: number;
+  locked_fields: string[];
+  updated_at: string;
+};
+
+export async function listTurfSeoMetadata(): Promise<{ rows: TurfSeoMetadataRow[]; missingSchema: boolean }> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase
+    .from('seo_metadata')
+    .select('id, entity_id, seo_title, meta_description, h1, slug, canonical_url, robots_index, status, version, locked_fields, updated_at')
+    .eq('entity_type', 'turf')
+    .order('updated_at', { ascending: false })
+    .limit(200);
+  if (error) {
+    if (isMissingSchemaError(error)) return { rows: [], missingSchema: true };
+    throw error;
+  }
+  return { rows: (data || []) as unknown as TurfSeoMetadataRow[], missingSchema: false };
+}
+
+/**
+ * Admin edit of a turf's metadata. Master prompt §2.7/§15:
+ *  - the edited fields are LOCKED (never overwritten by regeneration)
+ *  - a version snapshot is stored BEFORE the change (rollback surface)
+ *  - a slug change writes a 301 from the old URL to the new one
+ */
+export async function patchTurfSeoMetadata(
+  id: number,
+  patch: { seo_title?: string; meta_description?: string; slug?: string; robots_index?: boolean },
+  prev: TurfSeoMetadataRow,
+  role?: string | null
+) {
+  return withAudit(
+    { action: 'seo.metadata.patch', recordId: String(id) },
+    async () => {
+      const supabase = await getSupabase();
+      // 1. version snapshot of the CURRENT state
+      await supabase.from('seo_metadata_versions').insert({
+        seo_metadata_id: id,
+        version: prev.version,
+        snapshot: { ...prev },
+        changed_by: role || 'admin',
+        change_reason: 'admin-edit',
+      });
+      // 2. slug change → 301 (old URL keeps working forever)
+      if (patch.slug && prev.slug && patch.slug !== prev.slug) {
+        await supabase.from('seo_redirects').upsert(
+          { from_path: '/turf/' + prev.slug, to_path: '/turf/' + patch.slug, status_code: 301, reason: 'admin_slug_change', target_robots: 'index' },
+          { onConflict: 'from_path' }
+        );
+      }
+      // 3. locked fields accumulate (admin edits win over regeneration)
+      const locked = [...new Set([...(prev.locked_fields || []), ...Object.keys(patch)])];
+      // 4. the update itself (version bumps, content_hash preserved)
+      const { data, error } = await supabase
+        .from('seo_metadata')
+        .update({
+          ...patch,
+          locked_fields: locked,
+          status: patch.robots_index === false ? prev.status : 'published',
+          version: prev.version + 1,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    role
+  );
+}
+
+/** Roll back to a stored version snapshot (master prompt §15 rollback). */
+export async function rollbackTurfSeoMetadata(id: number, version: number, role?: string | null) {
+  return withAudit(
+    { action: 'seo.metadata.rollback', recordId: String(id) + '@' + version },
+    async () => {
+      const supabase = await getSupabase();
+      const { data: snap, error: snapErr } = await supabase
+        .from('seo_metadata_versions')
+        .select('snapshot')
+        .eq('seo_metadata_id', id)
+        .eq('version', version)
+        .maybeSingle();
+      if (snapErr) throw snapErr;
+      if (!snap?.snapshot) throw new Error('version not found');
+      const snapRow = snap.snapshot as Record<string, unknown>;
+      const { data: prev, error: prevErr } = await supabase
+        .from('seo_metadata')
+        .select('version')
+        .eq('id', id)
+        .single();
+      if (prevErr) throw prevErr;
+      const { data, error } = await supabase
+        .from('seo_metadata')
+        .update({
+          seo_title: snapRow.seo_title,
+          meta_description: snapRow.meta_description,
+          slug: snapRow.slug,
+          robots_index: snapRow.robots_index,
+          version: (prev?.version || 0) + 1,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    role
+  );
+}
+
+/** Admin 'Regenerate' — enqueues a fresh outbox job (worker picks it up). */
+export async function regenerateTurfSeo(entityId: string, role?: string | null) {
+  return withAudit(
+    { action: 'seo.metadata.regenerate', recordId: entityId },
+    async () => {
+      const supabase = await getSupabase();
+      const { data, error } = await supabase
+        .from('seo_generation_jobs')
+        .insert({
+          entity_type: 'turf',
+          entity_id: entityId,
+          op: 'updated',
+          content_hash: 'admin-forced:' + Date.now(),
+          payload: { forced: true },
+        });
+      if (error) throw error;
+      return data;
+    },
+    role
+  );
+}
+
+
+export async function listTurfSeoVersions(id: number): Promise<{ rows: { version: number; created_at: string; change_reason: string | null }[] }> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase
+    .from('seo_metadata_versions')
+    .select('version, created_at, change_reason')
+    .eq('seo_metadata_id', id)
+    .order('version', { ascending: false });
+  if (error) throw error;
+  return { rows: (data || []) as unknown as { version: number; created_at: string; change_reason: string | null }[] };
+}
+
+
+/** Approval workflow (master prompt §15): needs_review → approved+published. */
+export async function approveTurfSeoMetadata(id: number, role?: string | null) {
+  return withAudit(
+    { action: 'seo.metadata.approve', recordId: String(id) },
+    async () => {
+      const supabase = await getSupabase();
+      const { data, error } = await supabase
+        .from('seo_metadata')
+        .update({ status: 'published', approved_at: new Date().toISOString() })
+        .eq('id', id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    role
+  );
+}

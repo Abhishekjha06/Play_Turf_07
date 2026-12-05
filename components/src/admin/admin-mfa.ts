@@ -1,37 +1,34 @@
 /**
  * Supabase Auth MFA (TOTP authenticator app) helpers for the admin panel.
  *
- * Real second factor: enrollment creates a TOTP factor; the login flow
- * challenges it and Supabase upgrades the session's AAL to aal2 on success.
- * RLS policies can then require `auth.jwt()->>'aal' = 'aal2'` for privileged
- * tables (template provided in supabase_admin_rbac.sql).
+ * Admin entry challenges a verified authenticator, and Supabase upgrades
+ * the session to AAL2. The database enforces the requirement.
  */
-import { getSupabase } from "@/lib/supabase";
-import type { AuthenticatorAssuranceLevels, MFAFactor } from "@supabase/supabase-js";
+import { createPasswordVerificationClient, getSupabase } from "@/lib/supabase";
+import type { AuthenticatorAssuranceLevels, Factor } from "@supabase/supabase-js";
 
 export type AalStatus = {
   current: AuthenticatorAssuranceLevels;
   required: AuthenticatorAssuranceLevels;
-  nextFactorMissingAt?: string | null;
   mfaEnabled: boolean;
 };
 
 export async function getAalStatus(): Promise<AalStatus> {
   const supabase = await getSupabase();
-  const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) throw error;
   return {
     current: data?.currentLevel ?? "aal1",
     required: data?.nextLevel ?? "aal1",
-    nextFactorMissingAt: data?.nextFactorEmbeddedAt ?? null,
     mfaEnabled: !!data && data.currentLevel === "aal2",
   };
 }
 
-export async function listFactors(): Promise<MFAFactor[]> {
+export async function listFactors(): Promise<Factor[]> {
   const supabase = await getSupabase();
   const { data, error } = await supabase.auth.mfa.listFactors();
   if (error) throw error;
-  return (data?.all as MFAFactor[]) || [];
+  return (data?.all as Factor[]) || [];
 }
 
 /** Begin TOTP enrollment — returns the otpauth URI + secret for the QR. */
@@ -81,13 +78,18 @@ export async function unenrollFactor(factorId: string): Promise<void> {
  * Re-authenticate the current admin (password step-up for high-risk actions).
  * Returns true when the password matches the signed-in admin's account.
  */
-export async function reauthenticateAdmin(password: string): Promise<boolean> {
+export async function reauthenticateAdmin(password: string, captchaToken?: string): Promise<boolean> {
   const supabase = await getSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.email) return false;
-  const { error } = await supabase.auth.signInWithPassword({
+  // Keep the active admin session and its AAL2 when checking the password.
+  const verifier = createPasswordVerificationClient();
+  const { data, error } = await verifier.auth.signInWithPassword({
     email: user.email,
     password,
+    options: { captchaToken },
   });
-  return !error;
+  if (error || !data.session) return false;
+  await verifier.auth.signOut({ scope: "local" });
+  return data.user?.id === user.id;
 }

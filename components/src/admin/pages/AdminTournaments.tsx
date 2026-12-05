@@ -3,7 +3,7 @@
  * /admin/offers. Real CRUD through api.admin with audit-logged mutations.
  */
 import { useCallback, useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
@@ -11,8 +11,7 @@ import type { Offer, Tournament } from "@/data/seed";
 import { AdminPageHeader, DataTable } from "../ui";
 
 export function OfferTournamentManager({ kind }: { kind: "offer" | "tournament" }) {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as string;
+  const { role: myRole } = useAdminSession();
   const canManage = myRole === "super_admin" || myRole === "admin" || myRole === "content_admin";
 
   const [offers, setOffers] = useState<Offer[]>([]);

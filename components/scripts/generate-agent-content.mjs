@@ -7,8 +7,15 @@
  * Wired as part of the prebuild (after the sitemap).
  */
 import fs from "node:fs";
+import { fetchSeoTurfs } from "./fetch-seo-turfs.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { siteOrigin, assertProductionOrigin, buildRuntimeSeoConfig, canonicalizeUrl } from "../src/lib/seo-engine/canonical.shared.mjs";
+import { resolveSeoFlags, SEO_DEFAULT_SPORTS, SEO_ENGINE_CONFIG } from "../src/config/seo-engine.config.mjs";
+import { buildTurfJsonLd, buildBreadcrumbJsonLd } from "../src/lib/seo-engine/jsonld.turf.shared.mjs";
+import { buildInternalLinks } from "../src/lib/seo-engine/internal-links.shared.mjs";
+import { evaluateLandingPage } from "../src/lib/seo-engine/associations.shared.mjs";
+import { ANDHERI_CRICKET_PATH, andheriCricketLanding } from "../src/lib/seo-engine/locality.shared.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -16,7 +23,11 @@ const apiDir = path.resolve(root, "..", "api");
 const trust = JSON.parse(fs.readFileSync(path.resolve(root, "src", "data", "trust-content.json"), "utf8"));
 const blogPosts = JSON.parse(fs.readFileSync(path.resolve(root, "src", "data", "blogPosts.json"), "utf8"));
 
-const ORIGIN = (process.env.VITE_SITE_ORIGIN || "https://play-turf-git-main-abhishekjha06s-projects.vercel.app").replace(/\/$/, "");
+const env = { ...readViteEnv(), ...process.env }; // readViteEnv is a hoisted function declaration
+// Amendment 2: ONE origin source + production build guard (*.vercel.app fails).
+const ORIGIN = siteOrigin(env);
+assertProductionOrigin(env);
+const FLAGS = resolveSeoFlags(env);
 
 function readViteEnv() {
   const env = {};
@@ -40,21 +51,6 @@ function slugify(text) {
 }
 
 const sportOk = (s) => /^[a-z][a-z0-9 &-]{1,30}$/i.test(s) && !/test|demo|sample|debug/i.test(s);
-
-async function fetchTurfs() {
-  const env = { ...readViteEnv(), ...process.env };
-  if (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY) return [];
-  try {
-    const res = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/turfs?select=*`, {
-      headers: { apikey: env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${env.VITE_SUPABASE_ANON_KEY}` },
-    });
-    if (!res.ok) throw new Error(String(res.status));
-    return res.json();
-  } catch (err) {
-    console.warn(`⚠ agent-content: could not fetch venues (${err.message}) — venue routes omitted this build.`);
-    return [];
-  }
-}
 
 const routes = {};
 
@@ -155,7 +151,63 @@ addRoute("/open-games", {
 });
 
 // ── Venue/city/sport pages from live data ─────────────────────────────────
-const turfs = await fetchTurfs();
+const turfs = await fetchSeoTurfs(env, "agent-content");
+
+// Phase 2 (item 7): per-turf JSON-LD built by the SHARED builder — the same
+// function the SPA uses — so bot HTML and SPA emit identical markup. Reviews
+// are fetched for the real aggregate; empty reviews → NO rating markup at all.
+let reviewsByTurf = new Map();
+try {
+  const revEnv = { ...readViteEnv(), ...process.env };
+  const res = await fetch(`${revEnv.VITE_SUPABASE_URL}/rest/v1/reviews?select=turf_id,rating,comment,user_name,created_at`, {
+    headers: { apikey: revEnv.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${revEnv.VITE_SUPABASE_ANON_KEY}` },
+  });
+  if (res.ok) {
+    for (const r of await res.json()) {
+      if (!reviewsByTurf.has(r.turf_id)) reviewsByTurf.set(r.turf_id, []);
+      reviewsByTurf.get(r.turf_id).push(r);
+    }
+  }
+} catch {
+  // reviews unavailable → routes simply carry no rating markup (never fabricate)
+}
+
+// Phase 4b context for the internal-linking engine (item 6: Explore links
+// are name/locality-based — NEVER raw coordinates).
+const categoriesCtx = SEO_DEFAULT_SPORTS.map((name, i) => ({ id: i + 1, name, slug: slugify(name) }));
+const locationsCtx = [];
+const locIndex = new Map();
+let nextLocId = 10;
+for (const t of turfs) {
+  const city = (t.city || "").trim();
+  if (!city) continue;
+  const cSlug = slugify(city);
+  if (!locIndex.has(cSlug)) {
+    locIndex.set(cSlug, { id: nextLocId++, type: "city", name: city, slug: cSlug, parent_id: null });
+    locationsCtx.push(locIndex.get(cSlug));
+  }
+  const locality = String(t.locality || (t.address || "").split(",")[0] || "").trim();
+  if (locality.length >= 3) {
+    const lSlug = slugify(locality);
+    const key = cSlug + "/" + lSlug;
+    if (!locIndex.has(key)) {
+      locIndex.set(key, { id: nextLocId++, type: "locality", name: locality, slug: lSlug, parent_id: locIndex.get(cSlug).id });
+      locationsCtx.push(locIndex.get(key));
+    }
+  }
+}
+const slugForRow = (row) => slugify(row.name) + "-" + slugify(row.id);
+const turfsWithSlugs = turfs.map((t) => ({ ...t, slug: slugForRow(t) }));
+const linksCtx = {
+  categories: categoriesCtx,
+  locations: locationsCtx,
+  categoryById: new Map(categoriesCtx.map((c) => [c.id, c])),
+  locationById: new Map(locationsCtx.map((l) => [l.id, l])),
+  landings: [],
+  turfs: turfsWithSlugs,
+  knownRoutes: ["/", "/turfs", "/sports"],
+};
+
 const byCity = new Map();
 for (const t of turfs) {
   const city = (t.city || "").trim();
@@ -169,6 +221,7 @@ for (const [city, list] of byCity) {
   const priceMin = Math.min(...list.map((t) => t.price_per_hour).filter(Boolean));
   addRoute(`/turfs/${citySlug}`, {
     robots: "index",
+    includeInSitemap: evaluateLandingPage("location", { listings: list }).indexable,
     title: `Sports Turfs in ${city} — Book by the Hour | PlayTurf`,
     description: `${list.length} sports ${list.length === 1 ? "turf" : "turfs"} in ${city}. See hourly rates from ₹${priceMin}, check live slot availability and book instantly.`,
     h1: `Sports Turfs in ${city}`,
@@ -178,6 +231,18 @@ for (const [city, list] of byCity) {
 
   for (const t of list) {
     const slug = [slugify(t.name), slugify(t.id)].filter(Boolean).join("-");
+    const abs = (p) => canonicalizeUrl(`${ORIGIN}${p}`);
+    const jsonld = [
+      buildTurfJsonLd(
+        { ...t, slug },
+        FLAGS.ratingMarkupEnabled ? reviewsByTurf.get(t.id) || [] : [],
+        { absoluteUrl: abs }
+      ),
+      buildBreadcrumbJsonLd(
+        [["Home", "/"], ["Turfs", "/turfs"], [city, `/turfs/${citySlug}`], [t.name, `/turf/${slug}`]],
+        { absoluteUrl: abs }
+      ),
+    ];
     addRoute(`/turf/${slug}`, {
       robots: "index",
       title: `${t.name} — ${(t.sport_types || ["Sports"])[0]} Turf in ${city} | PlayTurf`,
@@ -188,7 +253,20 @@ for (const [city, list] of byCity) {
         { h2: "Sports and facilities", body: `Sports offered: ${(t.sport_types || []).join(", ") || "—"}. Facilities: ${(t.amenities || []).join(", ") || "—"}.` },
         { h2: "Booking", body: `Hourly rate: ₹${t.price_per_hour} per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated.` },
       ],
-      links: [["Turfs in " + city, `/turfs/${citySlug}`], ["All turfs", "/turfs"], ["Homepage", "/"]],
+      links: [
+        ...buildInternalLinks({ ...t, slug: slugForRow(t) }, { ...linksCtx, turfs: turfsWithSlugs, maxLinks: SEO_ENGINE_CONFIG.internalLinksMaxPerTurfPage })
+          .map((l) => [l.label, l.path]),
+        ...[
+          ["Turfs in " + city, `/turfs/${citySlug}`],
+          ["All turfs", "/turfs"],
+          ["Homepage", "/"],
+        ].filter(([_, p]) => {
+          const covered = buildInternalLinks({ ...t, slug: slugForRow(t) }, { ...linksCtx, turfs: turfsWithSlugs, maxLinks: SEO_ENGINE_CONFIG.internalLinksMaxPerTurfPage })
+            .map((l) => l.path.replace(/\/+$/, ""));
+          return !covered.includes(String(p).replace(/\/+$/, ""));
+        }),
+      ],
+      jsonld,
     });
   }
 
@@ -197,6 +275,7 @@ for (const [city, list] of byCity) {
     const sportVenues = list.filter((t) => (t.sport_types || []).includes(s));
     addRoute(`/sports/${slugify(s)}/${citySlug}`, {
       robots: "index",
+      includeInSitemap: evaluateLandingPage("category_location", { listings: sportVenues, parentListings: list }).indexable,
       title: `${s} Turfs in ${city} — Book by the Hour | PlayTurf`,
       description: `${sportVenues.length} ${s.toLowerCase()} ${sportVenues.length === 1 ? "turf" : "turfs"} in ${city} with hourly rates from ₹${Math.min(...sportVenues.map((t) => t.price_per_hour).filter(Boolean))}. Live availability and instant booking.`,
       h1: `${s} Turfs in ${city}`,
@@ -207,13 +286,31 @@ for (const [city, list] of byCity) {
 }
 
 // ── Valid browser-only routes (never 404, never indexed) ──────────────────
+const cricketLanding = andheriCricketLanding(turfs);
+if (cricketLanding.venues.length) {
+  addRoute(ANDHERI_CRICKET_PATH, {
+    title: cricketLanding.title,
+    h1: cricketLanding.h1,
+    description: cricketLanding.description,
+    robots: cricketLanding.venues.length > 1 ? "index" : "noindex",
+    sections: [{
+      h2: "Compare cricket venues",
+      body: cricketLanding.venues.map((t) =>
+        [t.name, t.address, t.price_per_hour > 0 ? `₹${t.price_per_hour}/hour` : "", t.timing, (t.amenities || []).join(", ")].filter(Boolean).join(" · ")
+      ),
+    }],
+    links: [["All Mumbai turfs", "/turfs/mumbai"], ...cricketLanding.venues.map((t) => [t.name, `/turf/${slugForRow(t)}`])],
+  });
+  routes["/turfs/mumbai"]?.links.push(["Cricket turfs in Andheri East", ANDHERI_CRICKET_PATH]);
+}
+
 const knownSpaPaths = [
   "/login", "/signup", "/forgot-password", "/bookings", "/more", "/avatar", "/theme",
   "/tournaments", "/offers", "/auth/callback", "/client/login", "/admin/login",
 ];
 const privatePrefixes = [
   "/admin", "/client/", "/booking/", "/bookings", "/login", "/signup",
-  "/forgot-password", "/avatar", "/theme", "/luxury/theme", "/more", "/auth/callback", "/api/",
+  "/forgot-password", "/avatar", "/theme", "/luxury/theme", "/more", "/auth", "/account/email", "/account/phone", "/api/",
 ];
 
 // ── Write ──────────────────────────────────────────────────────────────────
@@ -239,6 +336,10 @@ const out = {
 };
 if (!fs.existsSync(apiDir)) fs.mkdirSync(apiDir, { recursive: true });
 fs.writeFileSync(path.join(apiDir, "agent-content.json"), JSON.stringify(out, null, 1));
+
+// Amendment 2/4/5: runtime config snapshot for api/serve.js (CommonJS cannot
+// import the ESM shared modules) — origin, flags and limits, same source.
+fs.writeFileSync(path.join(apiDir, "seo-config.json"), JSON.stringify(buildRuntimeSeoConfig(env), null, 1));
 
 // Sanity: the function requires this map to be parseable
 JSON.parse(fs.readFileSync(path.join(apiDir, "agent-content.json"), "utf8"));

@@ -43,7 +43,7 @@ When assisting users:
 
 ## Official Website
 
-https://play-turf-git-main-abhishekjha06s-projects.vercel.app/
+https://play-turf.in/
 
 ## Public Resources
 

@@ -1,20 +1,18 @@
-import { useEffect, useRef, useState } from "react";
-import { getUser, isLoading, refreshUser, subscribe, initSupabaseListener } from "@/lib/auth";
+import { useEffect, useSyncExternalStore } from "react";
+import { getUser, isLoading, refreshUser, subscribe } from "@/lib/auth";
 import type { User } from "@/data/seed";
 
+let started = false;
+
 export function useAuth() {
-  const [, setTick] = useState(0);
-  const inited = useRef(false);
+  const user = useSyncExternalStore(subscribe, getUser);
+  const loading = useSyncExternalStore(subscribe, isLoading);
 
   useEffect(() => {
-    initSupabaseListener(); // lazy init on first auth hook usage
-    const unsub = subscribe(() => setTick((t) => t + 1));
-    if (!inited.current) {
-      inited.current = true;
-      void refreshUser();
-    }
-    return () => { unsub(); };
+    if (started) return;
+    started = true;
+    void refreshUser();
   }, []);
 
-  return { user: getUser() as User | null, loading: isLoading() };
+  return { user: user as User | null, loading };
 }

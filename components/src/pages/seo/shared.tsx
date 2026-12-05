@@ -83,13 +83,18 @@ export function QuickFacts({
   );
 }
 
-export function VenueGrid({ turfs }: { turfs: Turf[] }) {
+export function VenueGrid({ turfs, landingPath, showVenueDetails = false }: {
+  turfs: Turf[];
+  landingPath?: string;
+  showVenueDetails?: boolean;
+}) {
   return (
     <div className="px-4 mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       {turfs.map((t) => (
         <Link
           key={t.id}
           to={turfPath(t)}
+          state={landingPath ? { landingPath } : undefined}
           className="pressable flex gap-3 rounded-2xl border border-[hsl(var(--color-border-default))] bg-panel p-3"
         >
           <img
@@ -105,7 +110,13 @@ export function VenueGrid({ turfs }: { turfs: Turf[] }) {
             <p className="text-[11px] text-soft mt-1">
               {t.sport_types?.slice(0, 3).join(" · ")}
             </p>
-            <p className="text-xs font-extrabold text-primary mt-1">₹{t.price_per_hour}/hour</p>
+            {t.price_per_hour > 0 && (
+              <p className="text-xs font-extrabold text-primary mt-1">₹{t.price_per_hour.toLocaleString("en-IN")}/hour</p>
+            )}
+            {showVenueDetails && t.timing && <p className="mt-1 text-xs text-soft">{t.timing}</p>}
+            {showVenueDetails && Boolean(t.amenities?.length) && (
+              <p className="mt-1 text-xs text-soft">{t.amenities.join(" · ")}</p>
+            )}
           </div>
         </Link>
       ))}

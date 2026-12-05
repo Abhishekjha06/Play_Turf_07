@@ -47,7 +47,7 @@ No public endpoint creates administrators. The bootstrap is a reviewed SQL opera
 
 ## 3. Google Search Console setup (owner access required)
 
-1. Go to [search.google.com/search-console](https://search.google.com/search-console) → Add property → **URL prefix** → `https://play-turf-git-main-abhishekjha06s-projects.vercel.app/` (or the permanent domain once configured).
+1. Go to [search.google.com/search-console](https://search.google.com/search-console) → Add property → **URL prefix** → `https://play-turf.in/`.
 2. Choose **HTML tag** verification → copy the `content` token.
 3. Vercel → Project → Settings → Environment Variables → add `VITE_GSC_VERIFICATION = <token>` (Production) → redeploy. The meta tag is injected automatically by `src/lib/ga4.ts`.
 4. Verify, then Sitemaps → submit `sitemap.xml`.

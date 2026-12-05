@@ -7,14 +7,17 @@
  *   - open-game city pages when games/venues exist there
  *
  * Data source: Supabase REST with the build's anon key (VITE_SUPABASE_URL /
- * VITE_SUPABASE_ANON_KEY). If the fetch fails, the script still emits the
- * static routes so the build never breaks, and prints a warning.
+ * VITE_SUPABASE_ANON_KEY). Connectivity failures fall back to static routes.
  *
  * Wired as the "prebuild" npm script — regenerates on every deploy.
  */
 import fs from "node:fs";
+import { fetchSeoTurfs } from "./fetch-seo-turfs.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { siteOrigin, assertProductionOrigin, canonicalizeUrl } from "../src/lib/seo-engine/canonical.shared.mjs";
+import { evaluateLandingPage } from "../src/lib/seo-engine/associations.shared.mjs";
+import { ANDHERI_CRICKET_PATH, andheriCricketLanding } from "../src/lib/seo-engine/locality.shared.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(__dirname, "..", "public");
@@ -38,9 +41,9 @@ function readViteEnv() {
 }
 
 const env = { ...readViteEnv(), ...process.env };
-const ORIGIN = (env.VITE_SITE_ORIGIN || "https://play-turf-git-main-abhishekjha06s-projects.vercel.app").replace(/\/$/, "");
-const SB_URL = env.VITE_SUPABASE_URL;
-const SB_KEY = env.VITE_SUPABASE_ANON_KEY;
+// Amendment 2: ONE origin source + production build guard (*.vercel.app fails).
+const ORIGIN = siteOrigin(env);
+assertProductionOrigin(env);
 
 function slugify(text) {
   return String(text || "")
@@ -59,52 +62,50 @@ function esc(s) {
     .replaceAll('"', "&quot;");
 }
 
-async function fetchTurfs() {
-  if (!SB_URL || !SB_KEY) throw new Error("Supabase env not configured");
-  const res = await fetch(`${SB_URL}/rest/v1/turfs?select=*`, {
-    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
-  });
-  if (!res.ok) throw new Error(`Supabase responded ${res.status}`);
-  return res.json();
-}
-
 const today = new Date().toISOString().slice(0, 10);
 const urls = [];
 
-function add(loc, { changefreq = "weekly", priority = "0.7", lastmod = today, image } = {}) {
-  urls.push({ loc: ORIGIN + loc, changefreq, priority, lastmod, image });
+function add(loc, { lastmod, image } = {}) {
+  // Google ignores priority/changefreq (verified guidance, item 9) — omitted.
+  // lastmod: per-turf real dates when present; build date for rebuilt statics.
+  urls.push({ loc: canonicalizeUrl(ORIGIN + loc), lastmod: lastmod || today, image });
 }
 
 // 1. Static public routes
-add("/", { changefreq: "daily", priority: "1.0", image: { loc: `${ORIGIN}/og-image.jpg`, title: "PlayTurf — Book Sports Turfs & Tournaments" } });
-add("/turfs", { priority: "0.9" });
-add("/sports", { priority: "0.9" });
-add("/open-games", { changefreq: "hourly", priority: "0.9" });
-add("/tournaments", { changefreq: "daily", priority: "0.8" });
-add("/offers", { changefreq: "daily", priority: "0.8" });
-add("/blog", { priority: "0.7" });
-add("/about", { priority: "0.6", changefreq: "monthly" });
-add("/contact", { priority: "0.6", changefreq: "monthly" });
-add("/privacy", { priority: "0.5", changefreq: "yearly" });
+add("/", { image: { loc: `${ORIGIN}/og-image.jpg`, title: "PlayTurf — Book Sports Turfs & Tournaments" } });
+add("/turfs", {});
+add("/sports", {});
+add("/open-games", {});
+add("/tournaments", {});
+add("/offers", {});
+add("/blog", {});
+add("/about", {});
+add("/contact", {});
+add("/privacy", {});
 
-// 2. Blog guides (static content in src/data/blogPosts.ts)
+// 2. Blog guides (same data as the app and the crawler renderer)
 try {
-  const blogSrc = fs.readFileSync(
-    path.resolve(__dirname, "..", "src", "data", "blogPosts.ts"),
+  const posts = JSON.parse(fs.readFileSync(
+    path.resolve(__dirname, "..", "src", "data", "blogPosts.json"),
     "utf8"
-  );
-  for (const m of blogSrc.matchAll(/slug:\s*"([a-z0-9-]+)"/g)) {
-    add(`/blog/${m[1]}`, { priority: "0.6", changefreq: "monthly" });
+  ));
+  for (const post of posts) {
+    add(`/blog/${post.slug}`, {});
   }
 } catch {
-  console.warn("blogPosts.ts not readable — skipping blog URLs");
+  console.warn("blogPosts.json not readable — skipping blog URLs");
 }
 
 // 3. Data-driven routes from real venues
+// Owner round-3 item 5: city/sport landing URLs are evaluated against the
+// Phase 3 thresholds — only INDEXABLE candidates enter the sitemap, matching
+// the SPA's noindex behaviour exactly (no sitemap/noindex contradiction).
 let turfCount = 0;
+let landingDropped = 0;
+const turfs = await fetchSeoTurfs(env, "sitemap");
 try {
-  const turfs = await fetchTurfs();
   turfCount = Array.isArray(turfs) ? turfs.length : 0;
+  if (andheriCricketLanding(turfs).venues.length > 1) add(ANDHERI_CRICKET_PATH);
 
   const byCity = new Map();
   for (const t of turfs) {
@@ -116,7 +117,15 @@ try {
 
   for (const [city, list] of byCity) {
     const citySlug = slugify(city);
-    add(`/turfs/${citySlug}`, { priority: "0.8" });
+
+    // city page: indexable only when the Phase 3 thresholds pass
+    const cityEval = evaluateLandingPage("location", { listings: list });
+    if (cityEval.indexable) {
+      add(`/turfs/${citySlug}`, {});
+    } else {
+      landingDropped += 1;
+    }
+
     for (const t of list) {
       const slug = [slugify(t.name), slugify(t.id)].filter(Boolean).join("-");
       const img = t.image
@@ -124,17 +133,22 @@ try {
         : undefined;
       add(`/turf/${slug}`, { priority: "0.8", changefreq: "weekly", image: img });
     }
-  }
 
-  // sport+city combos that actually exist
-  // (skip obvious test/junk sport names living in the DB)
-  const sportOk = (s) =>
-    /^[a-z][a-z0-9 &-]{1,30}$/i.test(s) && !/test|demo|sample|debug/i.test(s);
-  for (const [city, list] of byCity) {
-    const sports = new Set(list.flatMap((t) => t.sport_types || []).filter(sportOk));
-    for (const s of sports) {
-      add(`/sports/${slugify(s)}/${slugify(city)}`, { priority: "0.7" });
+    // sport+city combos that actually exist — indexable only above thresholds
+    const sportOk = (s) =>
+      /^[a-z0-9][a-z0-9 &-]{1,30}$/i.test(s) && !/test|demo|sample|debug/i.test(s);
+    for (const sport of new Set(list.flatMap((t) => t.sport_types || []).filter(sportOk))) {
+      const sportList = list.filter((t) => (t.sport_types || []).includes(sport));
+      const sportEval = evaluateLandingPage("category_location", { listings: sportList, parentListings: list });
+      if (sportEval.indexable) {
+        add(`/sports/${slugify(sport)}/${citySlug}`, {});
+      } else {
+        landingDropped += 1;
+      }
     }
+  }
+  if (landingDropped) {
+    console.warn(`⚠ sitemap: ${landingDropped} landing URL(s) omitted — below Phase 3 thresholds (SPA noindexes them too).`);
   }
 } catch (err) {
   console.warn(`⚠ Could not fetch venues (${err.message}) — sitemap contains static routes only.`);
@@ -148,8 +162,7 @@ ${urls
     (u) => `  <url>
     <loc>${esc(u.loc)}</loc>
     <lastmod>${u.lastmod}</lastmod>
-    <changefreq>${u.changefreq}</changefreq>
-    <priority>${u.priority}</priority>${
+${
       u.image
         ? `
     <image:image>

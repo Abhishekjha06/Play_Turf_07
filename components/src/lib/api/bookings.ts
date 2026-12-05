@@ -29,7 +29,7 @@ export async function createBooking(
 
   /* ---------------- VALIDATION ---------------- */
 
-  if (payload.hours < 1 || payload.hours > 12) {
+  if (!Number.isInteger(payload.hours) || payload.hours < 1 || payload.hours > 12) {
     throw new Error(
       "Booking duration must be between 1 and 12 hours."
     );
@@ -73,7 +73,7 @@ export async function createBooking(
     Bookings cannot cross midnight — the DB stores end_time as a time and
     hour math past 24 would produce an invalid value (e.g. "25:00").
   */
-  if (slotH + payload.hours > 24) {
+  if ((slotH + payload.hours) * 60 + slotM > 24 * 60) {
     throw new Error(
       "Bookings cannot cross midnight. Please choose an earlier start time."
     );
@@ -140,8 +140,8 @@ export async function createBooking(
       `${checkHour}:${String(slotM).padStart(2, "0")}`;
 
     let query = supabase
-      .from("bookings")
-      .select("id")
+      .from("booking_availability")
+      .select("start_time")
       .eq("turf_id", turf.id)
       .eq("date", payload.date)
       .eq("start_time", checkTime)
@@ -369,6 +369,7 @@ export async function createBooking(
       error.message || "";
 
     if (
+      error.code === "23P01" ||
       msg
         .toLowerCase()
         .includes("duplicate") ||
@@ -572,92 +573,17 @@ export async function bookedSlots(
    MOCK PAYMENT
    ========================================================= */
 
-export async function payMock(
-  bookingId: string
-): Promise<Booking> {
-
-  const supabase =
-    await getSupabase();
-
-  const {
-    data: currentBooking,
-    error: fetchError,
-  } = await supabase
-    .from("bookings")
-    .select(
-      "status,turf_name,date"
-    )
-    .eq("id", bookingId)
-    .single();
-
-  if (fetchError) {
-    throw fetchError;
-  }
-
-  if (
-    String(currentBooking.status || "").toLowerCase() ===
-    "confirmed"
-  ) {
-    throw new Error(
-      "This booking has already been paid for."
-    );
-  }
-
-  const paymentId =
-    uid("pay");
-
-  /*
-    The `.eq("status", "pending")` guard makes the confirm atomic: if two
-    confirmations race, only the first UPDATE matches a pending row — the
-    second matches nothing and `.single()` throws instead of double-writing.
-  */
-  const {
-    data,
-    error,
-  } = await supabase
-    .from("bookings")
-    .update({
-      status: "confirmed",
-      payment_id: paymentId,
-    })
-    .eq("id", bookingId)
-    .eq("status", "pending")
-    .select()
-    .single();
-
+export async function payMock(bookingId: string, expectedHours?: number): Promise<Booking> {
+  const supabase = await getSupabase();
+  const { data, error } = await supabase.rpc("confirm_demo_booking", {
+    p_booking_id: bookingId,
+    p_expected_hours: expectedHours ?? null,
+  });
   if (error) {
-    if (
-      String(currentBooking.status || "").toLowerCase() ===
-      "confirmed"
-    ) {
-      throw new Error(
-        "This booking has already been paid for."
-      );
-    }
+    if (error.code === "PGRST202") throw new Error("Demo confirmation is unavailable until the booking reliability migration is applied.");
     throw error;
   }
-
-  /* Update secondary booking rows */
-
-  const { error: secondaryError } = await supabase
-    .from("bookings")
-    .update({
-      status: "confirmed",
-      payment_id: paymentId,
-    })
-    .eq(
-      "payment_id",
-      `parent_${bookingId}`
-    );
-
-  if (secondaryError) {
-    // The main row is confirmed — surface the partial failure rather than
-    // silently leaving orphan pending rows that keep blocking slots.
-    console.error(
-      "Failed to confirm secondary booking rows:",
-      secondaryError
-    );
-  }
+  if (!data) throw new Error("Could not confirm the demo booking.");
 
   addNotification({
     type: "booking_confirmed",

@@ -1,10 +1,18 @@
 {
   "installCommand": "cd components && npm install",
-  "buildCommand": "cd components && npm run build",
+  "buildCommand": "cd components && npm run build:vercel",
   "outputDirectory": "components/dist",
   "framework": "vite",
+  "functions": {
+    "api/welcome-email.mjs": { "maxDuration": 60, "includeFiles": "supabase/templates/welcome.html" },
+    "api/serve.js": { "includeFiles": "api/spa-index.html" }
+  },
   "trailingSlash": true,
   "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/serve"
+    },
     {
       "source": "/((?!api/|assets/|.*\\.(?:js|css|svg|png|jpg|jpeg|gif|ico|webp|woff|woff2|ttf|otf|eot|json|xml|txt|webmanifest|map)).*)",
       "destination": "/api/serve"
@@ -98,10 +106,5 @@
         }
       ]
     }
-  ],
-  "functions": {
-    "api/serve.js": {
-      "includeFiles": "spa-index.html"
-    }
-  }
+  ]
 }

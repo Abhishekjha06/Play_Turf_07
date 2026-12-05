@@ -174,11 +174,12 @@ export const BookingTicket = React.forwardRef<HTMLDivElement, BookingTicketProps
     const sport = turf?.sport_types?.[0] || game?.sport || "Football";
     const address = turf?.address || game?.venue || turf?.city || "Bangalore";
     const baseAmount = booking.amount;
+    const isDemo = booking.payment_id?.startsWith("demo_");
     // The charge is the booking amount only — no platform fee or GST is
     // collected anywhere in the flow.
     const platformFee = 0;
     const gst = 0;
-    const totalPaid = baseAmount;
+    const totalPaid = isDemo ? 0 : baseAmount;
     const paymentMethod = game?.players?.find((p) => p.user_id === user?.name)?.payment_method || "UPI";
 
     return (
@@ -311,7 +312,7 @@ export const BookingTicket = React.forwardRef<HTMLDivElement, BookingTicketProps
         </SectionCard>
 
         {/* ═══════════════════ PAYMENT DETAILS ═══════════════════ */}
-        <SectionCard title="Payment Details" icon={CreditCard} accent="var(--l-gold)">
+        <SectionCard title={isDemo ? "Demo Booking" : "Payment Details"} icon={CreditCard} accent="var(--l-gold)">
           <DetailRow icon={Receipt} label="Turf Charges" value={`₹${baseAmount.toLocaleString("en-IN")}`} />
           <DetailRow icon={Receipt} label="Platform Fee" value={`₹${platformFee}`} />
           <DetailRow icon={Receipt} label="GST (18%)" value={`₹${gst.toLocaleString("en-IN")}`} />
@@ -327,11 +328,11 @@ export const BookingTicket = React.forwardRef<HTMLDivElement, BookingTicketProps
               ₹{totalPaid.toLocaleString("en-IN")}
             </span>
           </div>
-          <DetailRow icon={CreditCard} label="Payment Method" value={paymentMethod} />
+          {!isDemo && <DetailRow icon={CreditCard} label="Payment Method" value={paymentMethod} />}
           {booking.payment_id && (
-            <DetailRow icon={Receipt} label="Transaction ID" value={booking.payment_id} />
+            <DetailRow icon={Receipt} label={isDemo ? "Demo Reference" : "Transaction ID"} value={booking.payment_id} />
           )}
-          <DetailRow icon={Shield} label="Payment Status" value={booking.status} valueColor={status.color} />
+          <DetailRow icon={Shield} label="Payment Status" value={isDemo ? "No payment collected" : booking.status} valueColor={status.color} />
         </SectionCard>
 
         {/* ═══════════════════ ADDITIONAL INFO ═══════════════════ */}
