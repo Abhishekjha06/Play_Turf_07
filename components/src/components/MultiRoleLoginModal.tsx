@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
-import { Shield, User, Landmark, LogOut } from "lucide-react";
+import { User, Landmark, LogOut } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/ui/dialog";
 import { signOut } from "@/lib/auth";
 import { toast } from "sonner";
@@ -19,7 +19,7 @@ export const MultiRoleLoginModal: React.FC = () => {
       return;
     }
 
-    const isPrivileged = ["super_admin", "admin", "client"].includes(user.role);
+    const isPrivileged = user.role === "client";
     const selectedMode = sessionStorage.getItem("selected_mode");
     const onAuthPages = ["/login", "/signup"].includes(location.pathname);
 
@@ -32,7 +32,7 @@ export const MultiRoleLoginModal: React.FC = () => {
 
   if (!isOpen || !user || inAdminPanel) return null;
 
-  const handleSelectMode = (mode: "super_admin" | "admin" | "client" | "user", redirectPath: string) => {
+  const handleSelectMode = (mode: "client" | "user", redirectPath: string) => {
     sessionStorage.setItem("selected_mode", mode);
     setIsOpen(false);
     toast.success(`Continuing as ${mode.replace("_", " ")}`);
@@ -53,47 +53,6 @@ export const MultiRoleLoginModal: React.FC = () => {
 
   const getOptions = () => {
     switch (user.role) {
-      case "super_admin":
-        return [
-          {
-            mode: "super_admin" as const,
-            label: "Continue as Super Admin",
-            icon: Shield,
-            path: "/admin",
-            color: "from-red-500/25 to-orange-500/25 border-red-500/40 hover:border-red-500/80 shadow-red-500/10",
-          },
-          {
-            mode: "admin" as const,
-            label: "Continue as Admin",
-            icon: Shield,
-            path: "/admin",
-            color: "from-blue-500/20 to-indigo-500/20 border-blue-500/30 hover:border-blue-500/70 shadow-blue-500/10",
-          },
-          {
-            mode: "user" as const,
-            label: "Continue as User",
-            icon: User,
-            path: "/",
-            color: "from-emerald-500/20 to-teal-500/20 border-emerald-500/30 hover:border-emerald-500/70 shadow-emerald-500/10",
-          },
-        ];
-      case "admin":
-        return [
-          {
-            mode: "admin" as const,
-            label: "Continue as Admin",
-            icon: Shield,
-            path: "/admin",
-            color: "from-blue-500/20 to-indigo-500/20 border-blue-500/30 hover:border-blue-500/70 shadow-blue-500/10",
-          },
-          {
-            mode: "user" as const,
-            label: "Continue as User",
-            icon: User,
-            path: "/",
-            color: "from-emerald-500/20 to-teal-500/20 border-emerald-500/30 hover:border-emerald-500/70 shadow-emerald-500/10",
-          },
-        ];
       case "client":
         return [
           {

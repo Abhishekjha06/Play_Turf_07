@@ -33,7 +33,7 @@ Pre-flight: `git log --oneline -1` (note the commit), dev server running.
 
 | # | Step | Expected |
 |---|---|---|
-| 13 | `/admin/login` (MFA) → Bookings module | list loads, filters work |
+| 13 | Sign in at `/login` → More → Admin Panel → Bookings | Authenticator prompt appears for enrolled admins. The list loads and filters work. |
 | 14 | AdminVenues → edit a venue (price) | saves; audit log entry written |
 | 15 | `/client` (owner login) → Pricing | rate change persists, only own facilities editable |
 | 16 | Realtime: two browsers, one joins game | other browser updates without reload |

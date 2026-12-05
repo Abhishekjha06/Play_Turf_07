@@ -183,26 +183,27 @@ export async function getOverviewStats(role: AdminRole) {
       p_start: rangeStart.toISOString().slice(0, 10),
       p_end: today,
     });
-    if (error?.code === "PGRST202") throw new Error("Apply supabase_booking_reliability.sql to load booking totals.");
+    if (error?.code === "PGRST202") throw new Error("Apply the unified admin access migration to load booking totals.");
     if (error) throw error;
     return data as BookingOverview;
   };
-  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+  const loadProfileOverview = async () => {
+    const { data, error } = await supabase.rpc("admin_profile_overview");
+    if (error) throw error;
+    return data as { totalUsers: number; newUsers7d: number; turfOwners: number; admins: number };
+  };
 
   const [
-    totalUsers, newUsers7d, turfOwners, admins,
+    profiles,
     totalVenues, games, bookingOverview, recentBookings,
   ] = await withTimeout(Promise.all([
-    count("profiles"),
-    count("profiles", [{ col: "created_at", op: "gte", val: weekAgo }]),
-    count("profiles", [{ col: "role", op: "eq", val: "client" }]),
-    count("profiles", [{ col: "role", op: "in", val: ["admin", "super_admin", "finance_admin", "content_admin", "support_admin"] }]),
+    loadProfileOverview(),
     count("turfs"),
     count("games", [{ col: "status", op: "in", val: ["open", "full"] }]),
     canReadBookings ? loadBookingOverview() : Promise.resolve(null),
     canReadBookings ? fetchBookingRows(6) : Promise.resolve([]),
   ]), 12000);
-  return { totalUsers, newUsers7d, turfOwners, admins, totalVenues, games, bookingOverview, recentBookings };
+  return { ...profiles, totalVenues, games, bookingOverview, recentBookings };
 }
 
 // ---------------------------------------------------------------------------

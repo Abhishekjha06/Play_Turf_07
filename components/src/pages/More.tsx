@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { MobileShell } from "@/layout/MobileShell";
 import { AppHeader } from "@/layout/AppHeader";
 import { BottomNav } from "@/layout/BottomNav";
-import { isAdminRole } from "@/admin/admin-rbac";
 import { useAuth } from "@/hooks/use-auth";
 import { signOut, signInWithGoogle } from "@/lib/auth";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
@@ -147,7 +146,7 @@ const More = () => {
           </div>
         )}
 
-        {/* Login link (for guests — email/admin login) */}
+        {/* Login link (for guests) */}
         {!user && (
           <Link
             to="/login"
@@ -161,22 +160,19 @@ const More = () => {
           </Link>
         )}
 
-        {/* Admin Panel & Client Panel (for logged-in users) */}
+        <Link
+          to="/admin"
+          className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable"
+        >
+          <div className="h-9 w-9 rounded-full bg-primary/15 grid place-items-center">
+            <Shield className="h-4 w-4 text-primary" />
+          </div>
+          <span className="flex-1 text-sm font-semibold">Admin Panel</span>
+          <ChevronRight className="h-4 w-4 text-muted2" />
+        </Link>
+
         {user && (
           <>
-            {isAdminRole(user.role) && (
-              <Link
-                to="/admin"
-                className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable"
-              >
-                <div className="h-9 w-9 rounded-full bg-primary/15 grid place-items-center">
-                  <Shield className="h-4 w-4 text-primary" />
-                </div>
-                <span className="flex-1 text-sm font-semibold">Admin Panel</span>
-                <ChevronRight className="h-4 w-4 text-muted2" />
-              </Link>
-            )}
-
             <Link
               to="/client/dashboard"
               className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable"

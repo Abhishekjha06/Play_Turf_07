@@ -12,15 +12,13 @@ import {
   AdminPageHeader, BarChart, DashboardStatCard, DonutStat, SimulatedDataBanner,
 } from "../ui";
 import { getOverviewStats } from "../admin-api";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { PermissionGuard } from "../AdminLayout";
-import type { AdminRole } from "../admin-rbac";
 
 type Stats = Awaited<ReturnType<typeof getOverviewStats>>;
 
 export default function AdminOverview() {
-  const { user } = useAuth();
-  const role = (user?.role || "") as AdminRole;
+  const { role } = useAdminSession();
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);

@@ -70,7 +70,7 @@ function toPlayer(p: any, hostId?: string): GamePlayer {
   return {
     id: p.id,
     user_id: p.user_id,
-    name: p.profile?.full_name || p.name || "Player",
+    name: p.game_player_display_name || p.name || "Player",
     avatar: p.avatar || "",
     payment_status: p.payment_status,
     payment_method: p.payment_method || undefined,
@@ -115,7 +115,7 @@ export async function listOpenGames(
   const gameIds = gamesData.map((g: any) => g.id);
   const { data: playersData, error: playersErr } = await supabase
     .from("game_players")
-    .select(`*, profile:profiles(full_name)`)
+    .select("*, game_player_display_name")
     .in("game_id", gameIds);
 
   if (playersErr) throw playersErr;
@@ -156,7 +156,7 @@ export async function getOpenGame(gameId: string): Promise<OpenGame | null> {
 
   const { data: playersData } = await supabase
     .from("game_players")
-    .select(`*, profile:profiles(full_name)`)
+    .select("*, game_player_display_name")
     .eq("game_id", gameId)
     .order("joined_at", { ascending: true });
 

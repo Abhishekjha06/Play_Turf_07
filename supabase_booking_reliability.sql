@@ -145,6 +145,13 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.confirm_demo_booking(text, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.confirm_demo_booking(text, integer) TO authenticated;
 
+-- Unified admin access installs the authorized version of this RPC.
+DO $booking_overview$
+BEGIN
+  IF to_regprocedure('public.authorize_admin_route(text)') IS NOT NULL THEN
+    RETURN;
+  END IF;
+
 CREATE OR REPLACE FUNCTION public.admin_booking_overview(p_start date, p_end date)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path = ''
 AS $$
@@ -186,6 +193,8 @@ AS $$
     'daily', coalesce(jsonb_agg(jsonb_build_object('date', day, 'value', total) ORDER BY day), '[]'::jsonb)
   ) FROM totals;
 $$;
+END
+$booking_overview$;
 REVOKE EXECUTE ON FUNCTION public.admin_booking_overview(date, date) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_booking_overview(date, date) TO authenticated;
 

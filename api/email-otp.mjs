@@ -80,7 +80,8 @@ export function createEmailOtpHandler(env, transport = fetch) {
           body: "{}",
           signal: AbortSignal.timeout(5000),
         });
-        if (!guard.ok) return reply(res, 403, { error: "unauthorized" });
+        if (guard.status === 401 || guard.status === 403) return reply(res, guard.status, { error: "unauthorized" });
+        if (!guard.ok) return reply(res, 503, { error: "unavailable" });
         const [database, counters, health] = await Promise.all([
           guard.json(),
           limits.metrics(),

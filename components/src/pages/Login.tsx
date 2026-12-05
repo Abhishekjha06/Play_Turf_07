@@ -1,14 +1,13 @@
 import { AuthTurnstile, useAuthCaptcha } from "@/components/AuthTurnstile";
 import { useSeo } from "@/hooks/use-seo";
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, Link, useLocation } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { MobileShell } from "@/layout/MobileShell";
 import { BackButton } from "@/layout/BackButton";
-import { emailOtpEnabled, safeAuthReturn } from "@/lib/email-otp";
+import { emailOtpEnabled } from "@/lib/email-otp";
 import { getSupabase } from "@/lib/supabase";
-import { isAdminRole } from "@/admin/admin-rbac";
-import { getUser, refreshUser } from "@/lib/auth";
+import { refreshUser } from "@/lib/auth";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import heroNight from "@/assets/hero-night-turf.webp";
@@ -25,8 +24,6 @@ const Login = () => {
 
   const navigate = useNavigate();
   const captcha = useAuthCaptcha();
-  const location = useLocation();
-  const redirectUrl = safeAuthReturn(location.state?.from);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const submittingRef = useRef(false);
@@ -128,12 +125,7 @@ const Login = () => {
       identifyUser(data.user.id, { email: formData.email });
       trackEvent("Login", { method: "supabase" });
       
-      const account = getUser();
-      if (account?.user_id === data.user.id && isAdminRole(account.role)) {
-        navigate("/admin");
-      } else {
-        navigate(redirectUrl);
-      }
+      navigate("/", { replace: true });
     } catch (err: any) {
       // Rate-limit accuracy: record ONLY genuine rejections from the Supabase
       // auth API (they carry an HTTP status). Network failures/timeouts carry
@@ -180,12 +172,6 @@ const Login = () => {
   const handleGoogleLogin = async () => {
     try {
       const supabase = await getSupabase();
-
-      if (location.state?.from) {
-        localStorage.setItem("play_turf_post_login_redirect", location.state.from);
-      } else {
-        localStorage.removeItem("play_turf_post_login_redirect");
-      }
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -299,7 +285,7 @@ const Login = () => {
                 {loading ? "Signing in..." : "Sign In"}
               </button>
             </form>
-            {emailOtpEnabled && <Link to="/auth/email/login" state={{ from: redirectUrl }} className="mt-4 block text-center text-sm text-primary underline">Sign in with an email code</Link>}
+            {emailOtpEnabled && <Link to="/auth/email/login" className="mt-4 block text-center text-sm text-primary underline">Sign in with an email code</Link>}
             
             {unconfirmedEmail && (
               <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left">

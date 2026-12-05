@@ -5,7 +5,7 @@ import EmailAuthMetrics from "../EmailAuthMetrics";
  * their own MFA. Audit rows are insert-only (RLS) — nobody edits history.
  */
 import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { toast } from "sonner";
 import { CheckCircle2, KeyRound, Loader2, ShieldOff, Trash2 } from "lucide-react";
 import {
@@ -22,8 +22,7 @@ import { PERMISSIONS, ROLE_LABELS, type AdminRole } from "../admin-rbac";
 type Tab = "mfa" | "admins" | "audit" | "attempts" | "email";
 
 export default function AdminSecurity() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const isSuper = myRole === "super_admin";
   const [tab, setTab] = useState<Tab>("mfa");
 
@@ -118,7 +117,7 @@ function MfaPanel() {
             <h3 className="text-sm font-black text-white">Authenticator app (TOTP)</h3>
             <p className="mt-1 text-xs text-zinc-400">
               Session assurance: <b className={aal?.current === "aal2" ? "text-emerald-300" : "text-amber-300"}>{aal?.current || "…"}</b>
-              {factors.length > 0 && aal?.current !== "aal2" && " — re-verify at /admin/login to reach AAL2"}
+              {factors.length > 0 && aal?.current !== "aal2" && " · Authenticator verification required"}
             </p>
           </div>
           {aal?.current === "aal2" ? <CheckCircle2 className="h-6 w-6 text-emerald-400" /> : <ShieldOff className="h-6 w-6 text-amber-400" />}

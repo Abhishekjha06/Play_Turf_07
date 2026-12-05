@@ -1,10 +1,7 @@
 /**
  * PlayTurf Admin RBAC.
  *
- * Roles are stored in profiles.role and validated SERVER-SIDE at login
- * (api.adminPasswordSignIn re-reads the profile and signs non-admins out).
- * This matrix drives UI visibility ONLY — every mutating API call is
- * additionally enforced by RLS policies in supabase_admin_rbac.sql.
+ * This matrix controls display. Supabase verifies admin access and protects admin data.
  * Never trust this file as the security boundary.
  */
 

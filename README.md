@@ -624,6 +624,10 @@ CREATE POLICY "Users can create bookings under their own user_id"
 
 The Admin Panel (`/admin/*`) is the central portal for global platform operators.
 
+Administrators sign in at `/login` and start on the homepage. **More → Admin Panel** verifies their active Supabase session, confirmed email, and assigned `profiles.role`. If the account has an authenticator enrolled, opening the panel prompts for its code.
+
+Apply [the unified admin access migration](supabase/migrations/20261205000100_unified_admin_access.sql) before deploying the frontend. On projects that still use the manual SQL setup, apply `supabase_admin_setup.sql`, any optional banner and SEO setup, then `supabase_admin_hardening.sql`. Apply `supabase_booking_reliability.sql` after hardening to install demo checkout confirmation. Unified admin access installs the admin booking summary itself. If email OTP is enabled, apply the two preceding timestamped email migrations before unified admin access. Accounts that only have the legacy `profiles.is_admin` flag need an explicit admin role.
+
 ### 8.1 Dashboard
 * **Purpose**: High-level platform health reporting.
 * **Features**: Live metrics (Daily Active Users, Revenue charts, active bookings count).

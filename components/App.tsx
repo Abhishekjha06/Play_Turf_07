@@ -16,7 +16,6 @@ import { MultiRoleLoginModal } from "@/components/MultiRoleLoginModal";
 
 const ThemeSelect = lazy(() => import("@/pages/ThemeSelect"));
 const Home = lazy(() => import("@/pages/Home"));
-const AdminLogin = lazy(() => import("@/admin/AdminLogin"));
 const AdminShell = lazy(() => import("@/admin/AdminLayout").then((m) => ({ default: m.AdminShell })));
 const AdminOverview = lazy(() => import("@/admin/pages/AdminOverview"));
 const AdminUsers = lazy(() => import("@/admin/pages/AdminUsers"));
@@ -182,13 +181,11 @@ export default function App() {
                     </Route>
 
                     {/* Admin */}
-                    <Route path="/admin/login" element={<AdminLogin />} />
+                    <Route path="/admin/login" element={<Navigate to="/login" replace />} />
                     <Route
                       path="/admin"
                       element={
-                        <AdminRoute>
-                          <AdminShell />
-                        </AdminRoute>
+                        <AdminRoute><AdminShell /></AdminRoute>
                       }
                     >
                       <Route index element={<AdminOverview />} />
@@ -205,6 +202,7 @@ export default function App() {
                       <Route path="analytics" element={<AdminAnalytics />} />
                       <Route path="security" element={<AdminSecurity />} />
                       <Route path="settings" element={<AdminSettings />} />
+                      <Route path="*" element={<NotFound />} />
                     </Route>
 
                     {/* Client login */}

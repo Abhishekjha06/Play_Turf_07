@@ -1,12 +1,10 @@
 /**
  * Supabase Auth MFA (TOTP authenticator app) helpers for the admin panel.
  *
- * Real second factor: enrollment creates a TOTP factor; the login flow
- * challenges it and Supabase upgrades the session's AAL to aal2 on success.
- * RLS policies can then require `auth.jwt()->>'aal' = 'aal2'` for privileged
- * tables (template provided in supabase_admin_rbac.sql).
+ * Admin entry challenges a verified authenticator, and Supabase upgrades
+ * the session to AAL2. The database enforces the requirement.
  */
-import { getSupabase } from "@/lib/supabase";
+import { createPasswordVerificationClient, getSupabase } from "@/lib/supabase";
 import type { AuthenticatorAssuranceLevels, Factor } from "@supabase/supabase-js";
 
 export type AalStatus = {
@@ -84,10 +82,14 @@ export async function reauthenticateAdmin(password: string, captchaToken?: strin
   const supabase = await getSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.email) return false;
-  const { error } = await supabase.auth.signInWithPassword({
+  // Keep the active admin session and its AAL2 when checking the password.
+  const verifier = createPasswordVerificationClient();
+  const { data, error } = await verifier.auth.signInWithPassword({
     email: user.email,
     password,
     options: { captchaToken },
   });
-  return !error;
+  if (error || !data.session) return false;
+  await verifier.auth.signOut({ scope: "local" });
+  return data.user?.id === user.id;
 }

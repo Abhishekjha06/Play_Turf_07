@@ -12,7 +12,7 @@ const env = {
 };
 const base = { email: " Player@Example.test ", action: "send", mode: "login", captcha: "test-widget" };
 
-function fixture({ sendRetry = 0, sendStatus = 200, sendError, verifyStatus = 200, verification = 0, brokenRedis = false } = {}) {
+function fixture({ sendRetry = 0, sendStatus = 200, sendError, verifyStatus = 200, verification = 0, brokenRedis = false, metricsStatus = 200 } = {}) {
   const requests = [];
   let current;
   const serve = createEmailOtpHandler(env, async (input, options) => {
@@ -29,16 +29,28 @@ function fixture({ sendRetry = 0, sendStatus = 200, sendError, verifyStatus = 20
       return Response.json({ result: 1 });
     }
     requests.push({ url, body });
+    if (url.pathname.endsWith("/email_auth_admin_metrics")) return Response.json({}, { status: metricsStatus });
     if (url.pathname.endsWith("/otp")) return Response.json(sendError ? { code: sendError } : {}, { status: sendStatus });
     return Response.json({ access_token: "session", refresh_token: "refresh" }, { status: verifyStatus });
   });
-  const call = async (body, origin = env.APP_URL) => {
+  const call = async (body, origin = env.APP_URL, authorization) => {
     const res = { setHeader() {}, status(code) { this.code = code; return this; }, json(value) { this.value = value; } };
-    await serve({ method: "POST", headers: { origin, "x-forwarded-for": "192.0.2.1" }, body }, res);
+    await serve({ method: "POST", headers: { origin, authorization, "x-forwarded-for": "192.0.2.1" }, body }, res);
     return { code: res.code, value: res.value };
   };
   return { call, requests };
 }
+
+test("admin metrics preserve authentication and authorization failures", async () => {
+  const { call, requests } = fixture();
+  assert.equal((await call({ action: "metrics" })).code, 401);
+  assert.equal(requests.length, 0);
+  for (const [metricsStatus, expected] of [[401, 401], [403, 403], [500, 503]]) {
+    const guarded = fixture({ metricsStatus });
+    assert.equal((await guarded.call({ action: "metrics" }, env.APP_URL, "Bearer fixture")).code, expected);
+    assert.equal(guarded.requests.length, 1);
+  }
+});
 
 test("login and registration send native OTP with distinct create intent and a CAPTCHA", async () => {
   for (const mode of ["login", "register"]) {

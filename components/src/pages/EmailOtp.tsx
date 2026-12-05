@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { isAdminRole } from "@/admin/admin-rbac";
 import { AuthTurnstile, turnstileConfigured } from "@/components/AuthTurnstile";
 import { OtpInput } from "@/components/OtpInput";
 import { useSeo } from "@/hooks/use-seo";
 import { MobileShell } from "@/layout/MobileShell";
-import { getUser, refreshUser } from "@/lib/auth";
+import { refreshUser } from "@/lib/auth";
 import { emailOtpEnabled, EmailOtpError, otpRequest, safeAuthReturn } from "@/lib/email-otp";
 import { getSupabase } from "@/lib/supabase";
 import { Button } from "@/ui/button";
@@ -115,10 +114,8 @@ export default function EmailOtp({ mode }: { mode: Mode }) {
     if (profileError) toast.error("Signed in, but your profile could not be prepared.");
     await refreshUser();
     toast.success("Email verified");
-    const account = getUser();
     const from = safeAuthReturn(location.state?.from);
-    navigate(isAdminRole(account?.role) ? "/admin" : account?.role === "client" ? "/client/dashboard"
-      : created && mode === "register" && from === "/" ? "/avatar" : from, { replace: true });
+    navigate(mode === "login" ? "/" : created && from === "/" ? "/avatar" : from, { replace: true });
   });
 
   const changeEmail = () => {

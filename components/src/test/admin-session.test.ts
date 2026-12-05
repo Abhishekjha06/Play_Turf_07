@@ -5,7 +5,6 @@ const supabase = vi.hoisted(() => ({
     getSession: vi.fn(),
     getUser: vi.fn(),
     onAuthStateChange: vi.fn(),
-    signInWithPassword: vi.fn(),
     signOut: vi.fn(),
   },
   from: vi.fn(),
@@ -16,7 +15,7 @@ vi.mock("@/lib/supabase", () => ({
   withTimeout: async <T>(request: PromiseLike<T>) => request,
   clearSupabaseCache: vi.fn(),
 }));
-vi.mock("@/lib/api", () => ({ api: {} }));
+vi.mock("@/lib/api", () => ({ api: { logout: async () => supabase.auth.signOut() } }));
 vi.mock("@/lib/avatars", () => ({ DEFAULT_AVATAR_ID: "default-avatar" }));
 
 const account = { id: "admin-id", email: "admin@example.test", email_confirmed_at: "2026-01-01" };
@@ -79,19 +78,16 @@ describe("administrator session", () => {
     expect(getUser()?.role).toBe("admin");
   });
 
-  it("rejects a regular account even if its legacy admin flag is set", async () => {
-    const { adminPasswordSignIn } = await import("@/lib/api/auth");
-    supabase.auth.signInWithPassword.mockResolvedValue(verified);
-    supabase.from.mockReturnValue({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: { role: "user", is_suspended: false, is_admin: true }, error: null }),
-        }),
-      }),
-    });
-    const loadUser = vi.fn();
-    await expect(adminPasswordSignIn(account.email, "example-password", loadUser)).rejects.toThrow("Only administrators");
-    expect(loadUser).not.toHaveBeenCalled();
-    expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  it("discards a pending session refresh when logout completes", async () => {
+    const { refreshUser, signOut, getUser, isLoading } = await import("@/lib/auth");
+    const pending = defer<typeof verified>();
+    supabase.auth.getUser.mockReturnValueOnce(pending.promise);
+    const refresh = refreshUser();
+    await vi.waitFor(() => expect(supabase.auth.getUser).toHaveBeenCalled());
+    await signOut();
+    pending.resolve(verified);
+    await refresh;
+    expect(getUser()).toBeNull();
+    expect(isLoading()).toBe(false);
   });
 });

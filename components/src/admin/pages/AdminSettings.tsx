@@ -5,7 +5,7 @@ import { AuthTurnstile, useAuthCaptcha } from "@/components/AuthTurnstile";
  * keys require password reauthentication before saving.
  */
 import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { toast } from "sonner";
 import { Save, ShieldCheck } from "lucide-react";
 import { AdminPageHeader, MigrationBanner } from "../ui";
@@ -14,7 +14,6 @@ import { getSiteSettings, isMissingSchemaError, updateSiteSetting } from "../adm
 import { reauthenticateAdmin } from "../admin-mfa";
 import { SystemHealthDashboard } from "@/pages/admin/SystemHealthDashboard";
 import { BetaTestingDashboard } from "@/pages/admin/BetaTestingDashboard";
-import type { AdminRole } from "../admin-rbac";
 
 type Tab = "platform" | "health" | "beta";
 
@@ -35,8 +34,7 @@ const SETTING_FIELDS: { key: string; label: string; hint?: string; highRisk?: bo
 ];
 
 export default function AdminSettings() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const canManage = myRole === "super_admin";
   const [tab, setTab] = useState<Tab>("platform");
 

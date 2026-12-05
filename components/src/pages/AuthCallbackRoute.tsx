@@ -1,8 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { isAdminRole } from "@/admin/admin-rbac";
-import { safeAuthReturn } from "@/lib/email-otp";
 import { getSupabase } from "@/lib/supabase";
 import { getUser, refreshUser } from "@/lib/auth";
 
@@ -29,9 +27,7 @@ export default function AuthCallbackRoute() {
 
         const user = getUser();
         if (!user) throw new Error("No authenticated user");
-        const savedRedirect = localStorage.getItem("play_turf_post_login_redirect");
-        localStorage.removeItem("play_turf_post_login_redirect");
-        redirectUrl = isAdminRole(user.role) ? "/admin" : safeAuthReturn(savedRedirect);
+        redirectUrl = "/";
       } catch {
         toast.error("Could not finish signing in. Please start sign-in again.");
       }

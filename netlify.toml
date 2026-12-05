@@ -7,20 +7,18 @@
   NODE_VERSION = "20"
   NPM_FLAGS = "--legacy-peer-deps"
 
-# SPA redirect
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-  force = true
-  conditions = {Role = ["admin"]}
-
 # API proxy (if needed)
 [[redirects]]
   from = "/api/*"
   to = "https://your-api.example.com/:splat"
   status = 200
   force = true
+
+# SPA fallback for direct navigation and refresh
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
 
 # ── Security Headers ─────────────────────────────────────────
 [[headers]]

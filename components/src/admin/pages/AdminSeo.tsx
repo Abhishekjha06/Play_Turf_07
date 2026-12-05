@@ -6,7 +6,7 @@
  * or disabled without deleting anything.
  */
 import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { SITE_ORIGIN, absoluteUrl } from "@/lib/seo";
 import { toast } from "sonner";
 import {
@@ -24,13 +24,11 @@ import {
   deleteSeoPage, fetchTurfsAdmin, isMissingSchemaError, listSeoPages, upsertSeoPage,
   type SeoPageRow, type SiteSettings,
 } from "../admin-api";
-import type { AdminRole } from "../admin-rbac";
 
 type Tab = "global" | "pages" | "venues" | "technical" | "aliases" | "queue" | "metadata";
 
 export default function AdminSeo() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const canManage = myRole === "super_admin" || myRole === "content_admin";
 
   const [tab, setTab] = useState<Tab>("global");
@@ -78,7 +76,7 @@ export default function AdminSeo() {
   const addAlias = async () => {
     if (!newAlias.trim() || newAliasCat === "") return;
     try {
-      await upsertSportAlias(newAlias.trim(), Number(newAliasCat), user?.role ?? null);
+      await upsertSportAlias(newAlias.trim(), Number(newAliasCat), myRole);
       toast.success("Alias mapped");
       setNewAlias("");
       setNewAliasCat("");
@@ -90,7 +88,7 @@ export default function AdminSeo() {
 
   const removeAlias = async (id: number) => {
     try {
-      await deleteSportAlias(id, user?.role ?? null);
+      await deleteSportAlias(id, myRole);
       toast.success("Alias removed");
       loadPhase3();
     } catch (e) {
@@ -100,7 +98,7 @@ export default function AdminSeo() {
 
   const resolveIssue = async (id: number) => {
     try {
-      await resolveValidationIssue(id, user?.role ?? null);
+      await resolveValidationIssue(id, myRole);
       loadPhase3();
     } catch (e) {
       toast.error("Resolve failed: " + (e as Error).message);
@@ -109,7 +107,7 @@ export default function AdminSeo() {
 
   const setLanding = async (id: number, patch: { override_index?: boolean; status?: string }) => {
     try {
-      await patchLandingPage(id, patch, user?.role ?? null);
+      await patchLandingPage(id, patch, myRole);
       toast.success("Landing page updated");
       loadPhase3();
     } catch (e) {
@@ -235,7 +233,7 @@ export default function AdminSeo() {
           robots_index: metaForm.robots_index,
         },
         editingMeta,
-        user?.role ?? null
+        myRole
       );
       toast.success("Metadata saved (version snapshot + field lock + 301 on slug change)");
       setEditingMeta(null);
@@ -247,7 +245,7 @@ export default function AdminSeo() {
 
   const rollback = async (id: number, version: number) => {
     try {
-      await rollbackTurfSeoMetadata(id, version, user?.role ?? null);
+      await rollbackTurfSeoMetadata(id, version, myRole);
       toast.success(`Rolled back to version ${version}`);
       listTurfSeoMetadata().then((r) => setMetaRows(r.rows));
     } catch (e) {
@@ -257,7 +255,7 @@ export default function AdminSeo() {
 
   const approve = async (id: number) => {
     try {
-      await approveTurfSeoMetadata(id, user?.role ?? null);
+      await approveTurfSeoMetadata(id, myRole);
       toast.success("Approved — published");
       listTurfSeoMetadata().then((r) => setMetaRows(r.rows));
     } catch (e) {
@@ -267,7 +265,7 @@ export default function AdminSeo() {
 
   const regenerate = async (entityId: string) => {
     try {
-      await regenerateTurfSeo(entityId, user?.role ?? null);
+      await regenerateTurfSeo(entityId, myRole);
       toast.success("Regeneration job queued — the worker will pick it up");
     } catch (e) {
       toast.error("Queue failed: " + (e as Error).message);

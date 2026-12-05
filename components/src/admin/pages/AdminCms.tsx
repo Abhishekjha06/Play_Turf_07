@@ -5,7 +5,7 @@
  * from the legacy admin, same real lib/notifications pipeline).
  */
 import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { api } from "@/lib/api";
 import {
   addNotification, adminCreateNotification, adminDeleteNotification, adminEditNotification,
@@ -25,8 +25,7 @@ import type { AdminRole } from "../admin-rbac";
 type Tab = "banners" | "events" | "blog" | "notifications";
 
 export default function AdminCms() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const [tab, setTab] = useState<Tab>("banners");
 
   return (

@@ -1,15 +1,6 @@
 import { getAccountRole, isAdminRole } from "@/admin/admin-rbac";
 import { api } from "@/lib/api";
 import type { User } from "@/data/seed";
-import {
-  isLocked,
-  trackFailedAttempt,
-  clearAttempts,
-  getRemainingAttempts,
-  getTimeUntilUnlocked,
-  formatTimeRemaining,
-  resetLockout,
-} from "@/lib/admin-attempt-tracker";
 import { signInWithGoogle as authServiceGoogle } from "@/services/authService";
 import { getSupabase, withTimeout, clearSupabaseCache } from "@/lib/supabase";
 import { DEFAULT_AVATAR_ID } from "@/lib/avatars";
@@ -194,7 +185,7 @@ export function initSupabaseListener() {
         emit();
         return;
       }
-      if (!session?.user || (event !== "SIGNED_IN" && event !== "TOKEN_REFRESHED" && event !== "USER_UPDATED")) return;
+      if (!session?.user || !["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED", "MFA_CHALLENGE_VERIFIED"].includes(event)) return;
       // Supabase holds its auth lock until this callback returns.
       clearTimeout(pendingRefresh);
       const epoch = validationEpoch;
@@ -242,43 +233,6 @@ export async function signInWithOtp(phone: string, otp: string, name?: string) {
   emit();
 }
 
-export async function signInAdmin(email: string, password: string): Promise<User> {
-  // Check if account is locked
-  if (isLocked(email)) {
-    const timeRemaining = getTimeUntilUnlocked(email);
-    throw new Error(
-      `Account locked. Try again in ${formatTimeRemaining(timeRemaining)}`
-    );
-  }
-
-  try {
-    _user = await api.adminPasswordSignIn(email, password);
-    // Clear attempts on successful login
-    clearAttempts(email);
-    emit();
-    return _user;
-  } catch (error) {
-    // Track failed attempt
-    trackFailedAttempt(email);
-    const remaining = getRemainingAttempts(email);
-
-    if (remaining === 0) {
-      const timeRemaining = getTimeUntilUnlocked(email);
-      throw new Error(
-        `Invalid password. Account locked for ${formatTimeRemaining(timeRemaining)}`
-      );
-    } else if (remaining === 1) {
-      throw new Error(
-        `Invalid password. 1 attempt remaining before lockout`
-      );
-    } else {
-      throw new Error(
-        `Invalid password. ${remaining} attempts remaining`
-      );
-    }
-  }
-}
-
 /**
  * Remove any leftover auth artifacts from superseded/mock flows so that no
  * stale credentials survive a sign-out. Idempotent and safe to call anytime.
@@ -300,60 +254,11 @@ export async function signOut() {
   clearStaleAuthArtifacts();
   clearSupabaseCache();
   _user = null;
+  _loading = false;
   emit();
-}
-
-export async function signInUser(email: string, password: string): Promise<User> {
-  // Check if account is locked
-  if (isLocked(email)) {
-    const timeRemaining = getTimeUntilUnlocked(email);
-    throw new Error(
-      `Account locked. Try again in ${formatTimeRemaining(timeRemaining)}`
-    );
-  }
-
-  try {
-    // First try admin login
-    _user = await api.adminPasswordSignIn(email, password);
-    // Clear attempts on successful login
-    clearAttempts(email);
-    emit();
-    return _user;
-  } catch (adminError) {
-    // If admin login fails, try client login
-    try {
-      _user = await api.clientLogin(email, password);
-      // Clear attempts on successful login
-      clearAttempts(email);
-      emit();
-      return _user;
-    } catch (clientError) {
-      // Track failed attempt
-      trackFailedAttempt(email);
-      const remaining = getRemainingAttempts(email);
-
-      if (remaining === 0) {
-        const timeRemaining = getTimeUntilUnlocked(email);
-        throw new Error(
-          `Invalid credentials. Account locked for ${formatTimeRemaining(timeRemaining)}`
-        );
-      } else if (remaining === 1) {
-        throw new Error(
-          `Invalid credentials. 1 attempt remaining before lockout`
-        );
-      } else {
-        throw new Error(
-          `Invalid credentials. ${remaining} attempts remaining`
-        );
-      }
-    }
-  }
 }
 
 export function subscribe(l: Listener): () => void {
   listeners.add(l);
   return () => listeners.delete(l);
 }
-
-// Export attempt tracking functions for use in components
-export { getRemainingAttempts, getTimeUntilUnlocked, resetLockout } from "@/lib/admin-attempt-tracker";

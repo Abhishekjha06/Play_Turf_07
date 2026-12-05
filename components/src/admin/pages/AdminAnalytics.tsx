@@ -5,18 +5,16 @@
  * unavailable rather than estimated.
  */
 import { useEffect, useMemo, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { Download } from "lucide-react";
 import { AdminPageHeader, BarChart, DashboardStatCard, DataTable, SimulatedDataBanner } from "../ui";
 import { PermissionGuard } from "../AdminLayout";
 import { downloadCsv, fetchBookingRows, fetchTurfsAdmin, type BookingRow } from "../admin-api";
-import type { AdminRole } from "../admin-rbac";
 
 type Range = 7 | 30 | 90;
 
 export default function AdminAnalytics() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const [rows, setRows] = useState<BookingRow[]>([]);
   const [turfs, setTurfs] = useState<{ id: string; city: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);

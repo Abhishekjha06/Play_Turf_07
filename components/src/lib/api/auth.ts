@@ -103,49 +103,6 @@ export async function exchangeSession(sessionId: string, meGetter: () => Promise
   throw new Error("No active Supabase session.");
 }
 
-export async function adminPasswordSignIn(email: string, password: string, meGetter: () => Promise<User | null>, captchaToken?: string): Promise<User> {
-  const supabase = await getSupabase();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
-  if (error) throw error;
-
-  if (data.user) {
-    const { data: profile, error: profileErr } = await supabase
-      .from("profiles")
-      .select("role, is_suspended")
-      .eq("id", data.user.id)
-      .maybeSingle();
-
-    if (profileErr) {
-      await supabase.auth.signOut({ scope: "local" });
-      if (profileErr.code === "42703" || profileErr.code === "PGRST204") {
-        throw new Error("Admin access requires the Supabase admin permissions migration.");
-      }
-      throw new Error("Could not verify administrator permissions. Please try again.");
-    }
-    const suspended = profile?.is_suspended === true;
-
-    if (
-      !profile ||
-      !isAdminRole(getAccountRole(data.user, profile.role)) ||
-      suspended
-    ) {
-      await supabase.auth.signOut({ scope: "local" });
-      throw new Error(
-        suspended
-          ? "This administrator account is suspended. Contact a Super Admin."
-          : "Unauthorized. Only administrators are allowed to sign in here."
-      );
-    }
-  }
-
-  const meUser = await meGetter();
-  if (!meUser || meUser.user_id !== data.user?.id || !isAdminRole(meUser.role)) {
-    await supabase.auth.signOut({ scope: "local" });
-    throw new Error("Could not load the administrator role from your profile.");
-  }
-  return meUser;
-}
-
 export async function clientLogin(clientId: string, password: string, meGetter: () => Promise<User | null>, captchaToken?: string): Promise<User> {
   const supabase = await getSupabase();
   const email = clientId.includes("@") ? clientId : `${clientId}@playturf.app`;
@@ -172,7 +129,8 @@ export async function clientLogin(clientId: string, password: string, meGetter: 
 
 export async function logout(): Promise<void> {
   const supabase = await getSupabase();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
 }
 
 /**

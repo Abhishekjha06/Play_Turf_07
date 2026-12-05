@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { toast } from "sonner";
 import { Building2, Handshake, Plus, SquarePen } from "lucide-react";
 import {
@@ -16,7 +16,6 @@ import {
 } from "../ui";
 import { PermissionGuard } from "../AdminLayout";
 import { createVenueAdmin, fetchTurfsAdmin, isMissingSchemaError, updateVenueAdmin, listProfiles, type ProfileRow, type TurfRow } from "../admin-api";
-import type { AdminRole } from "../admin-rbac";
 
 const PAGE_SIZE = 20;
 
@@ -32,8 +31,7 @@ const emptyForm = {
 };
 
 export default function AdminVenues() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const [params] = useSearchParams();
 
   const [rows, setRows] = useState<TurfRow[]>([]);
