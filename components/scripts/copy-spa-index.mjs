@@ -21,6 +21,12 @@ if (!fs.existsSync(distIndex)) {
   process.exit(1);
 }
 
+// Cloudflare Pages serves the SPA and sitemap from the static output directory.
+if (process.env.CF_PAGES === "1") {
+  console.log("postbuild: keeping dist/index.html for Cloudflare Pages.");
+  process.exit(0);
+}
+
 fs.copyFileSync(distIndex, apiTarget);
 fs.rmSync(distIndex);
 

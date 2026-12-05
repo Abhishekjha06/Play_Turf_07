@@ -886,6 +886,12 @@ PlayTurf is designed for rapid delivery using automated CI/CD pipelines.
 
 ---
 
+### Frontend Deployment on Cloudflare Pages
+
+Set the project root to `components`, the build command to `npm run build`, and the output directory to `dist`. Set the frontend environment variables listed above. The postbuild step uses Cloudflare's `CF_PAGES` variable to keep the static HTML and sitemap in the output directory.
+
+The Pages build publishes the Vite frontend. The server functions under `api/` use the Vercel deployment.
+
 ## 15. Future Enhancements
 
 The PlayTurf platform is designed to scale with these planned features:
