@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { verifyTotp, listFactors } from "@/admin/admin-mfa";
+import { isAdminRole } from "@/admin/admin-rbac";
 import { AdminSessionContext, type AdminSession } from "@/admin/admin-session";
 import { GlobalErrorBoundary } from "@/components/GlobalErrorBoundary";
 import { useAuth } from "@/hooks/use-auth";
@@ -8,18 +9,19 @@ import { getSupabase, withTimeout } from "@/lib/supabase";
 
 type Result =
   | { status: "allowed"; session: AdminSession }
-  | { status: "signed-out" | "denied" | "mfa" | "unavailable" };
+  | { status: "signed-out" | "denied" | "mfa" | "unavailable" | "not-configured" };
 
 export function AdminLoading({ label = "Loading Admin Panel…" }: { label?: string }) {
   return <div role="status" className="grid min-h-48 place-items-center p-6 text-sm text-zinc-400">{label}</div>;
 }
 
-export function AdminRoute({ children }: { children: ReactNode }) {
+export function AdminRoute({ children }: { children: (checking: boolean) => ReactNode }) {
   const { user, loading } = useAuth();
   const accountId = user?.user_id;
-  const { pathname, key } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const routePath = pathname.toLowerCase().replace(/\/+$/, "");
   const [attempt, setAttempt] = useState(0);
-  const [check, setCheck] = useState<{ accountId: string; locationKey: string; attempt: number; result: Result }>();
+  const [check, setCheck] = useState<{ accountId: string; routePath: string; attempt: number; result: Result }>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,37 +30,45 @@ export function AdminRoute({ children }: { children: ReactNode }) {
       return;
     }
     function finish(result: Result) {
-      if (!controller.signal.aborted && accountId) setCheck({ accountId, locationKey: key, attempt, result });
+      if (!controller.signal.aborted && accountId) setCheck({ accountId, routePath, attempt, result });
     }
     void (async () => {
       try {
         const supabase = await getSupabase();
         const { data, error, status } = await withTimeout(supabase.rpc("authorize_admin_route", {
-          route_path: pathname.toLowerCase().replace(/\/+$/, ""),
+          route_path: routePath,
         }).abortSignal(controller.signal));
         if (status === 401) return finish({ status: "signed-out" });
         if (status === 403) return finish({ status: error?.message === "Authenticator verification required" ? "mfa" : "denied" });
-        if (error || !data || data.user_id !== accountId) return finish({ status: "unavailable" });
+        if (error?.code === "PGRST202") return finish({ status: "not-configured" });
+        if (error || !data || data.user_id !== accountId || !isAdminRole(data.role) || typeof data.name !== "string") {
+          return finish({ status: "unavailable" });
+        }
         finish({ status: "allowed", session: data });
       } catch {
         finish({ status: "unavailable" });
       }
     })();
     return () => controller.abort();
-  }, [accountId, pathname, key, attempt]);
+  }, [accountId, routePath, attempt]);
 
-  const result = check && check.accountId === accountId && check.locationKey === key && check.attempt === attempt
-    ? check.result : undefined;
-  if ((!loading && !accountId) || result?.status === "signed-out") return <Navigate to="/login" replace />;
-  if (!result) {
-    return <div className="admin-root grid min-h-dvh place-items-center bg-[#070808]"><AdminLoading label="Verifying admin access…" /></div>;
+  const previous = check?.accountId === accountId ? check?.result : undefined;
+  const result = check?.routePath === routePath && check.attempt === attempt ? previous : undefined;
+  if ((!loading && !accountId) || result?.status === "signed-out") {
+    const returnTo = new URLSearchParams({ next: pathname + search + hash });
+    return <Navigate to={`/login?${returnTo}`} replace />;
   }
-  if (result.status === "allowed") {
+  const session = result?.status === "allowed" ? result.session
+    : !result && previous?.status === "allowed" ? previous.session : undefined;
+  if (session) {
     return (
-      <AdminSessionContext.Provider value={result.session}>
-        <GlobalErrorBoundary key={pathname}>{children}</GlobalErrorBoundary>
+      <AdminSessionContext.Provider value={session}>
+        <GlobalErrorBoundary>{children(!result)}</GlobalErrorBoundary>
       </AdminSessionContext.Provider>
     );
+  }
+  if (!result) {
+    return <div className="admin-root grid min-h-dvh place-items-center bg-[#070808]"><AdminLoading label="Verifying admin access…" /></div>;
   }
 
   const retry = () => setAttempt(value => value + 1);
@@ -74,7 +84,9 @@ export function AdminRoute({ children }: { children: ReactNode }) {
         ) : (
           <>
             <h1 className="text-xl font-bold text-white">Could not verify admin access</h1>
-            <p className="mt-2 text-sm">Try again in a moment.</p>
+            <p className="mt-2 text-sm">
+              {result.status === "not-configured" ? "Admin access is awaiting a database update." : "Try again in a moment."}
+            </p>
             <button type="button" className="mt-4 rounded-xl bg-teal-500 px-4 py-2 font-semibold text-black" onClick={retry}>Try again</button>
           </>
         )}

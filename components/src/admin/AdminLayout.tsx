@@ -17,10 +17,10 @@ import { listProfiles } from "./admin-api";
 import { fetchTurfsAdmin } from "./admin-api";
 
 /** Bridge from the auth context to the layout — used by the /admin route. */
-export function AdminShell() {
+export function AdminShell({ checking }: { checking: boolean }) {
   const { role, name } = useAdminSession();
   return (
-    <AdminLayout role={role} adminName={name} />
+    <AdminLayout role={role} adminName={name} checking={checking} />
   );
 }
 
@@ -51,7 +51,7 @@ function savePreference(key: string, value: boolean) {
   try { localStorage.setItem(key, value ? "1" : "0"); } catch { /* Session-only preference. */ }
 }
 
-export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: string }) {
+export function AdminLayout({ role, adminName, checking }: { role: AdminRole; adminName: string; checking: boolean }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(() => readPreference("playturf:admin-sidebar"));
@@ -306,14 +306,17 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
         {/* Content */}
         <main className="flex-1 p-4 lg:p-6">
           <div className="mx-auto min-w-0 w-full max-w-[1600px]">
-            <GlobalErrorBoundary key={pathname} fallback={
+            {checking ? <AdminLoading label="Verifying admin access…" /> : <GlobalErrorBoundary key={pathname} fallback={
               <div role="alert" className="rounded-xl border border-white/10 p-6 text-zinc-200">
                 <h1 className="font-semibold">This admin page could not load</h1>
-                <Link to="/admin" className="mt-3 inline-block text-sm underline">Admin overview</Link>
+                <div className="mt-3 flex flex-wrap gap-4 text-sm underline">
+                  <button type="button" onClick={() => window.location.reload()}>Reload page</button>
+                  {pathname.replace(/\/+$/, "") !== "/admin" && <Link to="/admin">Admin overview</Link>}
+                </div>
               </div>
             }>
               <Suspense fallback={<AdminLoading />}><Outlet /></Suspense>
-            </GlobalErrorBoundary>
+            </GlobalErrorBoundary>}
           </div>
         </main>
 

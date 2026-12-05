@@ -28,7 +28,8 @@ type ServeResult = { status: number; headers: Record<string, string>; body: stri
 async function serve(
   path: string,
   ua: string,
-  envOverrides: Record<string, string | undefined> = {}
+  envOverrides: Record<string, string | undefined> = {},
+  host = "play-turf.in",
 ): Promise<ServeResult> {
   // serve.js reads env at module load — clear the require cache so every
   // call re-evaluates with the env we set here.
@@ -54,7 +55,7 @@ async function serve(
       setHeader: (k: string, v: string) => { headers[k.toLowerCase()] = v; },
       end: (b?: string) => { body = b || ""; },
     };
-    const req = { url: path, headers: { "user-agent": ua, accept: "text/html" } };
+    const req = { url: path, headers: { host, "user-agent": ua, accept: "text/html" } };
     await handler(req, res);
     return { status: statusCode, headers, body };
   } finally {
@@ -109,6 +110,19 @@ describe("edge fallback: no 500s when Supabase env is missing (owner round-2 ite
   it("private paths stay noindex even without env", async () => {
     const r = await serve("/admin", BROWSER_UA, NO_ENV);
     expect(r.status).toBe(200);
+    expect(r.headers["x-robots-tag"]).toContain("noindex");
+  });
+
+  it("redirects public pages on the Vercel alias to the main domain", async () => {
+    const r = await serve("/turfs/?city=Delhi", BROWSER_UA, NO_ENV, "play-turf-abhishekjha06s-projects.vercel.app");
+    expect(r.status).toBe(308);
+    expect(r.headers.location).toBe("https://play-turf.in/turfs/?city=Delhi");
+  });
+
+  it.each(["/admin/", "/admin/bookings/", "/login/?next=%2Fadmin", "/auth/callback/?code=test"])("serves %s on the Vercel alias", async path => {
+    const r = await serve(path, BROWSER_UA, NO_ENV, "play-turf-abhishekjha06s-projects.vercel.app");
+    expect(r.status).toBe(200);
+    expect(r.headers.location).toBeUndefined();
     expect(r.headers["x-robots-tag"]).toContain("noindex");
   });
 });

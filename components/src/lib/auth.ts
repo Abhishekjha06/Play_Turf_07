@@ -107,24 +107,30 @@ async function refreshSnapshot(epoch: number) {
     // immediately validate below.
     const { data: { session } } = await withTimeout(supabase.auth.getSession());
     if (epoch !== validationEpoch) return;
-    const cachedProfile = session?.user ? await fetchProfile(supabase, session.user.id) : null;
-    if (epoch !== validationEpoch) return;
-    if (session?.user && cachedProfile) {
-      const adminProfile = isAdminRole(cachedProfile.role);
-      _user = mapAuthUser(session.user, adminProfile ? "user" : cachedProfile.role, cachedProfile.avatarId);
+    const sessionUser = session?.user;
+    const profileRequest = sessionUser ? fetchProfile(supabase, sessionUser.id).then(profile => {
+      if (epoch !== validationEpoch) return profile;
+      const adminProfile = isAdminRole(profile.role);
+      _user = mapAuthUser(sessionUser, adminProfile ? "user" : profile.role, profile.avatarId);
       if (!adminProfile) {
         _loading = false; emit();
       }
-    }
+      return profile;
+    }) : Promise.resolve(null);
 
     // ── STEP 2: Server-side validation — the REAL security check ──
     // getUser() sends the access token to Supabase Auth, which verifies the
     // JWT signature and expiry. Retry once first — a single failure can be a
     // transient network blip, which must not log the user out.
-    let { data: { user: validatedUser }, error: authError } = await withTimeout(
-      supabase.auth.getUser(), 8000
-    );
+    // The profile read and token validation can share the same network round trip.
+    // Wait for the profile to settle even if validation times out so it cannot publish late.
+    const [cachedProfile, validation] = await Promise.allSettled([
+      profileRequest,
+      withTimeout(supabase.auth.getUser(), 8000),
+    ]);
     if (epoch !== validationEpoch) return;
+    if (validation.status === "rejected") throw validation.reason;
+    let { data: { user: validatedUser }, error: authError } = validation.value;
     if (authError || !validatedUser) {
       ({ data: { user: validatedUser }, error: authError } = await withTimeout(
         supabase.auth.getUser(), 8000
@@ -149,8 +155,8 @@ async function refreshSnapshot(epoch: number) {
         scheduleRevalidation();
       }
     } else {
-      const profile = cachedProfile && validatedUser.id === session?.user.id
-        ? cachedProfile
+      const profile = cachedProfile.status === "fulfilled" && cachedProfile.value && validatedUser.id === sessionUser?.id
+        ? cachedProfile.value
         : await fetchProfile(supabase, validatedUser.id);
       if (epoch !== validationEpoch) return;
       _user = mapAuthUser(validatedUser, profile.role, profile.avatarId);

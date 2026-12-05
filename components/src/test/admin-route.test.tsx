@@ -1,9 +1,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminRoute } from "@/components/AdminRoute";
 import { useAdminSession } from "@/admin/admin-session";
+import { getAdminReturn } from "@/lib/admin-auth-return";
 
 const { auth, authorize, listFactors, verifyTotp } = vi.hoisted(() => ({
   auth: { user: null as { user_id: string; role: string } | null, loading: true },
@@ -23,6 +24,11 @@ function AdminPage() {
   return <h1>Admin content for {role}</h1>;
 }
 
+function LoginPage() {
+  const { search } = useLocation();
+  return <h1>{getAdminReturn(search) ?? "Normal login"}</h1>;
+}
+
 let node: HTMLDivElement;
 let root: Root;
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -31,8 +37,14 @@ async function render(path = "/admin/bookings?date=today") {
   await act(async () => root.render(
     <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
-        <Route path="/admin/*" element={<AdminRoute><AdminPage /></AdminRoute>} />
-        <Route path="/login" element={<h1>Normal login</h1>} />
+        <Route path="/admin/*" element={<AdminRoute>{checking => (
+          <>
+            <Link to="/admin/bookings?date=tomorrow">Filter bookings</Link>
+            <Link to="/admin/finance">Finance</Link>
+            {checking ? <p>Checking page access</p> : <AdminPage />}
+          </>
+        )}</AdminRoute>} />
+        <Route path="/login" element={<LoginPage />} />
       </Routes>
     </MemoryRouter>,
   ));
@@ -74,10 +86,10 @@ describe("admin entry", () => {
     expect(node.textContent).toContain("Admin content for support_admin");
   });
 
-  it("redirects a logged-out visitor to the normal login page", async () => {
+  it("sends a logged-out visitor to login with their original admin destination", async () => {
     auth.loading = false;
-    await render();
-    expect(node.textContent).toBe("Normal login");
+    await render("/admin/bookings?date=today#slots");
+    expect(node.textContent).toBe("/admin/bookings?date=today#slots");
     expect(authorize).not.toHaveBeenCalled();
   });
 
@@ -95,7 +107,7 @@ describe("admin entry", () => {
     auth.user = { user_id: "one", role: "admin" };
     response(401);
     await render();
-    expect(node.textContent).toBe("Normal login");
+    expect(node.textContent).toBe("/admin/bookings?date=today");
   });
 
   it("removes the admin view after logout", async () => {
@@ -106,6 +118,34 @@ describe("admin entry", () => {
     expect(node.textContent).toContain("Admin content");
     auth.user = null;
     await render();
+    expect(node.textContent).toBe("/admin/bookings?date=today");
+  });
+
+  it("keeps the dashboard navigation mounted while a new page is authorized", async () => {
+    auth.loading = false;
+    auth.user = { user_id: "one", role: "admin" };
+    response(200, { user_id: "one", role: "admin", name: "Admin" });
+    await render();
+    const filter = node.querySelector<HTMLAnchorElement>('a[href="/admin/bookings?date=tomorrow"]')!;
+    const finance = node.querySelector<HTMLAnchorElement>('a[href="/admin/finance"]')!;
+    await act(async () => filter.click());
+    expect(authorize).toHaveBeenCalledTimes(1);
+    expect(node.textContent).toContain("Admin content");
+
+    let deny!: (value: unknown) => void;
+    authorize.mockReturnValue({ abortSignal: () => new Promise(resolve => { deny = resolve; }) });
+    await act(async () => finance.click());
+    expect(node.querySelector('a[href="/admin/finance"]')).toBe(finance);
+    expect(node.textContent).toContain("Checking page access");
+    expect(node.textContent).not.toContain("Admin content");
+
+    await act(async () => deny({ status: 403, data: null, error: { message: "Access Denied" } }));
+    expect(node.textContent).toContain("Access Denied");
+    expect(node.textContent).not.toContain("Admin content");
+  });
+
+  it.each(["//example.test/admin", "/admin/login", "/admin/../bookings"])("ignores invalid return path %s", async next => {
+    await render(`/login?${new URLSearchParams({ next })}`);
     expect(node.textContent).toBe("Normal login");
   });
 

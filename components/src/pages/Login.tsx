@@ -1,11 +1,12 @@
 import { AuthTurnstile, useAuthCaptcha } from "@/components/AuthTurnstile";
 import { useSeo } from "@/hooks/use-seo";
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { MobileShell } from "@/layout/MobileShell";
 import { BackButton } from "@/layout/BackButton";
 import { emailOtpEnabled } from "@/lib/email-otp";
+import { getAdminReturn, saveAdminOAuthReturn } from "@/lib/admin-auth-return";
 import { getSupabase } from "@/lib/supabase";
 import { refreshUser } from "@/lib/auth";
 import { toast } from "sonner";
@@ -20,9 +21,16 @@ import { trackEvent, identifyUser } from "@/lib/analytics";
 
 
 const Login = () => {
-  useSeo({ title: "Sign In", description: "Sign in to book turfs and join games.", path: "/login", noindex: true });
-
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const adminReturn = getAdminReturn(search);
+  const adminQuery = adminReturn ? `?${new URLSearchParams({ next: adminReturn })}` : "";
+  useSeo({
+    title: adminReturn ? "Admin Sign In" : "Sign In",
+    description: adminReturn ? "Sign in to the PlayTurf admin panel." : "Sign in to book turfs and join games.",
+    path: "/login",
+    noindex: true,
+  });
   const captcha = useAuthCaptcha();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -58,6 +66,7 @@ const Login = () => {
     if (submittingRef.current || (captcha.required && !captcha.token)) return; // synchronous guard — a same-tick double-click must not fire two sign-ins
     submittingRef.current = true;
     setLoading(true);
+    saveAdminOAuthReturn();
     await handleSupabaseLogin(data);
     captcha.reset();
     submittingRef.current = false;
@@ -90,7 +99,7 @@ const Login = () => {
       }
 
       // Check / Create profile if missing
-      if (data.user) {
+      if (data.user && !adminReturn) {
         const { data: profile } = await supabase
           .from("profiles")
           .select("id")
@@ -125,7 +134,7 @@ const Login = () => {
       identifyUser(data.user.id, { email: formData.email });
       trackEvent("Login", { method: "supabase" });
       
-      navigate("/", { replace: true });
+      navigate(adminReturn ?? "/", { replace: true });
     } catch (err: any) {
       // Rate-limit accuracy: record ONLY genuine rejections from the Supabase
       // auth API (they carry an HTTP status). Network failures/timeouts carry
@@ -172,6 +181,7 @@ const Login = () => {
   const handleGoogleLogin = async () => {
     try {
       const supabase = await getSupabase();
+      saveAdminOAuthReturn(adminReturn);
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -182,6 +192,7 @@ const Login = () => {
       if (error) throw error;
       trackEvent("Login", { method: "google" });
     } catch (e: any) {
+      saveAdminOAuthReturn();
       toast.error(e.message);
     }
   };
@@ -204,7 +215,7 @@ const Login = () => {
           <h1 className="font-display font-extrabold text-4xl">
             <span className="text-foreground">Play</span><span className="neon-text">Turf</span>
           </h1>
-          <p className="mt-2 text-soft text-sm tracking-[0.3em] uppercase">BookMySports</p>
+          <p className="mt-2 text-soft text-sm tracking-[0.3em] uppercase">{adminReturn ? "Admin sign in" : "BookMySports"}</p>
         </motion.div>
 
         <motion.div
@@ -285,7 +296,7 @@ const Login = () => {
                 {loading ? "Signing in..." : "Sign In"}
               </button>
             </form>
-            {emailOtpEnabled && <Link to="/auth/email/login" className="mt-4 block text-center text-sm text-primary underline">Sign in with an email code</Link>}
+            {emailOtpEnabled && <Link to={`/auth/email/login${adminQuery}`} className="mt-4 block text-center text-sm text-primary underline">Sign in with an email code</Link>}
             
             {unconfirmedEmail && (
               <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left">

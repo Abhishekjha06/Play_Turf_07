@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase";
 import { getUser, refreshUser } from "@/lib/auth";
+import { takeAdminOAuthReturn } from "@/lib/admin-auth-return";
 
 export default function AuthCallbackRoute() {
   const navigate = useNavigate();
@@ -12,7 +13,8 @@ export default function AuthCallbackRoute() {
     if (started.current) return;
     started.current = true;
     const processAuth = async () => {
-      let redirectUrl = "/login";
+      const adminReturn = takeAdminOAuthReturn();
+      let redirectUrl = adminReturn ? `/login?${new URLSearchParams({ next: adminReturn })}` : "/login";
       try {
         try {
           const supabase = await getSupabase();
@@ -27,7 +29,7 @@ export default function AuthCallbackRoute() {
 
         const user = getUser();
         if (!user) throw new Error("No authenticated user");
-        redirectUrl = "/";
+        redirectUrl = adminReturn ?? "/";
       } catch {
         toast.error("Could not finish signing in. Please start sign-in again.");
       }

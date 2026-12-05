@@ -4,33 +4,10 @@
   "outputDirectory": "components/dist",
   "framework": "vite",
   "functions": {
-    "api/welcome-email.mjs": { "maxDuration": 60, "includeFiles": "supabase/templates/welcome.html" }
+    "api/welcome-email.mjs": { "maxDuration": 60, "includeFiles": "supabase/templates/welcome.html" },
+    "api/serve.js": { "includeFiles": "api/spa-index.html" }
   },
   "trailingSlash": true,
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "play-turf-abhishekjha06s-projects.vercel.app"
-        }
-      ],
-      "destination": "https://play-turf.in/:path*",
-      "permanent": true
-    },
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "play-turf-git-main-abhishekjha06s-projects.vercel.app"
-        }
-      ],
-      "destination": "https://play-turf.in/:path*",
-      "permanent": true
-    }
-  ],
   "rewrites": [
     {
       "source": "/sitemap.xml",
@@ -129,10 +106,5 @@
         }
       ]
     }
-  ],
-  "functions": {
-    "api/serve.js": {
-      "includeFiles": "api/spa-index.html"
-    }
-  }
+  ]
 }

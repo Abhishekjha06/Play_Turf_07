@@ -181,11 +181,11 @@ export default function App() {
                     </Route>
 
                     {/* Admin */}
-                    <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+                    <Route path="/admin/login" element={<Navigate to="/login?next=%2Fadmin" replace />} />
                     <Route
                       path="/admin"
                       element={
-                        <AdminRoute><AdminShell /></AdminRoute>
+                        <AdminRoute>{checking => <AdminShell checking={checking} />}</AdminRoute>
                       }
                     >
                       <Route index element={<AdminOverview />} />

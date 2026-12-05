@@ -45,6 +45,10 @@ try {
   SEO_CFG = null; // pre-engine deployment without the snapshot — keep old behaviour
 }
 const ORIGIN = (SEO_CFG && SEO_CFG.origin) || content.origin || "https://play-turf.in";
+const PUBLIC_SITE_ALIASES = new Set([
+  "play-turf-abhishekjha06s-projects.vercel.app",
+  "play-turf-git-main-abhishekjha06s-projects.vercel.app",
+]);
 const SEO_FLAGS = (SEO_CFG && SEO_CFG.flags) || { enabled: false, sitemapEnabled: false, redirectsEnabled: false };
 
 // Amendment 2: preview deployments are noindexed at the edge. Preview = a
@@ -370,7 +374,21 @@ async function getIndexHtml() {
 }
 
 module.exports = async (req, res) => {
-  const path_ = normalizePath((req.url || "/").split("?")[0].replace(/\/+$/, "") || "/");
+  const requestUrl = new URL(req.url || "/", ORIGIN);
+  const path_ = normalizePath(requestUrl.pathname.replace(/\/+$/, "") || "/");
+
+  // Only page requests reach this handler. Static assets and auth APIs stay
+  // on the same host as the admin and login pages that load them.
+  const host = req.headers.host?.toLowerCase();
+  if (PUBLIC_SITE_ALIASES.has(host) && !isPrivate(path_.toLowerCase())) {
+    const canonical = new URL("https://play-turf.in");
+    canonical.pathname = requestUrl.pathname;
+    canonical.search = requestUrl.search;
+    res.statusCode = 308;
+    res.setHeader("Location", canonical.href);
+    res.end();
+    return;
+  }
   const ua = req.headers["user-agent"] || "";
   const accept = req.headers.accept || "";
   const wantsMarkdown = prefersMarkdown(accept);
