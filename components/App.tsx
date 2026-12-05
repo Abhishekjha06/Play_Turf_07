@@ -167,8 +167,9 @@ export default function App() {
                       <Route path="/privacy" element={<PrivacyPage />} />
                       <Route path="/offers" element={<Offers />} />
                       <Route path="/login" element={<Login />} />
+                      <Route path="/login/password" element={<Login method="password" />} />
                       <Route path="/signup" element={<Signup />} />
-                      <Route path="/auth/email/login" element={<Login method="email-code" />} />
+                      <Route path="/auth/email/login" element={<Login />} />
                       <Route path="/auth/email/register" element={<EmailOtp />} />
                       <Route path="/auth/phone/login" element={<Login method="phone" />} />
                       <Route path="/auth/reset-password" element={<ResetPassword />} />

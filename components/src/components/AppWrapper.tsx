@@ -9,7 +9,7 @@ import { MessageSquarePlus } from 'lucide-react';
 const AppWrapper: React.FC = () => {
     const [showSplash, setShowSplash] = useState(() => {
         if (typeof window === "undefined") return true;
-        return !/^\/(?:admin(?:\/|$)|(?:login|auth\/(?:callback|(?:email|phone)\/login))\/?$)/i.test(window.location.pathname);
+        return !/^\/(?:admin(?:\/|$)|(?:login(?:\/password)?|auth\/(?:callback|(?:email|phone)\/login))\/?$)/i.test(window.location.pathname);
     });
     const [feedbackOpen, setFeedbackOpen] = useState(false);
 

@@ -33,10 +33,16 @@ function fixture({ sendRetry = 0, sendStatus = 200, sendError, verifyStatus = 20
     if (url.pathname.endsWith("/otp")) return Response.json(sendError ? { error_code: sendError, code: sendStatus } : {}, { status: sendStatus });
     return Response.json({ access_token: "session", refresh_token: "refresh" }, { status: verifyStatus });
   });
-  const call = async (body, origin = env.APP_URL, authorization) => {
-    const res = { setHeader() {}, status(code) { this.code = code; return this; }, json(value) { this.value = value; } };
-    await serve({ method: "POST", headers: { origin, authorization, "x-forwarded-for": "192.0.2.1" }, body }, res);
-    return { code: res.code, value: res.value };
+  const call = async (body, origin = env.APP_URL, authorization, method = "POST") => {
+    const headers = {};
+    const res = {
+      setHeader(name, value) { headers[name.toLowerCase()] = value; },
+      status(code) { this.code = code; return this; },
+      json(value) { this.value = value; },
+      end() {},
+    };
+    await serve({ method, headers: { origin, authorization, "x-forwarded-for": "192.0.2.1" }, body }, res);
+    return { code: res.code, value: res.value, headers };
   };
   return { call, requests };
 }
@@ -52,15 +58,20 @@ test("admin metrics preserve authentication and authorization failures", async (
   }
 });
 
-test("login and registration send native OTP with distinct create intent and a CAPTCHA", async () => {
-  for (const mode of ["login", "register"]) {
+test("admin login, registration and customer email login send native OTP with the correct create intent", async () => {
+  for (const mode of ["login", "register", "continue"]) {
     const { call, requests } = fixture();
-    const response = await call({ ...base, mode, name: "Player Name" });
+    const response = await call({ ...base, mode, ...(mode === "register" ? { name: "Player Name" } : {}) });
     assert.equal(response.code, 200);
     assert.match(response.value.challenge, /^[\w-]{36}$/);
-    assert.equal(requests[0].body.create_user, mode === "register");
+    assert.equal(requests[0].body.create_user, mode !== "login");
     assert.equal(requests[0].body.email, "player@example.test");
     assert.equal(requests[0].body.gotrue_meta_security.captcha_token, "test-widget");
+    if (mode === "continue") {
+      assert.equal(requests[0].body.data, undefined);
+      const verified = await call({ ...base, mode, action: "verify", challenge: response.value.challenge, code: "654321" });
+      assert.equal(verified.value.access_token, "session");
+    }
   }
 });
 
@@ -94,6 +105,23 @@ test("email codes use the callback from an explicitly allowed app origin", async
   assert.equal((await call(base, alias + ".unrelated.test")).code, 403);
   assert.equal((await call(base, alias)).code, 200);
   assert.equal(requests[0].url.searchParams.get("redirect_to"), alias + "/auth/callback/");
+});
+
+test("a separately hosted frontend can preflight the OTP API only from an allowed origin", async () => {
+  const pages = "https://playturf.pages.test";
+  const { call, requests } = fixture({ allowedOrigins: pages });
+  const rejected = await call(undefined, pages + ".other.test", undefined, "OPTIONS");
+  assert.equal(rejected.code, 403);
+  assert.equal(rejected.headers["access-control-allow-origin"], undefined);
+  const preflight = await call(undefined, pages, undefined, "OPTIONS");
+  assert.equal(preflight.code, 204);
+  assert.equal(preflight.headers["access-control-allow-origin"], pages);
+  assert.equal(preflight.headers["access-control-allow-methods"], "POST");
+  assert.equal(preflight.headers.vary, "Origin");
+  assert.equal(requests.length, 0);
+  const sent = await call({ ...base, mode: "continue" }, pages);
+  assert.equal(sent.code, 200);
+  assert.equal(sent.headers["access-control-allow-origin"], pages);
 });
 
 test("verification requires a challenge, consumes it on success and refuses recovery mode", async () => {

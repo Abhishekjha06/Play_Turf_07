@@ -2,11 +2,11 @@
 
 ## Status and architecture
 
-The optional email-code flow is integrated into the existing React app, Vercel functions, and Supabase project. Both feature flags default to false. No hosted project settings, DNS records, mail, or production deployments were changed.
+The Email address option on the web app opens the email-code form. The Vercel endpoint requires `EMAIL_OTP_ENABLED=true` and its server configuration to send and verify codes. `VITE_EMAIL_OTP_ENABLED` controls the separate, optional registration form with a name field.
 
-For registration and sign-in, the app sends an email address and a Turnstile token to the same-origin Vercel endpoint. The endpoint reserves the request in Upstash Redis and forwards the token to Supabase Auth for validation. Supabase generates, sends via Resend SMTP, expires, and verifies the code. The browser adopts the resulting Supabase session through its existing client. Password sign-in, Google, and existing roles stay on their existing Supabase paths.
+For registration and sign-in, the app sends an email address and a Turnstile token to the Vercel endpoint. The endpoint reserves the request in Upstash Redis and forwards the token to Supabase Auth for validation. Supabase generates, sends via Resend SMTP, expires, and verifies the code. The browser adopts the resulting Supabase session through its existing client. Password sign-in is available from the secondary sign-in link.
 
-Registration requests set `create_user: true`. Sign-in requests set it to false. The profile migration inserts a verified user’s own customer profile once and preserves all fields if the profile already exists. The existing schema requires a 10-digit phone, so email-only registration uses the same `0000000000` fallback as the existing sign-in flow. Confirm that any production profile triggers and phone constraints allow that placeholder in staging.
+Customer email sign-in and registration can create accounts. Admin sign-in by email code uses existing accounts and still requires server-side admin authorization. The profile migration inserts a verified user’s own customer profile once and preserves all fields if the profile already exists. The existing schema uses `0000000000` as the contact-phone fallback for email-only accounts.
 
 Password recovery uses Supabase’s dedicated PKCE recovery link. The reset form requires the session issued by the recovery exchange, and a successful reset requests global Supabase logout. Supabase’s current Auth implementation uses the same token slot for magic-link login and password recovery, so the wrapper offers no recovery-code verification action. Email changes use Supabase’s secure confirmation links for the old and new inboxes. [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates), [Supabase Auth verification implementation](https://github.com/supabase/auth/blob/master/internal/api/verify.go).
 
@@ -26,7 +26,9 @@ Password recovery uses Supabase’s dedicated PKCE recovery link. The reset form
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Existing browser and Vercel Supabase configuration |
 | `APP_URL` | Primary origin for the Vercel OTP endpoint and QStash destination checks |
 | `EMAIL_OTP_ALLOWED_ORIGINS` | Optional comma-separated exact origins for the email-code endpoint, such as a Vercel alias. Add their callback URLs to Supabase and hostnames to Turnstile too |
-| `VITE_EMAIL_OTP_ENABLED`, `EMAIL_OTP_ENABLED` | Frontend and server feature flags |
+| `EMAIL_OTP_ENABLED` | Enables email OTP requests on Vercel |
+| `VITE_EMAIL_OTP_ENABLED` | Enables the optional standalone registration form |
+| `VITE_EMAIL_OTP_API_ORIGIN` | Build-time HTTPS origin of the Vercel API for a frontend deployed separately |
 | `VITE_TURNSTILE_SITE_KEY` | Public widget site key |
 | `AUTH_OTP_SECRET` | Server-only random secret of at least 32 bytes for hashing Redis identifiers |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Server-only Redis REST credentials |
@@ -37,13 +39,15 @@ Password recovery uses Supabase’s dedicated PKCE recovery link. The reset form
 
 The Turnstile secret belongs in Supabase Auth. The Resend SMTP password belongs in Supabase SMTP settings. `BOOKING_FROM_EMAIL` is reserved for a future booking email workflow.
 
+For a Cloudflare Pages frontend, set `VITE_EMAIL_OTP_API_ORIGIN=https://play-turf-abhishekjha06s-projects.vercel.app` in Pages and include the Pages origin in `APP_URL` or `EMAIL_OTP_ALLOWED_ORIGINS` on Vercel. The frontend uses `/api/email-otp/` with the trailing slash expected by Vercel. If you use a different API hostname, add it to `connect-src` in the frontend's Content Security Policy.
+
 ### Supabase Auth, Resend and Turnstile
 
 1. Verify the existing `play-turf.in` sending domain in Resend. Use the exact DNS records it shows for SPF and DKIM. Set DMARC according to the domain’s mail policy, and check that the production logo is publicly reachable over HTTPS with no authentication. Disable open and link tracking for authentication mail and test templates in the inbox clients PlayTurf supports. [Resend Supabase integration](https://resend.com/supabase).
 2. In Supabase Auth, enable Custom SMTP and set sender name `PlayTurf`, sender email `auth@play-turf.in`, host `smtp.resend.com`, port `465`, SMTP login `resend`, SMTP password to the Resend API key, and minimum resend interval to 60 seconds. Set the OTP length to 6 and Auth email OTP expiry to 300 seconds. That expiry also applies to email verification links, including recovery and email changes. Enable email confirmation and secure email change.
 3. In the Supabase template editor, install files from `supabase/templates`. Map `signup.html` to Confirm signup, `login.html` to Magic link or OTP, `recovery.html` to Reset password, and `email-change.html` to Change email address. Enable the Password changed notification and use `security.html`. The welcome worker uses `welcome.html`. The signup template retains a confirmation link for the existing password-registration flow. [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [Supabase templates](https://supabase.com/docs/guides/auth/auth-email-templates).
 4. Set the production Site URL to `https://play-turf.in`. List the exact deployed callback paths, including any existing slash variants used by the frontend: `/auth/callback`, `/auth/callback/`, and `/auth/reset-password/`. Use explicit staging origins on the staging project. Verify that the Google OAuth callback remains configured. Avoid wildcard preview origins.
-5. Create a Managed Turnstile widget for the exact deployment hostnames. Expose its site key in the app and enter its secret in Supabase Auth bot protection. Deploy the CAPTCHA-capable frontend before enabling native CAPTCHA, as it also affects existing password sign-in, account confirmation and recovery. Verify that an invalid and a replayed widget token both fail at Supabase. Enable both OTP flags only after the staging smoke checks pass. [Turnstile setup](https://developers.cloudflare.com/turnstile/get-started/), [Supabase Auth limits](https://supabase.com/docs/guides/auth/rate-limits).
+5. Create a Managed Turnstile widget for the exact deployment hostnames. Expose its site key in the app and enter its secret in Supabase Auth bot protection. Deploy the CAPTCHA-capable frontend before enabling native CAPTCHA, as it also affects password sign-in, account confirmation and recovery. Verify that invalid and replayed widget tokens fail at Supabase. Enable the production server flag after the staging smoke checks pass. [Turnstile setup](https://developers.cloudflare.com/turnstile/get-started/), [Supabase Auth limits](https://supabase.com/docs/guides/auth/rate-limits).
 6. In Upstash, use a Redis region near the Vercel function and Supabase project. The server uses Redis REST and atomic Lua operations. No JavaScript Redis client was present in the Vercel app; installing the Upstash packages failed under the workspace network restriction, so the checked-in implementation uses the Redis REST commands without adding dependencies.
 
 ### Google and SMS sign-in

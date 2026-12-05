@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { emailOtpEndpoint } from "@/lib/email-otp";
 import { getSupabase } from "@/lib/supabase";
 
 const rows = [
@@ -26,7 +27,7 @@ export default function EmailAuthMetrics() {
       const supabase = await getSupabase();
       const { data } = await supabase.auth.getSession();
       if (!data.session) throw new Error();
-      const response = await fetch("/api/email-otp", {
+      const response = await fetch(emailOtpEndpoint, {
         method: "POST",
         headers: { Authorization: "Bearer " + data.session.access_token, "Content-Type": "application/json" },
         body: JSON.stringify({ action: "metrics" }),

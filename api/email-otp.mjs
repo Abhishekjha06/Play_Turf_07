@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import { createOtpLimits } from "../server/email-otp-limits.mjs";
 
-const modes = new Set(["login", "register"]);
+const modes = new Set(["login", "register", "continue"]);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const challengePattern = /^[0-9a-f-]{36}$/;
 const tokenPattern = /^[0-9]{6}$/;
@@ -39,17 +39,24 @@ function createRedis(url, token, transport) {
 export function createEmailOtpHandler(env, transport = fetch) {
   return async function emailOtp(req, res) {
     res.setHeader("Cache-Control", "no-store");
-    if (req.method !== "POST") return reply(res, 405, { error: "method" });
-    if (env.EMAIL_OTP_ENABLED !== "true" || !env.APP_URL || !env.VITE_SUPABASE_URL ||
-        !env.VITE_SUPABASE_ANON_KEY || !env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN ||
-        (env.AUTH_OTP_SECRET?.length ?? 0) < 32) {
-      return reply(res, 503, { error: "unavailable" });
-    }
+    res.setHeader("Vary", "Origin");
+    if (req.method !== "POST" && req.method !== "OPTIONS") return reply(res, 405, { error: "method" });
+    if (!env.APP_URL) return reply(res, 503, { error: "unavailable" });
     try {
       const origins = [env.APP_URL, ...(env.EMAIL_OTP_ALLOWED_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean)]
         .map(value => new URL(value).origin);
       const origin = req.headers.origin;
       if (!origins.includes(origin)) return reply(res, 403, { error: "origin" });
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      if (req.method === "OPTIONS") {
+        res.setHeader("Access-Control-Allow-Methods", "POST");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+        return res.status(204).end();
+      }
+      if (env.EMAIL_OTP_ENABLED !== "true" || !env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY ||
+          !env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN || (env.AUTH_OTP_SECRET?.length ?? 0) < 32) {
+        return reply(res, 503, { error: "unavailable" });
+      }
       const ip = env.VERCEL
         ? req.headers["x-forwarded-for"]
         : req.socket?.remoteAddress;
@@ -117,7 +124,7 @@ export function createEmailOtpHandler(env, transport = fetch) {
         const security = { gotrue_meta_security: { captcha_token: input.captcha } };
         const payload = {
           email,
-          create_user: input.mode === "register",
+          create_user: input.mode !== "login",
           ...(input.mode === "register" && { data: { full_name: name } }),
           ...security,
         };

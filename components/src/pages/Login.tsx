@@ -7,7 +7,7 @@ import { MobileShell } from "@/layout/MobileShell";
 import { BackButton } from "@/layout/BackButton";
 import { EmailOtpForm } from "@/pages/EmailOtp";
 import { PhoneForm } from "@/pages/PhoneOtp";
-import { emailOtpEnabled, safeAuthReturn } from "@/lib/email-otp";
+import { safeAuthReturn } from "@/lib/email-otp";
 import { getAdminReturn, saveOAuthReturn } from "@/lib/admin-auth-return";
 import { getSupabase } from "@/lib/supabase";
 import { refreshUser } from "@/lib/auth";
@@ -23,14 +23,13 @@ import { trackEvent, identifyUser } from "@/lib/analytics";
 
 
 
-const Login = ({ method = "email" }: { method?: "email" | "phone" | "email-code" }) => {
+const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }) => {
   const navigate = useNavigate();
   const { pathname, search, state } = useLocation();
   const adminReturn = getAdminReturn(search);
   const returnTo = adminReturn ?? safeAuthReturn(state?.from);
   const adminQuery = adminReturn ? `?${new URLSearchParams({ next: adminReturn })}` : "";
   const usingPhone = method === "phone";
-  const usingEmailCode = method === "email-code" && emailOtpEnabled;
   const methodLink = "flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold text-soft hover:bg-white/5 aria-[current=true]:bg-primary/15 aria-[current=true]:text-foreground";
   useSeo({
     title: adminReturn ? "Admin Sign In" : "Sign In",
@@ -248,17 +247,16 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "email-code"
                 <h2 className="text-lg font-semibold">Sign in with SMS</h2>
                 <PhoneForm />
               </section>
-            ) : usingEmailCode ? (
+            ) : method === "email" ? (
               <section className="rounded-3xl border border-white/10 bg-panel-2/80 p-5 text-left">
                 <EmailOtpForm mode="login" />
-                <Link to={`/login${adminQuery}`} state={state} className="mt-4 inline-block text-sm text-primary underline">
-                  Use email and password
+                <Link to={`/login/password${adminQuery}`} state={state} className="mt-4 inline-block text-sm text-primary underline">
+                  Use a password instead
                 </Link>
               </section>
             ) : (
               <>
                 <form onSubmit={handleSubmit(onSubmit)} className="rounded-3xl border border-white/10 bg-panel-2/80 p-5 text-left space-y-3">
-                  {method === "email-code" && <p role="status" className="text-sm text-soft">Email codes are currently unavailable. You can sign in with your password.</p>}
                   <div>
                     <label htmlFor="login-email" className="block text-xs font-medium text-soft mb-1">Email Address</label>
                     <input
@@ -313,7 +311,7 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "email-code"
                   >
                     {loading ? "Signing in..." : "Sign In"}
                   </button>
-                  {emailOtpEnabled && <Link to={`/auth/email/login${adminQuery}`} state={state} className="block text-center text-sm text-primary underline">Email me a code</Link>}
+                  <Link to={`/login${adminQuery}`} state={state} className="block text-center text-sm text-primary underline">Use an email code instead</Link>
                 </form>
 
                 {unconfirmedEmail && (

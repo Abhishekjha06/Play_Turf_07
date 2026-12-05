@@ -53,6 +53,7 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const adminReturn = mode === "login" ? getAdminReturn(location.search) : undefined;
+  const requestMode = mode === "login" && !adminReturn ? "continue" : mode;
 
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -104,8 +105,10 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
     try {
       const destination = email.trim().toLowerCase();
       const result = await otpRequest<{ challenge: string; retryAfter: number }>({
-        action: "send", mode, email: destination, name: name.trim(), captcha,
+        action: "send", mode: requestMode, email: destination, captcha,
+        ...(mode === "register" ? { name: name.trim() } : {}),
       });
+      if (!result?.challenge || !Number.isFinite(result.retryAfter)) throw new EmailOtpError("unavailable");
       const time = Date.now();
       setNow(time);
       setCooldown(time + result.retryAfter * 1000);
@@ -123,15 +126,15 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
   const verify = () => run(async () => {
     if (!challenge || !/^\d{6}$/.test(code.join("")) || Date.now() < lockUntil) return;
     const result = await otpRequest<{ access_token?: string; refresh_token?: string }>({
-      action: "verify", mode, email, challenge, code: code.join(""),
+      action: "verify", mode: requestMode, email, challenge, code: code.join(""),
     });
     setCode(emptyCode());
     if (!result.access_token || !result.refresh_token) throw new EmailOtpError("unavailable");
     const supabase = await getSupabase();
-    const { error: sessionError } = await supabase.auth.setSession({
+    const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
       access_token: result.access_token, refresh_token: result.refresh_token,
     });
-    if (sessionError) throw new EmailOtpError("unavailable");
+    if (sessionError || !sessionData.session || !sessionData.user?.email_confirmed_at) throw new EmailOtpError("unavailable");
     saveOAuthReturn();
     const { data: created, error: profileError } = adminReturn
       ? { data: false, error: null } : await supabase.rpc("ensure_email_otp_profile");
@@ -139,7 +142,7 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
     await refreshUser();
     toast.success("Email verified");
     const from = safeAuthReturn(location.state?.from);
-    navigate(mode === "login" ? adminReturn ?? from : created && from === "/" ? "/avatar" : from, { replace: true });
+    navigate(adminReturn ?? (created && from === "/" ? "/avatar" : from), { replace: true });
   });
 
   const changeEmail = () => {
@@ -165,41 +168,48 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
 
   return (
     <>
-          {(challenge || mode === "login") && <h2 className="mb-3 text-lg font-semibold">
-            {challenge ? "Verify your email" : labels.login}
-          </h2>}
-          {challenge && <p className="mb-4 text-sm text-muted-foreground">Enter the code sent to {destination}.</p>}
-          <form onSubmit={submit} className="space-y-4">
-            <fieldset disabled={busy} className="space-y-4">
-              {requestStep ? (
+      {(challenge || mode === "login") && <h2 className="mb-3 text-lg font-semibold">
+        {challenge ? "Verify your email" : labels.login}
+      </h2>}
+      {challenge && <p className="mb-4 text-sm text-muted-foreground">
+        {resendOpen ? `Request a new code for ${destination}.` : `Enter the six-digit code from your email at ${destination}.`}
+      </p>}
+      <form onSubmit={submit} className="space-y-4">
+        <fieldset disabled={busy} className="space-y-4">
+          {requestStep ? (
+            <>
+              {!challenge && (
                 <>
-                  {!challenge && (
-                    <>
-                {mode === "register" && <div className="space-y-2"><Label htmlFor="otp-name">Full name</Label>
-                  <Input id="otp-name" autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} /></div>}
-                <div className="space-y-2"><Label htmlFor="otp-email">Email address</Label>
-                  <Input id="otp-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} /></div>
+                  {mode === "register" && <div className="space-y-2">
+                    <Label htmlFor="otp-name">Full name</Label>
+                    <Input id="otp-name" autoComplete="name" required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} />
+                  </div>}
+                  <div className="space-y-2">
+                    <Label htmlFor="otp-email">Email address</Label>
+                    <Input id="otp-email" type="email" autoComplete="email" placeholder="you@gmail.com" required maxLength={254}
+                      value={email} onChange={e => setEmail(e.target.value)} data-sentry-mask className="ph-no-capture" />
+                  </div>
+                </>
+              )}
+              <AuthTurnstile key={widgetVersion} onToken={setCaptcha} onError={captchaError} />
+              {!turnstileConfigured && <p role="alert" className="text-sm text-destructive">{messages.unavailable}</p>}
               </>
-            )}
-            <AuthTurnstile key={widgetVersion} onToken={setCaptcha} onError={captchaError} />
-            {!turnstileConfigured && <p role="alert" className="text-sm text-destructive">{messages.unavailable}</p>}
-          </>
-        ) : <OtpInput value={code} onChange={setCode} />}
-      </fieldset>
-      {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button className="w-full" type="submit" disabled={busy || (requestStep ? !captcha || remaining > 0 : code.some(digit => !digit) || locked > 0)}>
-        {busy ? "Please wait…" : !requestStep ? "Verify and continue"
-          : remaining ? `Send available in ${remaining}s` : challenge ? "Resend code" : "Send code"}
-      </Button>
-    </form>
-    {challenge && <div className="mt-4 flex flex-wrap justify-between gap-3 text-sm">
-      <Button variant="link" className="h-auto p-0" disabled={busy} onClick={changeEmail}>Change email</Button>
-      <Button variant="link" className="h-auto p-0" disabled={busy || (!resendOpen && remaining > 0)}
-        onClick={() => { setCaptcha(""); setResendOpen(value => !value); }}>
-        {resendOpen ? "Back to verification" : remaining ? `Resend in ${remaining}s` : "Resend OTP"}
-      </Button>
-    </div>}
+          ) : <OtpInput value={code} onChange={setCode} />}
+        </fieldset>
+        {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <Button className="w-full" type="submit" disabled={busy || (requestStep ? !captcha || remaining > 0 : code.some(digit => !digit) || locked > 0)}>
+          {busy ? "Please wait…" : !requestStep ? "Verify and continue"
+            : remaining ? `Send available in ${remaining}s` : challenge ? "Resend code" : "Send code"}
+        </Button>
+      </form>
+      {challenge && <div className="mt-4 flex flex-wrap justify-between gap-3 text-sm">
+        <Button variant="link" className="h-auto p-0" disabled={busy} onClick={changeEmail}>Change email</Button>
+        <Button variant="link" className="h-auto p-0" disabled={busy || (!resendOpen && remaining > 0)}
+          onClick={() => { setCaptcha(""); setResendOpen(value => !value); }}>
+          {resendOpen ? "Back to verification" : remaining ? `Resend in ${remaining}s` : "Resend code"}
+        </Button>
+      </div>}
     </>
   );
 }
