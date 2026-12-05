@@ -892,6 +892,11 @@ PlayTurf is designed for rapid delivery using automated CI/CD pipelines.
    - To enable the database-backed engine and sitemap, finish applying the remaining SEO migrations and set `VITE_SEO_ENGINE_ENABLED=1` and `VITE_SEO_SITEMAP_ENABLED=1` before deploying.
    - Apply `supabase_booking_reliability.sql` after the admin hardening migration and before deploying the demo booking and admin dashboard changes.
 
+3. **Frontend Deployment on Cloudflare Pages**:
+   - Set the project root to `components`, the build command to `npm run build`, and the output directory to `dist`.
+   - Set the frontend environment variables listed above. Use the public site URL for `VITE_SITE_ORIGIN`.
+   - The Pages build publishes the Vite frontend. The server functions under `api/` use the Vercel deployment.
+
 ---
 
 ## 15. Future Enhancements
