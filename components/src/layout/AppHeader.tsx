@@ -3,13 +3,15 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { MascotAvatar } from "@/ui/MascotAvatar";
 import { CoolThemeToggle } from "@/ui/CoolThemeToggle";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
 import { fadeSlideDown } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import type { EventBanner } from "@/lib/api/eventBanners";
+import { useSlotAlertNotifications } from "@/hooks/use-slot-alert-notifications";
+import { getSupabase } from "@/lib/supabase";
 
 /** Auto-rotation interval for the event banner backdrop (ms). */
 const BANNER_ROTATE_MS = 5000;
@@ -104,6 +106,28 @@ function CollapsingHeader({
   const [activeFilter, setActiveFilter] = useState<NotificationCategory | "All">("All");
   const [selectedNotifForDetail, setSelectedNotifForDetail] = useState<AppNotification | null>(null);
 
+  const {
+  notifications: slotAlertNotifications,
+  markAsRead: markSlotAlertAsRead,
+  markAllAsRead: markAllSlotAlertsAsRead,
+} = useSlotAlertNotifications(user?.user_id);
+
+const allNotifications = useMemo(() => {
+  return [...notifications, ...slotAlertNotifications].sort(
+    (a, b) =>
+      new Date(b.timestamp).getTime() -
+      new Date(a.timestamp).getTime()
+  );
+}, [notifications, slotAlertNotifications]);
+
+const markAllNotificationsAsRead = useCallback(() => {
+  // Existing localStorage notifications.
+  markAllAsRead();
+
+  // New Supabase notifications.
+  void markAllSlotAlertsAsRead();
+}, [markAllSlotAlertsAsRead]);
+
   useEffect(() => {
     // Initial load
     setNotifications(getNotifications());
@@ -119,10 +143,10 @@ function CollapsingHeader({
     };
 
     const handleOpenNotif = () => {
-      setIsNotifOpen(true);
-      setIsBlinking(false);
-      markAllAsRead();
-    };
+    setIsNotifOpen(true);
+    setIsBlinking(false);
+    markAllNotificationsAsRead();
+  };
 
     window.addEventListener("notifications_updated", handleUpdate);
     window.addEventListener("notification_blink", handleBlink);
@@ -132,14 +156,19 @@ function CollapsingHeader({
       window.removeEventListener("notification_blink", handleBlink);
       window.removeEventListener("open_notifications", handleOpenNotif);
     };
-  }, []);
+  }, [markAllNotificationsAsRead]);
 
-  const unreadCount = notifications.filter(n => !n.isRead).length;
+  const unreadCount = allNotifications.filter(
+    (n) => !n.isRead
+  ).length;
 
   const filteredNotifications = useMemo(() => {
-    if (activeFilter === "All") return notifications;
-    return notifications.filter(n => getCategoryForType(n.type) === activeFilter);
-  }, [notifications, activeFilter]);
+    if (activeFilter === "All") return allNotifications;
+
+    return allNotifications.filter(
+      (n) => getCategoryForType(n.type) === activeFilter
+    );
+  }, [allNotifications, activeFilter]);
 
   const getButtonLabelForDeepLink = (deepLink?: string) => {
     if (!deepLink) return "View Details";
@@ -149,6 +178,63 @@ function CollapsingHeader({
     if (deepLink.startsWith("/offers")) return "View Offer";
     return "Go to Page";
   };
+
+  const openSlotAlert = async (notif: AppNotification) => {
+  // Mark the alert as read.
+  if (notif.sourceId) {
+    void markSlotAlertAsRead(notif.sourceId);
+  }
+
+  if (
+    !notif.turfDbId ||
+    !notif.sport ||
+    !notif.reminderDate ||
+    !notif.startTime
+  ) {
+    toast.error("Booking information is incomplete.");
+    return;
+  }
+
+  try {
+    const supabase = await getSupabase();
+
+    // Convert internal database turf ID to app-facing turf ID.
+    const { data: turf, error } = await supabase
+            .from("turfs")
+            .select("id")
+            .eq("new_id", notif.turfDbId)
+            .maybeSingle();
+
+          if (error) throw error;
+
+          if (!turf?.id) {
+            throw new Error("Could not find this turf.");
+          }
+
+          const params = new URLSearchParams({
+            sport: notif.sport,
+            date: notif.reminderDate,
+            time: notif.startTime.slice(0, 5),
+            alert: notif.sourceId,
+          });
+
+          setIsNotifOpen(false);
+
+          navigate(
+            `/booking/new/${encodeURIComponent(String(turf.id))}?${params.toString()}`,
+            {
+              state: {
+                turfDbId: notif.turfDbId,
+                selectedSport: notif.sport,
+                reminderAlertId: notif.sourceId,
+              },
+            }
+          );
+        } catch (error) {
+          console.error("Failed to open slot alert:", error);
+          toast.error("Unable to open this booking. Please try again.");
+        }
+      };                                    
 
   return (
     <>
@@ -264,7 +350,7 @@ function CollapsingHeader({
                 onClick={() => {
                   setIsNotifOpen(true);
                   setIsBlinking(false);
-                  markAllAsRead();
+                  markAllNotificationsAsRead();
                 }}
                 animate={isBlinking ? {
                   rotate: [0, -15, 15, -15, 15, -10, 10, -5, 5, 0],
@@ -408,7 +494,7 @@ function CollapsingHeader({
               <div className="px-4.5 py-2.5 bg-panel-2 flex items-center justify-between text-xs font-extrabold uppercase tracking-wider">
                 <button
                   onClick={() => {
-                    markAllAsRead();
+                    markAllNotificationsAsRead();
                     toast.success("All marked as read");
                   }}
                   className="text-primary hover:underline cursor-pointer border-none bg-transparent"
@@ -418,7 +504,9 @@ function CollapsingHeader({
                 <button
                   onClick={() => {
                     clearNotifications();
-                    toast.info("Notifications cleared");
+                    toast.info(
+                      "Local notifications cleared. Slot availability alerts are retained."
+                    );
                   }}
                   className="text-destructive hover:underline cursor-pointer border-none bg-transparent"
                 >
@@ -440,6 +528,11 @@ function CollapsingHeader({
                       <div
                         key={notif.id}
                         onClick={() => {
+                          if (notif.source === "slot_alert") {
+                            void openSlotAlert(notif);
+                            return;
+                          }
+
                           if (isPromoOffer) {
                             setSelectedNotifForDetail(notif);
                           } else if (notif.booking_id) {
@@ -473,6 +566,22 @@ function CollapsingHeader({
                           {notif.title}
                         </h4>
                         <p className="mt-1 text-xs text-muted-foreground leading-relaxed font-semibold">{notif.body}</p>
+                        {notif.source === "slot_alert" && (
+                        <p className="mt-2 text-[11px] font-bold text-primary">
+                          {notif.sport?.toUpperCase()}
+                          {notif.reminderDate &&
+                            ` • ${new Date(
+                              `${notif.reminderDate}T00:00:00`
+                            ).toLocaleDateString()}`}
+                          {notif.startTime &&
+                            ` • ${new Date(
+                              `1970-01-01T${notif.startTime}`
+                            ).toLocaleTimeString([], {
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}`}
+                        </p>
+                      )}
                       </div>
                     );
                   })

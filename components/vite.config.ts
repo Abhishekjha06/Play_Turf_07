@@ -206,7 +206,7 @@ export default defineConfig(({ mode }) => ({
         prefer_related_applications: false,
       },
       devOptions: {
-        enabled: false,
+        enabled: true,
       },
     }),
   ].filter(Boolean),

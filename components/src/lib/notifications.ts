@@ -2,6 +2,7 @@ export type NotificationType =
   | "booking_confirmed"
   | "booking_cancelled"
   | "booking_reminder"
+  | "slot_available"
   | "promotional_offer"
   | "discount_coupon"
   | "tournament_announcement"
@@ -31,6 +32,12 @@ export interface AppNotification {
   deepLink?: string;
   expiryDate?: string;
   targetAudience?: string; // "All Users", "Selected Users", "User Segments"
+  source?: "local" | "slot_alert";//for available slots
+  sourceId?: string;//for available slots
+  sport?: string;//for available slots
+  reminderDate?: string;//for available slots
+  startTime?: string;//for available slots
+  turfId?: number;//for available slots
 }
 
 export function getCategoryForType(type: NotificationType): NotificationCategory {
@@ -52,6 +59,10 @@ export function getCategoryForType(type: NotificationType): NotificationCategory
     case "maintenance_notice":
     case "feature_update":
       return "System Updates";
+    
+    case "slot_available":
+      return "Bookings";
+
     default:
       return "Announcements";
   }

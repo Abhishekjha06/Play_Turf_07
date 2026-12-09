@@ -1,9 +1,12 @@
 import { useSeo } from "@/hooks/use-seo";
-import { useEffect, useMemo, useState } from "react";
+
 import { useNavigate, useParams, useLocation,   useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { getSupabase } from "@/lib/supabase";
-import PushNotificationSettings from "@/components/PushNotificationSettings";
+import {
+  enablePushNotifications,
+  isPushNotificationsEnabled,
+} from "@/lib/pushNotifications";
 import {
     CheckCircle2,
     CreditCard,
@@ -28,6 +31,7 @@ import { TeamManagerModal } from "@/cricket/components/TeamManagerModal";
 import { ExclusiveTabs } from "@/ui/exclusive-tab";
 import { bookingSchema } from "@/lib/validations";
 import { trackEvent } from "@/lib/analytics";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 // Extracted Components
 import { BookingDateSelect } from "@/booking/BookingDateSelect";
@@ -100,7 +104,12 @@ const BookingContent = () => {
 
     const [searchParams] = useSearchParams();
 
+
+
     const sportFromUrl = searchParams.get("sport") || "";
+    const dateFromUrl = searchParams.get("date") || "";
+    const timeFromUrl = (searchParams.get("time") || "").slice(0, 5);
+    const alertFromUrl = searchParams.get("alert") || "";
 
     const [turf, setTurf] = useState<Turf | null>(null);
 
@@ -115,19 +124,57 @@ const BookingContent = () => {
     const { user } = useAuth();
     const cricket = useCricketBooking();
 
-    const dates = useMemo(dateLabels, []);
+    const dates = useMemo(() => {
+    const result = dateLabels();
+
+    // Include the notification date even when it is outside
+    // the normal date selection window.
+    if (
+        dateFromUrl &&
+        !result.some((item) => item.iso === dateFromUrl)
+    ) {
+        const targetDate = new Date(`${dateFromUrl}T00:00:00`);
+
+        if (!Number.isNaN(targetDate.getTime())) {
+        result.push({
+            iso: dateFromUrl,
+            day: targetDate
+            .toLocaleDateString(undefined, { weekday: "short" })
+            .toUpperCase(),
+            num: String(targetDate.getDate()),
+        });
+
+        result.sort((a, b) => a.iso.localeCompare(b.iso));
+        }
+    }
+
+    return result;
+    }, [dateFromUrl]);
 
     const turfDbId = turf?.new_id;
     const [remindedSlots, setRemindedSlots] = useState<string[]>([]);///reminded slot remider
 
+
+    const [showPushOptIn, setShowPushOptIn] = useState(false);
+
+    const [pendingReminderSlot, setPendingReminderSlot] =
+    useState<string | null>(null);
+
+    const [pushEnableLoading, setPushEnableLoading] = useState(false);
+
+    const [pushEnableError, setPushEnableError] = useState("");
     const [step, setStep] = useState<Step>("pick");
     const [date, setDate] = useState(() => {
-        // Honor ?date= from the turf detail page — only when it matches a
-        // pickable day; anything else falls back to today.
-        const fromUrl = searchParams.get("date") || "";
-        return dates.some((d) => d.iso === fromUrl) ? fromUrl : dates[0].iso;
+    // Honor the notification or turf detail URL date
+    // only when it matches a pickable day.
+        return dates.some((d) => d.iso === dateFromUrl)
+            ? dateFromUrl
+            : dates[0].iso;
     });
+
     const [slot, setSlot] = useState<string | null>(null);
+
+    const autoOpenedAlertRef = useRef<string | null>(null);
     const [hours, setHours] = useState(1);
     const [booking, setBooking] = useState<TurfBooking | null>(null);
     const [managerOpen, setManagerOpen] = useState(false);
@@ -390,7 +437,127 @@ const BookingContent = () => {
     }
  //
  /// slot reminder
- const handleToggleReminder = async (slot: string) => {
+ 
+const saveSlotReminder = async (
+  slot: string,
+  pushEnabled: boolean
+): Promise<boolean> => {
+  try {
+    const supabase = await getSupabase();
+
+    const {
+      data: { user: authUser },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !authUser?.id) {
+      toast.error("Please login to set a reminder.");
+      return false;
+    }
+
+    const userId = authUser.id;
+
+    const { error } = await supabase
+      .from("slot_reminders")
+      .insert({
+        user_id: userId,
+        turf_id: turfDbId,
+        sport: selectedSport,
+        reminder_date: date,
+        start_time: slot,
+        push_enabled: pushEnabled,
+        whatsapp_enabled: false,
+      });
+
+    // Handle an already-existing active reminder.
+    if (error?.code === "23505") {
+      const { error: updateError } = await supabase
+        .from("slot_reminders")
+        .update({ push_enabled: pushEnabled })
+        .eq("user_id", userId)
+        .eq("turf_id", turfDbId)
+        .eq("sport", selectedSport)
+        .eq("reminder_date", date)
+        .eq("start_time", slot)
+        .eq("status", "active");
+
+      if (updateError) throw updateError;
+    } else if (error) {
+      throw error;
+    }
+
+    setRemindedSlots((prev) =>
+      prev.includes(slot) ? prev : [...prev, slot]
+    );
+
+    toast.success(
+      pushEnabled
+        ? "Reminder set. Push notifications enabled."
+        : "Reminder set. You'll receive in-app alerts."
+    );
+
+    return true;
+  } catch (error) {
+    console.error("Reminder save error:", error);
+    toast.error("Unable to save reminder.");
+    return false;
+  }
+};
+
+
+// User chooses to enable browser notifications.
+const handleEnablePushAndSaveReminder = async () => {
+  if (!pendingReminderSlot) return;
+
+  setPushEnableLoading(true);
+  setPushEnableError("");
+
+  try {
+    await enablePushNotifications();
+
+    const saved = await saveSlotReminder(
+      pendingReminderSlot,
+      true
+    );
+
+    if (saved) {
+      setPendingReminderSlot(null);
+      setShowPushOptIn(false);
+    } else {
+      setPushEnableError(
+        "Notifications were enabled, but the reminder could not be saved. Please try again."
+      );
+    }
+  } catch (error) {
+    setPushEnableError(
+      error instanceof Error
+        ? error.message
+        : "Could not enable push notifications."
+    );
+  } finally {
+    setPushEnableLoading(false);
+  }
+};
+
+
+// User chooses not to enable browser notifications.
+const handleSaveReminderWithoutPush = async () => {
+  if (!pendingReminderSlot) return;
+
+  const saved = await saveSlotReminder(
+    pendingReminderSlot,
+    false
+  );
+
+  if (saved) {
+    setPendingReminderSlot(null);
+    setShowPushOptIn(false);
+  }
+};
+
+
+// Main reminder toggle.
+const handleToggleReminder = async (slot: string) => {
   if (!turfDbId || !date || !selectedSport) {
     toast.error("Missing slot information.");
     return;
@@ -412,6 +579,7 @@ const BookingContent = () => {
     const userId = authUser.id;
     const isSet = remindedSlots.includes(slot);
 
+    // Cancel an existing reminder.
     if (isSet) {
       const { error } = await supabase
         .from("slot_reminders")
@@ -433,32 +601,26 @@ const BookingContent = () => {
       return;
     }
 
-    const { error } = await supabase
-      .from("slot_reminders")
-      .insert({
-        user_id: userId,
-        turf_id: turfDbId,
-        sport: selectedSport,
-        reminder_date: date,
-        start_time: slot,
-        push_enabled: true,
-        whatsapp_enabled: false,
-      });
+    // Check whether push notifications are already enabled.
+    const pushEnabled = await isPushNotificationsEnabled();
 
-    if (error && error.code !== "23505") {
-      throw error;
+    if (pushEnabled) {
+      // Existing subscription: save immediately, no prompt.
+      await saveSlotReminder(slot, true);
+      return;
     }
 
-    setRemindedSlots((prev) =>
-      prev.includes(slot) ? prev : [...prev, slot]
-    );
+    // No active subscription: ask the user.
+    setPendingReminderSlot(slot);
+    setPushEnableError("");
+    setShowPushOptIn(true);
 
-    toast.success("Reminder set.");
   } catch (error) {
     console.error("Reminder error:", error);
     toast.error("Unable to update reminder.");
   }
 };
+
  ///
 
     const proceed = async () => {
@@ -722,9 +884,7 @@ const BookingContent = () => {
                         </section>
 
                         {/* Extracted Date & Time Component */}
-                        <div className="mb-4">
-                            <PushNotificationSettings />
-                        </div>
+                       
                         <BookingDateSelect
                             dates={dates}
                             date={date}
@@ -885,6 +1045,91 @@ const BookingContent = () => {
 
                 </DialogContent>
                 </Dialog>
+
+                {/* slot reminder opt-in popup*/}
+                
+                {/* PUSH NOTIFICATION OPT-IN */}
+                <Dialog
+                open={showPushOptIn}
+                onOpenChange={(open) => {
+                    if (open) {
+                    setShowPushOptIn(true);
+                    return;
+                    }
+
+                    if (pushEnableLoading) return;
+
+                    // Closing the dialog means save without browser push.
+                    if (pendingReminderSlot) {
+                    void handleSaveReminderWithoutPush();
+                    } else {
+                    setShowPushOptIn(false);
+                    }
+                }}
+                >
+                <DialogContent className="w-[calc(100%-24px)] max-w-[380px] rounded-2xl p-5">
+
+                    <DialogHeader>
+                    <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+                        <BellRing className="h-6 w-6 text-primary" />
+                    </div>
+
+                    <DialogTitle>
+                        Get slot availability alerts
+                    </DialogTitle>
+                    </DialogHeader>
+
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                    Get notified whenever your selected slot becomes available.
+                    Enable browser notifications to receive alerts even when
+                    PlayTurf is not open.
+                    </p>
+
+                    {pushEnableError && (
+                    <p
+                        role="alert"
+                        className="rounded-lg bg-red-500/10 p-3 text-sm text-red-500"
+                    >
+                        {pushEnableError}
+                    </p>
+                    )}
+
+                    <div className="mt-3 flex flex-col gap-2">
+
+                    <button
+                        type="button"
+                        onClick={handleEnablePushAndSaveReminder}
+                        disabled={pushEnableLoading}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground disabled:opacity-60"
+                    >
+                        {pushEnableLoading ? (
+                        "Enabling notifications..."
+                        ) : (
+                        <>
+                            <BellRing className="h-4 w-4" />
+                            Enable notifications
+                        </>
+                        )}
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={handleSaveReminderWithoutPush}
+                        disabled={pushEnableLoading}
+                        className="w-full rounded-xl border border-border px-4 py-3 text-sm font-semibold text-foreground disabled:opacity-60"
+                    >
+                        Not now
+                    </button>
+
+                    </div>
+
+                    <p className="text-center text-xs text-muted-foreground">
+                    You can still receive in-app slot alerts without enabling browser notifications.
+                    </p>
+
+                </DialogContent>
+                </Dialog>
+
 
                 <TeamManagerModal
                 open={managerOpen}

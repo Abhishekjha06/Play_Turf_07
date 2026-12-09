@@ -112,3 +112,73 @@ export async function enablePushNotifications(): Promise<void> {
     );
   }
 }
+
+
+/**
+ * Checks whether push notifications are fully enabled
+ * for the current browser and authenticated user.
+ */
+export async function isPushNotificationsEnabled(): Promise<boolean> {
+  try {
+    if (
+      typeof window === "undefined" ||
+      !("Notification" in window) ||
+      Notification.permission !== "granted"
+    ) {
+      return false;
+    }
+
+    if (
+      !("serviceWorker" in navigator) ||
+      !("PushManager" in window)
+    ) {
+      return false;
+    }
+
+    const supabase = await getSupabase();
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return false;
+    }
+
+    // Get the Service Worker registered for this page.
+    const registration =
+      await navigator.serviceWorker.getRegistration();
+
+    if (!registration?.active) {
+      return false;
+    }
+
+    // Check this browser's actual subscription.
+    const subscription =
+      await registration.pushManager.getSubscription();
+
+    if (!subscription) {
+      return false;
+    }
+
+    // Confirm the same endpoint is active in Supabase.
+    const { data, error } = await supabase
+      .from("push_subscriptions")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("endpoint", subscription.endpoint)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (error) {
+      console.warn("Push subscription check failed:", error);
+      return false;
+    }
+
+    return !!data;
+  } catch (error) {
+    console.warn("Could not verify push notification status:", error);
+    return false;
+  }
+}

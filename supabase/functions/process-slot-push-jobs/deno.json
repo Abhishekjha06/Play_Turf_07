@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "@supabase/server": "npm:@supabase/server@^1",
+    "@block65/webcrypto-web-push": "npm:@block65/webcrypto-web-push@2.0.0"
+  }
+}
