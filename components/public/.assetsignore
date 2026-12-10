@@ -1,0 +1,5 @@
+**/*.map
+**/*.br
+**/*.gz
+**/node_modules/
+**/.env*

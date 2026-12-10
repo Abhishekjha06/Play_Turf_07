@@ -2,7 +2,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
-import viteCompression from "vite-plugin-compression";
 import { visualizer } from "rollup-plugin-visualizer";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -26,24 +25,6 @@ export default defineConfig(({ mode }) => ({
     react(),
     mode === "development" && componentTagger(),
 
-    // BUILD-2: gzip + brotli compression for static assets (build-only)
-    mode === "production" &&
-      viteCompression({
-        algorithm: "gzip",
-        threshold: 1024,
-        outputDir: ".",
-        deleteOriginFile: false,
-        filter: /\.(js|mjs|json|css|html|svg)$/,
-      }),
-    mode === "production" &&
-      viteCompression({
-        algorithm: "brotliCompress",
-        threshold: 1024,
-        outputDir: ".",
-        deleteOriginFile: false,
-        filter: /\.(js|mjs|json|css|html|svg)$/,
-      }),
-
     // BUILD-3: bundle visualizer (only in analyze mode)
     mode === "analyze" &&
       visualizer({
@@ -59,11 +40,35 @@ export default defineConfig(({ mode }) => ({
       strategies: "generateSW",
       workbox: {
         importScripts: ["push-sw.js"],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api/, /^\/admin/, /^\/(?:login|auth)(?:\/|\?|$)/, /^\/client\/login/, /^\/sitemap\.xml(?:\?|$)/],
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
+        sourcemap: false,
+        navigateFallback: "",
+        directoryIndex: "",
+        globPatterns: [
+          "index.html", "offline.html", "registerSW.js", "push-sw.js",
+          "favicon.ico", "pwa-*.png", "assets/**/*.css", "assets/*.js",
+        ],
+        globIgnores: [
+          "**/*.map", "**/*.br", "**/*.gz",
+          "assets/{browser,jspdf*,html2canvas*,purify*,index.es,generateInvoice,InvoiceDocument}-*.js",
+        ],
         runtimeCaching: [
+          {
+            urlPattern: ({ request, url, sameOrigin }) =>
+              sameOrigin && request.mode === "navigate" &&
+              !/^\/(?:api|admin|client|login|signup|auth|account|bookings?)(?:\/|$)/.test(url.pathname) &&
+              !/\.[^/]+$/.test(url.pathname),
+            handler: "NetworkOnly",
+            options: { precacheFallback: { fallbackURL: "/index.html" } },
+          },
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/[^/]+\.js$/.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "app-scripts",
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: "CacheFirst",
@@ -154,22 +159,6 @@ export default defineConfig(({ mode }) => ({
             purpose: "monochrome",
           },
         ],
-        screenshots: [
-          {
-            src: "screenshot-narrow.png",
-            sizes: "390x844",
-            type: "image/png",
-            form_factor: "narrow",
-            label: "Home screen of PlayTurf",
-          },
-          {
-            src: "screenshot-wide.png",
-            sizes: "1280x720",
-            type: "image/png",
-            form_factor: "wide",
-            label: "PlayTurf desktop view",
-          },
-        ],
         shortcuts: [
           {
             name: "Book a Turf",
@@ -206,7 +195,7 @@ export default defineConfig(({ mode }) => ({
     // BUILD-1: Terser minification with console/debugger removal in production
     minify: "terser",
     cssMinify: true,
-    sourcemap: true,
+    sourcemap: false,
     chunkSizeWarningLimit: 500,
     reportCompressedSize: false, // Faster builds
     assetsInlineLimit: 4096, // Inline small assets < 4KB
@@ -294,16 +283,7 @@ export default defineConfig(({ mode }) => ({
           if (id.includes("node_modules/lucide-react/")) {
             return "vendor-icons";
           }
-          // PDF rendering — very large, lazy-loaded
-          if (
-            id.includes("node_modules/@react-pdf/") ||
-            id.includes("node_modules/pdfkit/") ||
-            id.includes("node_modules/@react-pdf/") ||
-            id.includes("node_modules/jspdf/") ||
-            id.includes("node_modules/html2canvas/")
-          ) {
-            return "vendor-pdf";
-          }
+          // PDF entries follow their dynamic imports so ticket and invoice libraries load separately.
           // QR code generation
           if (
             id.includes("node_modules/qrcode/") ||
@@ -353,10 +333,6 @@ export default defineConfig(({ mode }) => ({
           // PostHog analytics
           if (id.includes("node_modules/posthog-js/")) {
             return "vendor-analytics";
-          }
-          // Remaining utilities
-          if (id.includes("node_modules/")) {
-            return "vendor-misc";
           }
         },
       },

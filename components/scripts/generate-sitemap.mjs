@@ -1,3 +1,4 @@
+import { readBuildEnv } from "./read-build-env.mjs";
 /**
  * Generates public/sitemap.xml from REAL data:
  *   - static public routes (home, turfs, sports, open-games, tournaments, blog…)
@@ -12,7 +13,7 @@
  * Wired as the "prebuild" npm script — regenerates on every deploy.
  */
 import fs from "node:fs";
-import { fetchSeoTurfs } from "./fetch-seo-turfs.mjs";
+import { fetchSeoTurfs, venueSlug } from "./fetch-seo-turfs.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { siteOrigin, assertProductionOrigin, canonicalizeUrl } from "../src/lib/seo-engine/canonical.shared.mjs";
@@ -22,25 +23,7 @@ import { ANDHERI_CRICKET_PATH, andheriCricketLanding } from "../src/lib/seo-engi
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(__dirname, "..", "public");
 
-// Vite env: .env files are read via dotenv-style parsing — keep this
-// dependency-free by reading the known env file ourselves.
-function readViteEnv() {
-  const env = {};
-  const candidates = [
-    path.resolve(__dirname, "..", ".env.local"),
-    path.resolve(__dirname, "..", ".env"),
-  ];
-  for (const file of candidates) {
-    if (!fs.existsSync(file)) continue;
-    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
-      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-      if (m && !(m[1] in env)) env[m[1]] = m[2].replace(/^["']|["']$/g, "");
-    }
-  }
-  return env;
-}
-
-const env = { ...readViteEnv(), ...process.env };
+const env = readBuildEnv();
 // Amendment 2: ONE origin source + production build guard (*.vercel.app fails).
 const ORIGIN = siteOrigin(env);
 assertProductionOrigin(env);
@@ -107,6 +90,14 @@ try {
   turfCount = Array.isArray(turfs) ? turfs.length : 0;
   if (andheriCricketLanding(turfs).venues.length > 1) add(ANDHERI_CRICKET_PATH);
 
+  for (const t of turfs) {
+    const slug = venueSlug(t, env, slugify);
+    const image = t.image
+      ? { loc: new URL(t.image, ORIGIN).href, title: t.name }
+      : undefined;
+    add(`/turf/${slug}`, { lastmod: t.updated_at?.slice(0, 10), image });
+  }
+
   const byCity = new Map();
   for (const t of turfs) {
     const city = (t.city || "").trim();
@@ -124,14 +115,6 @@ try {
       add(`/turfs/${citySlug}`, {});
     } else {
       landingDropped += 1;
-    }
-
-    for (const t of list) {
-      const slug = [slugify(t.name), slugify(t.id)].filter(Boolean).join("-");
-      const img = t.image
-        ? { loc: /^https?:/i.test(t.image) ? t.image : `${ORIGIN}${t.image}`, title: `${t.name} — sports turf in ${city}` }
-        : undefined;
-      add(`/turf/${slug}`, { priority: "0.8", changefreq: "weekly", image: img });
     }
 
     // sport+city combos that actually exist — indexable only above thresholds

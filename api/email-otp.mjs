@@ -37,6 +37,8 @@ function createRedis(url, token, transport) {
 }
 
 export function createEmailOtpHandler(env, transport = fetch) {
+  const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
+  const supabaseAnonKey = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY;
   return async function emailOtp(req, res) {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Vary", "Origin");
@@ -53,7 +55,7 @@ export function createEmailOtpHandler(env, transport = fetch) {
         res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
         return res.status(204).end();
       }
-      if (env.EMAIL_OTP_ENABLED !== "true" || !env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY ||
+      if (env.EMAIL_OTP_ENABLED !== "true" || !supabaseUrl || !supabaseAnonKey ||
           !env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN || (env.AUTH_OTP_SECRET?.length ?? 0) < 32) {
         return reply(res, 503, { error: "unavailable" });
       }
@@ -67,10 +69,10 @@ export function createEmailOtpHandler(env, transport = fetch) {
       }
       const limits = createOtpLimits(createRedis(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN, transport), env.AUTH_OTP_SECRET);
       const callAuth = async (path, payload, accessToken) => {
-        const response = await transport(new URL("/auth/v1/" + path, env.VITE_SUPABASE_URL), {
+        const response = await transport(new URL("/auth/v1/" + path, supabaseUrl), {
           method: "POST",
           headers: {
-            apikey: env.VITE_SUPABASE_ANON_KEY,
+            apikey: supabaseAnonKey,
             ...(accessToken && { Authorization: "Bearer " + accessToken }),
             "Content-Type": "application/json",
           },
@@ -83,9 +85,9 @@ export function createEmailOtpHandler(env, transport = fetch) {
       if (input.action === "metrics") {
         const authorization = req.headers.authorization;
         if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) return reply(res, 401, { error: "unauthorized" });
-        const guard = await transport(new URL("/rest/v1/rpc/email_auth_admin_metrics", env.VITE_SUPABASE_URL), {
+        const guard = await transport(new URL("/rest/v1/rpc/email_auth_admin_metrics", supabaseUrl), {
           method: "POST",
-          headers: { apikey: env.VITE_SUPABASE_ANON_KEY, Authorization: authorization, "Content-Type": "application/json" },
+          headers: { apikey: supabaseAnonKey, Authorization: authorization, "Content-Type": "application/json" },
           body: "{}",
           signal: AbortSignal.timeout(5000),
         });
@@ -94,8 +96,8 @@ export function createEmailOtpHandler(env, transport = fetch) {
         const [database, counters, health] = await Promise.all([
           guard.json(),
           limits.metrics(),
-          transport(new URL("/auth/v1/health", env.VITE_SUPABASE_URL), {
-            headers: { apikey: env.VITE_SUPABASE_ANON_KEY },
+          transport(new URL("/auth/v1/health", supabaseUrl), {
+            headers: { apikey: supabaseAnonKey },
             signal: AbortSignal.timeout(5000),
           }).then(response => response.ok).catch(() => false),
         ]);

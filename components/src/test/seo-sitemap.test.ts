@@ -32,7 +32,10 @@ describe("sitemap vs noindex landing candidates (owner round-3 item 5)", () => {
   });
 
   it.each(NOINDEX_CANDIDATES)("noindex candidate %s is absent from the sitemap", (candidate) => {
-    const hits = locs.filter((l) => l.includes(candidate));
+    const hits = locs.filter((l) => {
+      const path = new URL(l).pathname.replace(/\/$/, "");
+      return path === candidate || (candidate.startsWith("/sports/") && path.startsWith(candidate + "/"));
+    });
     expect(hits, `${candidate} must not be in the sitemap while noindex (got ${hits.join(", ")})`).toEqual([]);
   });
 

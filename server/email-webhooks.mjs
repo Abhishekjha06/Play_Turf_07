@@ -43,9 +43,9 @@ export function verifyResend(headers, body, secret, now = Date.now() / 1000) {
     signature.startsWith("v1,") && equal(digest, Buffer.from(signature.slice(3), "base64")));
 }
 
-export async function serviceDb(path, method, payload, headers = {}) {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return fetch(new URL("/rest/v1/" + path, process.env.VITE_SUPABASE_URL), {
+export async function serviceDb(env, path, method, payload, headers = {}) {
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  return fetch(new URL("/rest/v1/" + path, env.SUPABASE_URL || env.VITE_SUPABASE_URL), {
     method,
     signal: AbortSignal.timeout(5000),
     headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json", ...headers },

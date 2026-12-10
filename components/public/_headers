@@ -12,9 +12,7 @@
   Cross-Origin-Embedder-Policy: credentialless
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: cross-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'unsafe-inline' 'unsafe-eval' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googletagmanager.com https://*.posthog.com https://*.sentry.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.supabase.co https://*.storage.googleapis.com https://*.googleusercontent.com https://*.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https://play-turf-abhishekjha06s-projects.vercel.app https://*.supabase.co wss://*.supabase.co https://*.googleapis.com https://*.posthog.com https://*.sentry.io; frame-src 'self' https://challenges.cloudflare.com https://*.google.com; manifest-src 'self'; media-src 'self' https://*.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;
-  # Cloudflare supports Early Hints (103)
-  Link: </main.tsx>; rel=preload; as=script, </index.css>; rel=preload; as=style
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'unsafe-inline' 'unsafe-eval' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googletagmanager.com https://*.posthog.com https://*.sentry.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://images.unsplash.com https://images.pexels.com https://api.dicebear.com https://compulsory-red-bcsumray.edgeone.dev https://*.supabase.co https://*.storage.googleapis.com https://*.googleusercontent.com https://*.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https://play-turf-abhishekjha06s-projects.vercel.app https://*.supabase.co wss://*.supabase.co https://*.googleapis.com https://*.posthog.com https://*.sentry.io; frame-src 'self' blob: https://challenges.cloudflare.com https://*.google.com; manifest-src 'self'; media-src 'self' https://*.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;
 
 # HTML — no cache
 /index.html
@@ -34,31 +32,12 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Images — immutable
-*.webp
-  Cache-Control: public, max-age=31536000, immutable
-
-*.png
-  Cache-Control: public, max-age=31536000, immutable
-
-*.jpg
-  Cache-Control: public, max-age=31536000, immutable
-
-*.svg
-  Cache-Control: public, max-age=31536000, immutable
-
-# Fonts — immutable + CORS
-*.woff2
-  Cache-Control: public, max-age=31536000, immutable
+# Fonts
+/assets/fonts/*
   Access-Control-Allow-Origin: *
 
-*.woff
-  Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
+/push-sw.js
+  Cache-Control: public, max-age=0, must-revalidate
 
-# JS/CSS — immutable
-*.js
-  Cache-Control: public, max-age=31536000, immutable
-
-*.css
-  Cache-Control: public, max-age=31536000, immutable
+/registerSW.js
+  Cache-Control: public, max-age=0, must-revalidate

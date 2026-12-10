@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readBuildEnv } from "./read-build-env.mjs";
 /**
  * Amendment 2: ONE site origin everywhere.
  *
@@ -18,19 +19,7 @@ import { SEO_FALLBACK_ORIGIN } from "../src/config/seo-engine.config.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 
-function readViteEnv() {
-  const env = { ...process.env };
-  for (const file of [path.resolve(root, ".env.local"), path.resolve(root, ".env")]) {
-    if (!fs.existsSync(file)) continue;
-    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
-      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-      if (m && !(m[1] in env)) env[m[1]] = m[2].replace(/^["']|["']$/g, "");
-    }
-  }
-  return env;
-}
-
-const env = readViteEnv();
+const env = readBuildEnv();
 const origin = siteOrigin(env);
 assertProductionOrigin(env);
 

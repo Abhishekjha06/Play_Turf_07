@@ -12,7 +12,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
 import { BookingTicket } from "@/booking/BookingTicket";
 import { useBookingTicket } from "@/hooks/useBookingTicket";
-import playTurfLogo from "../assets/play-turf-logo.png";
+import playTurfLogo from "../assets/play-turf-logo.webp";
 
 interface BookingSuccessReceiptProps {
     turf: any;

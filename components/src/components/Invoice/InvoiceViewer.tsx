@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { InvoiceData, InvoiceViewerProps } from "./types";
-import { buildInvoiceWithQR, generateInvoicePDF } from "@/utils/generateInvoice";
 import { downloadInvoice } from "@/utils/downloadInvoice";
 import { printInvoice } from "@/utils/printInvoice";
 import { shareInvoice } from "@/utils/shareInvoice";
@@ -79,6 +78,7 @@ export function InvoiceViewer({ data, fileName, onDownload, onPrint, onShare }: 
     setIsWorking(true);
 
     try {
+      const { buildInvoiceWithQR, generateInvoicePDF } = await import("@/utils/generateInvoice");
       const dataWithQR = await buildInvoiceWithQR(data);
       const blob = await generateInvoicePDF(dataWithQR);
       setInvoiceData(dataWithQR);

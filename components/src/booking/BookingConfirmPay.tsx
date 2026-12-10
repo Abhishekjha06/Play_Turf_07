@@ -6,7 +6,7 @@ import { SlideToConfirm } from "@/ui/SlideToConfirm";
 import { VsBadge } from "@/cricket/components/VsBadge";
 import { TeamAvatar } from "@/cricket/components/TeamAvatar";
 import { toast } from "sonner";
-import playTurfLogo from "../assets/play-turf-logo.png";
+import playTurfLogo from "../assets/play-turf-logo.webp";
 
 interface BookingConfirmPayProps {
     turf: any;

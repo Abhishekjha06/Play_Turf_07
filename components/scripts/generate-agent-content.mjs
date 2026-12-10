@@ -1,3 +1,4 @@
+import { readBuildEnv } from "./read-build-env.mjs";
 /**
  * Generates api/agent-content.json — the route → content map consumed by the
  * /api/serve serverless function (real 404s, markdown negotiation, crawler
@@ -7,7 +8,7 @@
  * Wired as part of the prebuild (after the sitemap).
  */
 import fs from "node:fs";
-import { fetchSeoTurfs } from "./fetch-seo-turfs.mjs";
+import { fetchSeoTurfs, venueSlug } from "./fetch-seo-turfs.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { siteOrigin, assertProductionOrigin, buildRuntimeSeoConfig, canonicalizeUrl } from "../src/lib/seo-engine/canonical.shared.mjs";
@@ -23,23 +24,11 @@ const apiDir = path.resolve(root, "..", "api");
 const trust = JSON.parse(fs.readFileSync(path.resolve(root, "src", "data", "trust-content.json"), "utf8"));
 const blogPosts = JSON.parse(fs.readFileSync(path.resolve(root, "src", "data", "blogPosts.json"), "utf8"));
 
-const env = { ...readViteEnv(), ...process.env }; // readViteEnv is a hoisted function declaration
+const env = readBuildEnv();
 // Amendment 2: ONE origin source + production build guard (*.vercel.app fails).
 const ORIGIN = siteOrigin(env);
 assertProductionOrigin(env);
 const FLAGS = resolveSeoFlags(env);
-
-function readViteEnv() {
-  const env = {};
-  for (const file of [path.resolve(root, ".env.local"), path.resolve(root, ".env")]) {
-    if (!fs.existsSync(file)) continue;
-    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
-      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-      if (m && !(m[1] in env)) env[m[1]] = m[2].replace(/^["']|["']$/g, "");
-    }
-  }
-  return env;
-}
 
 function slugify(text) {
   return String(text || "")
@@ -157,12 +146,13 @@ const turfs = await fetchSeoTurfs(env, "agent-content");
 // function the SPA uses — so bot HTML and SPA emit identical markup. Reviews
 // are fetched for the real aggregate; empty reviews → NO rating markup at all.
 let reviewsByTurf = new Map();
-try {
-  const revEnv = { ...readViteEnv(), ...process.env };
+if (FLAGS.ratingMarkupEnabled && env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY) try {
+  const revEnv = env;
   const res = await fetch(`${revEnv.VITE_SUPABASE_URL}/rest/v1/reviews?select=turf_id,rating,comment,user_name,created_at`, {
-    headers: { apikey: revEnv.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${revEnv.VITE_SUPABASE_ANON_KEY}` },
+    headers: { apikey: revEnv.VITE_SUPABASE_ANON_KEY, ...(revEnv.VITE_SUPABASE_ANON_KEY.startsWith("sb_publishable_") ? {} : { Authorization: `Bearer ${revEnv.VITE_SUPABASE_ANON_KEY}` }) },
+    signal: AbortSignal.timeout(10000),
   });
-  if (res.ok) {
+  if (res.ok && FLAGS.ratingMarkupEnabled) {
     for (const r of await res.json()) {
       if (!reviewsByTurf.has(r.turf_id)) reviewsByTurf.set(r.turf_id, []);
       reviewsByTurf.get(r.turf_id).push(r);
@@ -196,7 +186,7 @@ for (const t of turfs) {
     }
   }
 }
-const slugForRow = (row) => slugify(row.name) + "-" + slugify(row.id);
+const slugForRow = (row) => venueSlug(row, env, slugify);
 const turfsWithSlugs = turfs.map((t) => ({ ...t, slug: slugForRow(t) }));
 const linksCtx = {
   categories: categoriesCtx,
@@ -207,6 +197,39 @@ const linksCtx = {
   turfs: turfsWithSlugs,
   knownRoutes: ["/", "/turfs", "/sports"],
 };
+
+const venueAliases = Object.create(null);
+for (const t of turfs) {
+  const city = (t.city || "").trim();
+  const citySlug = slugify(city);
+  const slug = slugForRow(t);
+  for (const alias of [String(t.id), venueSlug(t, {}, slugify)]) {
+    if (alias !== slug) venueAliases[`/turf/${alias}`] = `/turf/${slug}`;
+  }
+  const abs = (p) => canonicalizeUrl(ORIGIN + p);
+  const cityLinks = city ? [[city, `/turfs/${citySlug}`]] : [];
+  const venueLinks = buildInternalLinks({ ...t, slug }, { ...linksCtx, maxLinks: SEO_ENGINE_CONFIG.internalLinksMaxPerTurfPage })
+    .map((link) => [link.label, link.path]);
+  const local = city ? " in " + city : "";
+  addRoute(`/turf/${slug}`, {
+    robots: "index",
+    title: `${t.name} \u2014 ${t.sport_types?.[0] || "Sports"} Turf${local} | PlayTurf`,
+    description: `Book ${t.name}${local} from \u20B9${t.price_per_hour}/hour. ${(t.sport_types || []).join(", ")} courts, ${(t.amenities || []).slice(0, 4).join(", ")}. Live slot availability and instant booking.`,
+    h1: t.name,
+    lastmod: t.updated_at?.slice(0, 10),
+    sections: [
+      { h2: "Venue details", body: `${t.name} is a sports turf${local}. Address: ${t.address || city || "\u2014"}. Operating hours: ${t.timing || "\u2014"}.` },
+      { h2: "Sports and facilities", body: `Sports offered: ${(t.sport_types || []).join(", ") || "\u2014"}. Facilities: ${(t.amenities || []).join(", ") || "\u2014"}.` },
+      { h2: "Booking", body: `Hourly rate: \u20B9${t.price_per_hour}/hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated.` },
+    ],
+    links: [...venueLinks, ...[...cityLinks, ["All turfs", "/turfs"], ["Homepage", "/"]]
+      .filter(([, path]) => !venueLinks.some(([, linked]) => linked.replace(/\/+$/, "") === path.replace(/\/+$/, "")))],
+    jsonld: [
+      buildTurfJsonLd({ ...t, slug }, reviewsByTurf.get(t.id) || [], { absoluteUrl: abs }),
+      buildBreadcrumbJsonLd([["Home", "/"], ["Turfs", "/turfs"], ...cityLinks, [t.name, `/turf/${slug}`]], { absoluteUrl: abs }),
+    ],
+  });
+}
 
 const byCity = new Map();
 for (const t of turfs) {
@@ -228,47 +251,6 @@ for (const [city, list] of byCity) {
     sections: [{ h2: "Venues in " + city, body: list.map((t) => `${t.name} — ${(t.sport_types || []).join(", ")} — ₹${t.price_per_hour}/hour — ${t.address || city}`).join("\n\n") }],
     links: [["All turfs", "/turfs"], ["Open games", "/open-games"], ["Homepage", "/"]],
   });
-
-  for (const t of list) {
-    const slug = [slugify(t.name), slugify(t.id)].filter(Boolean).join("-");
-    const abs = (p) => canonicalizeUrl(`${ORIGIN}${p}`);
-    const jsonld = [
-      buildTurfJsonLd(
-        { ...t, slug },
-        FLAGS.ratingMarkupEnabled ? reviewsByTurf.get(t.id) || [] : [],
-        { absoluteUrl: abs }
-      ),
-      buildBreadcrumbJsonLd(
-        [["Home", "/"], ["Turfs", "/turfs"], [city, `/turfs/${citySlug}`], [t.name, `/turf/${slug}`]],
-        { absoluteUrl: abs }
-      ),
-    ];
-    addRoute(`/turf/${slug}`, {
-      robots: "index",
-      title: `${t.name} — ${(t.sport_types || ["Sports"])[0]} Turf in ${city} | PlayTurf`,
-      description: `Book ${t.name} in ${city} from ₹${t.price_per_hour}/hour. ${(t.sport_types || []).join(", ")} courts, ${(t.amenities || []).slice(0, 4).join(", ")}. Live slot availability and instant booking.`,
-      h1: t.name,
-      sections: [
-        { h2: "Venue details", body: `${t.name} is a sports turf in ${city}. Address: ${t.address || city}. Operating hours: ${t.timing || "—"}.` },
-        { h2: "Sports and facilities", body: `Sports offered: ${(t.sport_types || []).join(", ") || "—"}. Facilities: ${(t.amenities || []).join(", ") || "—"}.` },
-        { h2: "Booking", body: `Hourly rate: ₹${t.price_per_hour} per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated.` },
-      ],
-      links: [
-        ...buildInternalLinks({ ...t, slug: slugForRow(t) }, { ...linksCtx, turfs: turfsWithSlugs, maxLinks: SEO_ENGINE_CONFIG.internalLinksMaxPerTurfPage })
-          .map((l) => [l.label, l.path]),
-        ...[
-          ["Turfs in " + city, `/turfs/${citySlug}`],
-          ["All turfs", "/turfs"],
-          ["Homepage", "/"],
-        ].filter(([_, p]) => {
-          const covered = buildInternalLinks({ ...t, slug: slugForRow(t) }, { ...linksCtx, turfs: turfsWithSlugs, maxLinks: SEO_ENGINE_CONFIG.internalLinksMaxPerTurfPage })
-            .map((l) => l.path.replace(/\/+$/, ""));
-          return !covered.includes(String(p).replace(/\/+$/, ""));
-        }),
-      ],
-      jsonld,
-    });
-  }
 
   const sports = new Set(list.flatMap((t) => t.sport_types || []).filter(sportOk));
   for (const s of sports) {
@@ -306,7 +288,7 @@ if (cricketLanding.venues.length) {
 
 const knownSpaPaths = [
   "/login", "/signup", "/forgot-password", "/bookings", "/more", "/avatar", "/theme",
-  "/tournaments", "/offers", "/auth/callback", "/client/login", "/admin/login",
+  "/tournaments", "/offers", "/auth/callback", "/client", "/client/login", "/admin/login",
 ];
 const privatePrefixes = [
   "/admin", "/client/", "/booking/", "/bookings", "/login", "/signup",
@@ -331,6 +313,7 @@ const out = {
   origin: ORIGIN,
   organization,
   routes,
+  venueAliases,
   knownSpaPaths,
   privatePrefixes,
 };
