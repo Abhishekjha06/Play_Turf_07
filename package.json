@@ -13,12 +13,14 @@
     "test": "npm --prefix components run test",
     "test:watch": "npm --prefix components run test:watch",
     "install:app": "npm --prefix components install",
-    "build:cloudflare": "node components/scripts/build-cloudflare.mjs",
-    "cloudflare:check": "wrangler deploy --dry-run",
-    "cloudflare:dev": "wrangler dev"
+    "build:cloudflare": "node components/scripts/build-cloudflare.mjs && npm run cloudflare:preflight",
+    "cloudflare:preflight": "node components/scripts/check-cloudflare-assets.mjs",
+    "cloudflare:check": "npm run cloudflare:preflight && wrangler deploy --config wrangler.jsonc --dry-run",
+    "cloudflare:deploy": "npm run cloudflare:preflight && npx wrangler deploy --config wrangler.jsonc",
+    "cloudflare:dev": "wrangler dev --config wrangler.jsonc"
   },
   "devDependencies": {
     "supabase": "^2.121.0",
-    "wrangler": "4.173.0"
+    "wrangler": "4.173.1"
   }
 }

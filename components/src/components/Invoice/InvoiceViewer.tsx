@@ -13,20 +13,9 @@ import { downloadInvoice } from "@/utils/downloadInvoice";
 import { printInvoice } from "@/utils/printInvoice";
 import { shareInvoice } from "@/utils/shareInvoice";
 
-/**
- * Lazy-load the PDF viewer from @react-pdf/renderer.
- * This keeps the main bundle small until the user clicks "View".
- */
-const PDFViewer = lazy(() =>
-  import("@react-pdf/renderer").then((m) => ({ default: m.PDFViewer }))
-);
-
-/**
- * InvoiceDocument is also lazy-loaded so the PDF renderer
- * code is only fetched when needed.
- */
-const InvoiceDocument = lazy(() =>
-  import("./InvoiceDocument").then((m) => ({ default: m.InvoiceDocument }))
+// Preview and download share the same on-demand PDF module.
+const InvoicePreview = lazy(() =>
+  import("@/utils/generateInvoice").then((m) => ({ default: m.InvoicePreview }))
 );
 
 /* ── Button Component ────────────────────────────────────── */
@@ -181,9 +170,7 @@ export function InvoiceViewer({ data, fileName, onDownload, onPrint, onShare }: 
                   </div>
                 }
               >
-                <PDFViewer width="100%" height="100%" showToolbar={false}>
-                  <InvoiceDocument data={invoiceData} />
-                </PDFViewer>
+                <InvoicePreview data={invoiceData} />
               </Suspense>
             </div>
 

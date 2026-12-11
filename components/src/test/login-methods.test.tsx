@@ -24,7 +24,7 @@ function render(path: string, from = "/bookings") {
   const { pathname, search } = new URL(path, window.location.origin);
   act(() => root.render(
     <MemoryRouter initialEntries={[{ pathname, search, state: { from } }]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    >
       <CurrentLocation />
       <Routes>
         <Route path="/login" element={<Login />} />

@@ -1,7 +1,15 @@
-import { pdf } from "@react-pdf/renderer";
+import { PDFViewer, pdf } from "@react-pdf/renderer";
 import QRCode from "qrcode";
 import { InvoiceDocument } from "@/components/Invoice/InvoiceDocument";
 import type { InvoiceData } from "@/components/Invoice/types";
+
+export function InvoicePreview({ data }: { data: InvoiceData }) {
+  return (
+    <PDFViewer width="100%" height="100%" showToolbar={false}>
+      <InvoiceDocument data={data} />
+    </PDFViewer>
+  );
+}
 
 /**
  * Generate a QR code as a base64 PNG data URL.

@@ -35,7 +35,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 async function render(path = "/admin/bookings?date=today") {
   await act(async () => root.render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/admin/*" element={<AdminRoute>{checking => (
           <>

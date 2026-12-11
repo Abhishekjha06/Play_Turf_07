@@ -1,9 +1,33 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { visualizer } from "rollup-plugin-visualizer";
 import { VitePWA } from "vite-plugin-pwa";
+
+// The offline shell needs its static imports and the lazy homepage.
+const offlineAssets = new Set<string>();
+const offlineShellAssets: Plugin = {
+  name: "offline-shell-assets",
+  apply: "build",
+  generateBundle(_options, bundle) {
+    offlineAssets.clear();
+    function include(file: string) {
+      if (offlineAssets.has(file)) return;
+      offlineAssets.add(file);
+      const chunk = bundle[file];
+      if (chunk?.type !== "chunk") return;
+      chunk.imports.filter(dependency => dependency in bundle).forEach(include);
+      for (const css of chunk.viteMetadata?.importedCss ?? []) offlineAssets.add(css);
+      for (const asset of chunk.viteMetadata?.importedAssets ?? []) offlineAssets.add(asset);
+    }
+    for (const output of Object.values(bundle)) {
+      if (output.type === "chunk" && (output.isEntry || output.facadeModuleId?.endsWith("/src/pages/Home.tsx"))) {
+        include(output.fileName);
+      }
+    }
+  },
+};
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -34,6 +58,7 @@ export default defineConfig(({ mode }) => ({
         brotliSize: true,
       }),
 
+    offlineShellAssets,
     // BUILD-4: Progressive Web App
     VitePWA({
       registerType: "autoUpdate",
@@ -45,23 +70,30 @@ export default defineConfig(({ mode }) => ({
         directoryIndex: "",
         globPatterns: [
           "index.html", "offline.html", "registerSW.js", "push-sw.js",
-          "favicon.ico", "pwa-*.png", "assets/**/*.css", "assets/*.js",
+          "favicon.ico", "pwa-*.png", "playturf-logo.webp",
+          "assets/**/*.{js,css,woff,woff2}", "assets/images/play-turf-logo-*.webp",
         ],
-        globIgnores: [
-          "**/*.map", "**/*.br", "**/*.gz",
-          "assets/{browser,jspdf*,html2canvas*,purify*,index.es,generateInvoice,InvoiceDocument}-*.js",
-        ],
+        globIgnores: ["**/*.map", "**/*.br", "**/*.gz"],
+        manifestTransforms: [async entries => ({
+          manifest: entries.filter(({ url }) => !url.startsWith("assets/") || offlineAssets.has(url)),
+          warnings: [],
+        })],
         runtimeCaching: [
           {
-            urlPattern: ({ request, url, sameOrigin }) =>
-              sameOrigin && request.mode === "navigate" &&
-              !/^\/(?:api|admin|client|login|signup|auth|account|bookings?)(?:\/|$)/.test(url.pathname) &&
-              !/\.[^/]+$/.test(url.pathname),
+            urlPattern: ({ request, url, sameOrigin }) => sameOrigin && request.mode === "navigate" && url.pathname === "/",
             handler: "NetworkOnly",
             options: { precacheFallback: { fallbackURL: "/index.html" } },
           },
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/[^/]+\.js$/.test(url.pathname),
+            urlPattern: ({ request, url, sameOrigin }) =>
+              sameOrigin && request.mode === "navigate" &&
+              !/^\/(?:api|admin|client|login|signup|auth|account|bookings?|forgot-password)(?:\/|$)/i.test(url.pathname) &&
+              !/\.[^/]+$/.test(url.pathname),
+            handler: "NetworkOnly",
+            options: { precacheFallback: { fallbackURL: "/offline.html" } },
+          },
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(?:css\/)?[^/]+\.(?:js|css)$/.test(url.pathname),
             handler: "CacheFirst",
             options: {
               cacheName: "app-scripts",
@@ -98,25 +130,13 @@ export default defineConfig(({ mode }) => ({
             handler: "NetworkOnly",
           },
           {
-            urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp|avif)$/i,
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.*\.(?:png|jpg|jpeg|svg|gif|webp|avif)$/i.test(url.pathname),
             handler: "CacheFirst",
             options: {
               cacheName: "images-cache",
               expiration: {
                 maxEntries: 200,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
-              },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/.*\.storage\.googleapis\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "cdn-images-cache",
-              expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
               },
               cacheableResponse: { statuses: [0, 200] },
             },
@@ -213,7 +233,6 @@ export default defineConfig(({ mode }) => ({
       },
       format: {
         comments: false,
-        ecma: 2022,
       },
     },
 

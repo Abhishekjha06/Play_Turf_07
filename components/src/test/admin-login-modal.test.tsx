@@ -24,7 +24,7 @@ function Page() {
 
 async function mount(path: string) {
   await act(async () => root.render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Page />
     </MemoryRouter>,
   ));
