@@ -4,16 +4,17 @@ December 12, 2026 · Worker `play-turf-07` · Production origin `https://play-tu
 
 ## Deployment failure and Git verification
 
-The December 11 log showed Wrangler generating configuration, treating `components/` as the asset root, and scanning 46,346 files. It rejected a 32 MiB SWC dependency because the Workers limit is 25 MiB per static asset. The failure happened after Vite finished. The trigger was a deployment context that could not see the checked-in root configuration, allowing automatic detection to include application sources and dependencies. [Cloudflare asset limits](https://developers.cloudflare.com/workers/platform/limits/)
+The December 11 UTC log shows Vite completing successfully, followed by the legacy `postbuild` script `copy-spa-index.mjs`, which moves `dist/index.html` into the Vercel function and removes it from the static output. The configured deploy command was plain `npx wrangler deploy`. Wrangler could not find the checked-in configuration, installed itself, generated a static-only configuration, and treated `components/` as the asset root. It scanned 46,346 files and rejected the 26.5 MiB native SWC dependency inside `node_modules` against the 25 MiB per-asset limit. The failed log ends during asset validation. [Cloudflare asset limits](https://developers.cloudflare.com/workers/platform/limits/)
 
 `git ls-remote` confirmed these remote revisions on December 12.
 
 | Ref | Commit | Worker configuration |
 |---|---|---|
-| `origin/feat/seo-engine` and local `HEAD` | `8d26d8684f1a7508a1a85ea0c6e4548122af471d` | Tracks root `wrangler.jsonc` and `worker/index.mjs` |
+| `origin/feat/seo-engine` and local `HEAD` | `d45aa28a3e2888705e622f9f9ffca86ec343a919` | Includes the deployment fix, pinned Wrangler, root config and preflight |
+| Comparable pre-fix baseline | `8d26d8684f1a7508a1a85ea0c6e4548122af471d` | Tracks root `wrangler.jsonc` and `worker/index.mjs` |
 | `origin/main`, the default remote branch | `392e5455cf2c6248f669f97e964117da49a6d22c` | Contains neither the root Wrangler config nor the Worker tree |
 
-A checkout of `main` or a build rooted at `components/` can produce the missing-config behavior. The dashboard’s exact branch, root and failed-build SHA remain unverified. The local fix is in the working tree and has not been committed, pushed or deployed.
+The log's lifecycle scripts and missing Wrangler pin match `origin/main`. The log does not include the exact failed-build SHA or dashboard root setting. The fix is now on GitHub in `feat/seo-engine`; a fresh local `npm run cloudflare:check` used Wrangler 4.173.1, read only `components/dist`, found the `ASSETS` binding, and exited in dry-run mode without generating configuration. A successful hosted deployment remains unverified.
 
 ## Repository changes
 
@@ -39,7 +40,7 @@ The incident figures come from the supplied December 11 log. The comparable base
 | Files Wrangler reported scanning | 46,346 | 168 | 168 |
 | Files on disk / upload candidates after control files | Unavailable | 165 / 163 | 165 / 163 |
 | Static output size on disk | Unavailable | 33,907,094 | 11,414,242 |
-| Largest upload candidate | 32 MiB SWC dependency, rejected | 2,191,942 | 639,797 |
+| Largest upload candidate | 26.5 MiB SWC dependency, rejected | 2,191,942 | 639,797 |
 | Public logo | 1,422,456-byte PNG in reported older bundle | 26,866 WebP | 17,276 WebP |
 | 16 public team crests | Unavailable | 28,985,171 | 6,479,700 |
 | Largest emitted JS chunk (`jspdf.es.min`) | `vendor-pdf` at about 1,308 kB | 379,036 | 379,036 |
