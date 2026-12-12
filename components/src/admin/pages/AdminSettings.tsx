@@ -1,10 +1,11 @@
+import { AuthTurnstile, useAuthCaptcha } from "@/components/AuthTurnstile";
 /**
  * /admin/settings — platform configuration (site_settings migration table),
  * system health and the beta program (existing real dashboards). High-risk
  * keys require password reauthentication before saving.
  */
 import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { toast } from "sonner";
 import { Save, ShieldCheck } from "lucide-react";
 import { AdminPageHeader, MigrationBanner } from "../ui";
@@ -13,7 +14,6 @@ import { getSiteSettings, isMissingSchemaError, updateSiteSetting } from "../adm
 import { reauthenticateAdmin } from "../admin-mfa";
 import { SystemHealthDashboard } from "@/pages/admin/SystemHealthDashboard";
 import { BetaTestingDashboard } from "@/pages/admin/BetaTestingDashboard";
-import type { AdminRole } from "../admin-rbac";
 
 type Tab = "platform" | "health" | "beta";
 
@@ -34,8 +34,7 @@ const SETTING_FIELDS: { key: string; label: string; hint?: string; highRisk?: bo
 ];
 
 export default function AdminSettings() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const canManage = myRole === "super_admin";
   const [tab, setTab] = useState<Tab>("platform");
 
@@ -44,6 +43,7 @@ export default function AdminSettings() {
   const [loading, setLoading] = useState(true);
   const [reauthFor, setReauthFor] = useState<string | null>(null);
   const [reauthPassword, setReauthPassword] = useState("");
+  const captcha = useAuthCaptcha();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -84,7 +84,7 @@ export default function AdminSettings() {
   const confirmReauth = async () => {
     setBusy(true);
     try {
-      const ok = await reauthenticateAdmin(reauthPassword);
+      const ok = await reauthenticateAdmin(reauthPassword, captcha.token || undefined).finally(captcha.reset);
       if (!ok) {
         toast.error("Reauthentication failed — password did not match.");
         return;
@@ -126,7 +126,7 @@ export default function AdminSettings() {
                 <label className="min-w-0 flex-1">
                   <span className="mb-1 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-zinc-500">
                     {f.label}
-                    {f.highRisk && <ShieldCheck className="h-3 w-3 text-amber-300" title="Requires reauthentication" />}
+                    {f.highRisk && <span title="Requires reauthentication"><ShieldCheck className="h-3 w-3 text-amber-300" /></span>}
                   </span>
                   <input
                     type={f.type || "text"}
@@ -175,14 +175,15 @@ export default function AdminSettings() {
               type="password"
               value={reauthPassword}
               onChange={(e) => setReauthPassword(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && reauthPassword && confirmReauth()}
+              onKeyDown={(e) => e.key === "Enter" && reauthPassword && (!captcha.required || captcha.token) && confirmReauth()}
               autoFocus
               className="mt-3 h-11 w-full rounded-xl border border-white/10 bg-[#080a09] px-3.5 text-sm text-zinc-100 outline-none focus:border-teal-400/40"
               placeholder="Administrator password"
             />
+            <AuthTurnstile key={captcha.version} onToken={captcha.setToken} />
             <div className="mt-4 flex justify-end gap-2">
               <button onClick={() => { setReauthFor(null); setReauthPassword(""); }} className="rounded-xl border border-white/10 px-4 py-2 text-xs font-bold text-zinc-300 hover:bg-white/5">Cancel</button>
-              <button onClick={confirmReauth} disabled={busy || !reauthPassword} className="rounded-xl bg-teal-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-[#04110e] disabled:opacity-40">
+              <button onClick={confirmReauth} disabled={busy || !reauthPassword || (captcha.required && !captcha.token)} className="rounded-xl bg-teal-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-[#04110e] disabled:opacity-40">
                 {busy ? "Verifying…" : "Confirm & save"}
               </button>
             </div>

@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { ShieldCheck, UserCheck, UserX } from "lucide-react";
@@ -22,8 +22,7 @@ import { ROLE_LABELS, type AdminRole } from "../admin-rbac";
 const PAGE_SIZE = 20;
 
 export default function AdminUsers() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole, user_id: adminId } = useAdminSession();
   const [params, setParams] = useSearchParams();
 
   const [rows, setRows] = useState<ProfileRow[]>([]);
@@ -181,7 +180,7 @@ export default function AdminUsers() {
           {
             key: "actions", header: "", className: "text-right",
             render: (r) => {
-              if (r.id === user?.user_id) return <span className="text-[10px] text-zinc-600">You</span>;
+              if (r.id === adminId) return <span className="text-[10px] text-zinc-600">You</span>;
               return r.is_suspended ? (
                 <button
                   onClick={(e) => { e.stopPropagation(); setReactivateTarget(r); }}

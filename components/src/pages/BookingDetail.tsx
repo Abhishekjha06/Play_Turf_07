@@ -121,7 +121,8 @@ const BookingDetail = () => {
 
         const newStatus = String(event.new_status || "").toLowerCase();
         const oldStatus = String(event.old_status || "").toLowerCase();
-        const updated = { ...booking, status: newStatus };
+        if (newStatus !== "pending" && newStatus !== "confirmed" && newStatus !== "cancelled" && newStatus !== "completed") return;
+        const updated: Booking = { ...booking, status: newStatus };
         setBooking(updated);
 
         // Show a prominent toast notification based on the new status
@@ -141,8 +142,8 @@ const BookingDetail = () => {
                 duration: 5_000,
             });
         } else if (newStatus === "pending" && oldStatus !== "pending") {
-            toast.info("Payment Required", {
-                description: `Your booking at ${event.turf_name} is awaiting payment.`,
+            toast.info("Demo confirmation required", {
+                description: `Your booking at ${event.turf_name} is awaiting confirmation.`,
                 duration: 5_000,
             });
         }
@@ -169,9 +170,9 @@ const BookingDetail = () => {
         try {
             const updated = await api.payMock(booking.id);
             setBooking(updated);
-            toast.success("Payment successful! Booking confirmed.");
+            toast.success("Demo booking confirmed. No payment was collected.");
         } catch (err: any) {
-            toast.error(err.message || "Payment failed");
+            toast.error(err.message || "Demo confirmation failed");
         } finally {
             setPaying(false);
         }
@@ -259,7 +260,7 @@ const BookingDetail = () => {
                                     ? "This booking has been confirmed and can no longer be cancelled."
                                     : `Free cancellation available for: ${timeLeftStr || "15:00"}`
                                 )}
-                                {booking.status === "pending" && "Complete payment to confirm your booking."}
+                                {booking.status === "pending" && "Confirm the demo booking. No payment will be collected."}
                                 {booking.status === "cancelled" && "This booking has been cancelled."}
                                 {booking.status === "completed" && "This session has been completed."}
                             </p>
@@ -304,7 +305,7 @@ const BookingDetail = () => {
                         <DetailRow icon={Timer} label="Duration" value={`${booking.hours} hour${booking.hours > 1 ? "s" : ""}`} />
                         <DetailRow icon={CreditCard} label="Amount" value={`₹${booking.amount}`} valueClass="neon-text font-bold" />
                         {booking.payment_id && (
-                            <DetailRow icon={CheckCircle2} label="Payment ID" value={booking.payment_id} />
+                            <DetailRow icon={CheckCircle2} label={booking.payment_id.startsWith("demo_") ? "Demo reference" : "Payment ID"} value={booking.payment_id} />
                         )}
                         <DetailRow
                             icon={Calendar}
@@ -366,7 +367,7 @@ const BookingDetail = () => {
                                 ) : (
                                     <>
                                         <CreditCard className="h-4 w-4" />
-                                        Pay ₹{booking.amount} & Confirm
+                                        Confirm Demo Booking
                                     </>
                                 )}
                             </button>

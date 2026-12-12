@@ -15,8 +15,25 @@ if (import.meta.env.DEV) {
   console.log("=========================");
 }
 
+let recovery: { accessToken: string; expiresAt: number } | undefined;
+
+export function getRecoveryAccessToken() {
+  return recovery && Date.now() < recovery.expiresAt ? recovery.accessToken : undefined;
+}
+
 let _client: SupabaseClient | null = null;
 let _initPromise: Promise<SupabaseClient> | null = null;
+
+export function createPasswordVerificationClient() {
+  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+      storageKey: "playturf.password-verification",
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
 
 /**
  * Get or create the singleton Supabase client with optimized settings:
@@ -93,6 +110,7 @@ async function createSupabaseClient(): Promise<SupabaseClient> {
           const [url, options = {}] = args;
           return fetch(url, {
             ...options,
+            cache: "no-store",
             // Keep-alive for connection reuse
             keepalive: true,
             // Credentials mode
@@ -114,6 +132,13 @@ async function createSupabaseClient(): Promise<SupabaseClient> {
       },
     });
 
+    client.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) {
+        recovery = { accessToken: session.access_token, expiresAt: Date.now() + 300_000 };
+      } else if (event === "SIGNED_OUT" || (session && recovery?.accessToken !== session.access_token)) {
+        recovery = undefined;
+      }
+    });
     return client;
   } catch (err) {
     console.error("Failed to initialize Supabase client:", err);
@@ -142,13 +167,13 @@ export async function requireSupabase(): Promise<SupabaseClient> {
  * Wraps a promise with a timeout. If the promise doesn't resolve in the given milliseconds,
  * it rejects with a timeout error.
  */
-export function withTimeout<T>(promise: Promise<T>, ms = 8000): Promise<T> {
+export function withTimeout<T>(promise: PromiseLike<T>, ms = 8000): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(new Error("Supabase query timed out"));
     }, ms);
 
-    promise
+    Promise.resolve(promise)
       .then((res) => {
         clearTimeout(timer);
         resolve(res);

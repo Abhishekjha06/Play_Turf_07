@@ -3,7 +3,6 @@
  * Import everything from the Invoice PDF system from a single entry point.
  */
 
-export { InvoiceDocument } from "./InvoiceDocument";
 export { InvoiceHeader } from "./InvoiceHeader";
 export { InvoiceFooter } from "./InvoiceFooter";
 export { CustomerSection } from "./CustomerSection";

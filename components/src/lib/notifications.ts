@@ -37,7 +37,7 @@ export interface AppNotification {
   sport?: string;//for available slots
   reminderDate?: string;//for available slots
   startTime?: string;//for available slots
-  turfId?: number;//for available slots
+  turfDbId?: number; // Database turf ID carried by slot alerts.
 }
 
 export function getCategoryForType(type: NotificationType): NotificationCategory {

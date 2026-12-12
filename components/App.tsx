@@ -16,7 +16,6 @@ import { MultiRoleLoginModal } from "@/components/MultiRoleLoginModal";
 
 const ThemeSelect = lazy(() => import("@/pages/ThemeSelect"));
 const Home = lazy(() => import("@/pages/Home"));
-const AdminLogin = lazy(() => import("@/admin/AdminLogin"));
 const AdminShell = lazy(() => import("@/admin/AdminLayout").then((m) => ({ default: m.AdminShell })));
 const AdminOverview = lazy(() => import("@/admin/pages/AdminOverview"));
 const AdminUsers = lazy(() => import("@/admin/pages/AdminUsers"));
@@ -41,6 +40,10 @@ const OpenGames = lazy(() => import("@/pages/OpenGames"));
 const Offers = lazy(() => import("@/pages/Offers"));
 const Login = lazy(() => import("@/pages/Login"));
 const Signup = lazy(() => import("@/pages/Signup"));
+const EmailOtp = lazy(() => import("@/pages/EmailOtp"));
+const PhoneOtp = lazy(() => import("@/pages/PhoneOtp"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const EmailSettings = lazy(() => import("@/pages/EmailSettings"));
 const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const AuthCallbackRoute = lazy(() => import("@/pages/AuthCallbackRoute"));
 const More = lazy(() => import("@/pages/More"));
@@ -164,7 +167,14 @@ export default function App() {
                       <Route path="/privacy" element={<PrivacyPage />} />
                       <Route path="/offers" element={<Offers />} />
                       <Route path="/login" element={<Login />} />
+                      <Route path="/login/password" element={<Login method="password" />} />
                       <Route path="/signup" element={<Signup />} />
+                      <Route path="/auth/email/login" element={<Login />} />
+                      <Route path="/auth/email/register" element={<EmailOtp />} />
+                      <Route path="/auth/phone/login" element={<Login method="phone" />} />
+                      <Route path="/auth/reset-password" element={<ResetPassword />} />
+                      <Route path="/account/email" element={<EmailSettings />} />
+                      <Route path="/account/phone" element={<PhoneOtp />} />
                       <Route path="/forgot-password" element={<ForgotPassword />} />
                       <Route path="/auth/callback" element={<AuthCallbackRoute />} />
                       <Route path="/more" element={<More />} />
@@ -175,13 +185,11 @@ export default function App() {
                     </Route>
 
                     {/* Admin */}
-                    <Route path="/admin/login" element={<AdminLogin />} />
+                    <Route path="/admin/login" element={<Navigate to="/login?next=%2Fadmin" replace />} />
                     <Route
                       path="/admin"
                       element={
-                        <AdminRoute>
-                          <AdminShell />
-                        </AdminRoute>
+                        <AdminRoute>{checking => <AdminShell checking={checking} />}</AdminRoute>
                       }
                     >
                       <Route index element={<AdminOverview />} />
@@ -198,6 +206,7 @@ export default function App() {
                       <Route path="analytics" element={<AdminAnalytics />} />
                       <Route path="security" element={<AdminSecurity />} />
                       <Route path="settings" element={<AdminSettings />} />
+                      <Route path="*" element={<NotFound />} />
                     </Route>
 
                     {/* Client login */}

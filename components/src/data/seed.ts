@@ -13,12 +13,15 @@ import offerGroup from "@/assets/offer-group.webp";
 
 export type Turf = {
   id: string;
+  new_id?: number | string | null;
   name: string;
+  slug?: string | null;
   city: string;
   address: string;
   lat?: number;
   lng?: number;
   land_mark?: string;
+  locality?: string;
   landmark_lat?: number;
   landmark_long?: number;
 
@@ -101,6 +104,7 @@ export type Booking = {
 
 export type User = {
   user_id: string;
+  phone?: string;
   email: string;
   name: string;
   picture: string;

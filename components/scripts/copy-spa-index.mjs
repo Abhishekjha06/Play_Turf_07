@@ -30,6 +30,10 @@ if (process.env.CF_PAGES === "1") {
 fs.copyFileSync(distIndex, apiTarget);
 fs.rmSync(distIndex);
 
+// Vercel serves existing static files before rewrites. The SEO function
+// owns this URL on Vercel; ordinary builds keep the generated static sitemap.
+fs.rmSync(path.join(path.dirname(distIndex), "sitemap.xml"), { force: true });
+
 // The compression plugin leaves precompressed siblings (index.html.br/.gz) —
 // without this, Vercel serves the .br binary at `/` instead of the function.
 for (const ext of [".br", ".gz"]) {

@@ -1,17 +1,10 @@
+import { getAccountRole, isAdminRole } from "@/admin/admin-rbac";
 import { api } from "@/lib/api";
 import type { User } from "@/data/seed";
-import {
-  isLocked,
-  trackFailedAttempt,
-  clearAttempts,
-  getRemainingAttempts,
-  getTimeUntilUnlocked,
-  formatTimeRemaining,
-  resetLockout,
-} from "@/lib/admin-attempt-tracker";
 import { signInWithGoogle as authServiceGoogle } from "@/services/authService";
 import { getSupabase, withTimeout, clearSupabaseCache } from "@/lib/supabase";
 import { DEFAULT_AVATAR_ID } from "@/lib/avatars";
+import { loadSessionProfile } from "@/lib/session-profile";
 import type { SupabaseClient, User as SupabaseUser } from "@supabase/supabase-js";
 
 // minimal store using plain event emitter pattern
@@ -32,10 +25,7 @@ export function isLoading() { return _loading; }
  * degrades gracefully.
  */
 async function fetchProfile(supabase: SupabaseClient, userId: string): Promise<{ role: string; avatarId: string }> {
-  const { data: profile, error } = await withTimeout(
-    supabase.from("profiles").select("role, avatar_id").eq("id", userId).maybeSingle(),
-    8000
-  );
+  const { data: profile, error } = await loadSessionProfile(supabase, userId);
   if (error) console.warn("Profile fetch error:", error);
   return {
     role: profile?.role || "user",
@@ -48,14 +38,15 @@ async function fetchProfile(supabase: SupabaseClient, userId: string): Promise<{
  * profile. Centralized so every code path (refresh, listener, OAuth)
  * constructs it the same way — no drift, no privilege miscalculation.
  */
-function mapAuthUser(user: SupabaseUser, role: string, avatarId: string): User {
+function mapAuthUser(user: SupabaseUser, profileRole: string, avatarId: string): User {
+  const role = getAccountRole(user, profileRole);
   return {
     user_id: user.id,
     email: user.email || "",
     name: user.user_metadata?.full_name || user.user_metadata?.name || "Player",
     picture: user.user_metadata?.avatar_url || user.user_metadata?.picture || "",
     avatar_id: avatarId,
-    is_admin: role === "super_admin" || role === "admin",
+    is_admin: isAdminRole(role),
     role,
   };
 }
@@ -68,6 +59,7 @@ function mapAuthUser(user: SupabaseUser, role: string, avatarId: string): User {
 // switch becomes a no-op instead of validating the NEW user's session.
 let revalidateTimer: ReturnType<typeof setTimeout> | null = null;
 let validationEpoch = 0;
+let latestRefresh: Promise<void> | undefined;
 
 function clearRevalidation() {
   if (revalidateTimer) {
@@ -86,7 +78,22 @@ function scheduleRevalidation(delayMs = 30_000) {
 }
 
 export async function refreshUser() {
-  validationEpoch++; // any newer call supersedes pending timers
+  const epoch = ++validationEpoch;
+  const refresh = Promise.resolve().then(() => refreshSnapshot(epoch));
+  latestRefresh = refresh;
+  await refresh;
+
+  // A sign-in or MFA event may have started a newer snapshot while this one
+  // was pending. Navigation callers need the result of that newer snapshot.
+  let completed = refresh;
+  while (latestRefresh && latestRefresh !== completed) {
+    completed = latestRefresh;
+    await completed;
+  }
+}
+
+async function refreshSnapshot(epoch: number) {
+  if (epoch !== validationEpoch) return;
   clearRevalidation();
   _loading = true; emit();
   initSupabaseListener(); // lazy init on first use
@@ -98,25 +105,38 @@ export async function refreshUser() {
     // getSession() reads from localStorage without hitting the server, so the
     // token has NOT been validated yet. We render it to avoid a flicker, then
     // immediately validate below.
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session?.user) {
-      const profile = await fetchProfile(supabase, session.user.id);
-      _user = mapAuthUser(session.user, profile.role, profile.avatarId);
-      _loading = false; emit();
-    }
+    const { data: { session } } = await withTimeout(supabase.auth.getSession());
+    if (epoch !== validationEpoch) return;
+    const sessionUser = session?.user;
+    const profileRequest = sessionUser ? fetchProfile(supabase, sessionUser.id).then(profile => {
+      if (epoch !== validationEpoch) return profile;
+      const adminProfile = isAdminRole(profile.role);
+      _user = mapAuthUser(sessionUser, adminProfile ? "user" : profile.role, profile.avatarId);
+      if (!adminProfile) {
+        _loading = false; emit();
+      }
+      return profile;
+    }) : Promise.resolve(null);
 
     // ── STEP 2: Server-side validation — the REAL security check ──
     // getUser() sends the access token to Supabase Auth, which verifies the
     // JWT signature and expiry. Retry once first — a single failure can be a
     // transient network blip, which must not log the user out.
-    let { data: { user: validatedUser }, error: authError } = await withTimeout(
-      supabase.auth.getUser(), 8000
-    );
+    // The profile read and token validation can share the same network round trip.
+    // Wait for the profile to settle even if validation times out so it cannot publish late.
+    const [cachedProfile, validation] = await Promise.allSettled([
+      profileRequest,
+      withTimeout(supabase.auth.getUser(), 8000),
+    ]);
+    if (epoch !== validationEpoch) return;
+    if (validation.status === "rejected") throw validation.reason;
+    let { data: { user: validatedUser }, error: authError } = validation.value;
     if (authError || !validatedUser) {
       ({ data: { user: validatedUser }, error: authError } = await withTimeout(
         supabase.auth.getUser(), 8000
       ));
     }
+    if (epoch !== validationEpoch) return;
 
     if (authError || !validatedUser) {
       const status = (authError as { status?: number } | null)?.status;
@@ -124,6 +144,7 @@ export async function refreshUser() {
       if (isRejectedByServer || !session?.user) {
         console.warn("getUser() validation failed — session is invalid, revoked, or expired:", authError);
         await supabase.auth.signOut();
+        if (epoch !== validationEpoch) return;
         _user = null;
       } else {
         // Network/timeout/5xx while a local session exists: keep the
@@ -134,15 +155,21 @@ export async function refreshUser() {
         scheduleRevalidation();
       }
     } else {
-      const profile = await fetchProfile(supabase, validatedUser.id);
+      const profile = cachedProfile.status === "fulfilled" && cachedProfile.value && validatedUser.id === sessionUser?.id
+        ? cachedProfile.value
+        : await fetchProfile(supabase, validatedUser.id);
+      if (epoch !== validationEpoch) return;
       _user = mapAuthUser(validatedUser, profile.role, profile.avatarId);
     }
   } catch (err) {
+    if (epoch !== validationEpoch) return;
     // withTimeout() throws on timeout — same transient-failure policy: keep an
     // existing session-derived user and re-validate, otherwise stay signed out.
     console.error("Supabase refreshUser error:", err);
-    if (getUser()) scheduleRevalidation();
-    else _user = null;
+    if (_user) {
+      if (isAdminRole(_user.role)) _user = { ..._user, role: "user", is_admin: false };
+      scheduleRevalidation();
+    }
   }
 
   _loading = false; emit();
@@ -153,36 +180,24 @@ export function initSupabaseListener() {
   if (_supabaseInit) return;
   _supabaseInit = true;
   getSupabase().then(supabase => {
-    supabase.auth.onAuthStateChange(async (event, session) => {
-      _loading = true; emit();
-      try {
-        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-          const user = session?.user;
-          if (user) {
-            const profile = await fetchProfile(supabase, user.id);
-            _user = mapAuthUser(user, profile.role, profile.avatarId);
-          }
-        } else if (event === 'INITIAL_SESSION') {
-          const user = session?.user;
-          if (user) {
-            const profile = await fetchProfile(supabase, user.id);
-            _user = mapAuthUser(user, profile.role, profile.avatarId);
-            supabase.auth.getUser().then(({ data: { user: validated }, error }) => {
-              if (error || !validated) {
-                console.warn("INITIAL_SESSION validation failed — signing out");
-                void supabase.auth.signOut().then(() => { _user = null; emit(); });
-              }
-            });
-          }
-        } else if (event === 'SIGNED_OUT') {
-          _user = null;
-        }
-      } catch (err) {
-        console.error("onAuthStateChange error:", err);
-      } finally {
+    let pendingRefresh: ReturnType<typeof setTimeout> | undefined;
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        clearTimeout(pendingRefresh);
+        validationEpoch++;
+        clearRevalidation();
+        _user = null;
         _loading = false;
         emit();
+        return;
       }
+      if (!session?.user || !["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED", "MFA_CHALLENGE_VERIFIED"].includes(event)) return;
+      // Supabase holds its auth lock until this callback returns.
+      clearTimeout(pendingRefresh);
+      const epoch = validationEpoch;
+      pendingRefresh = setTimeout(() => {
+        if (epoch === validationEpoch) void refreshUser();
+      }, 0);
     });
   }).catch(err => {
     console.error("Failed to setup Supabase auth state listener:", err);
@@ -224,43 +239,6 @@ export async function signInWithOtp(phone: string, otp: string, name?: string) {
   emit();
 }
 
-export async function signInAdmin(email: string, password: string): Promise<User> {
-  // Check if account is locked
-  if (isLocked(email)) {
-    const timeRemaining = getTimeUntilUnlocked(email);
-    throw new Error(
-      `Account locked. Try again in ${formatTimeRemaining(timeRemaining)}`
-    );
-  }
-
-  try {
-    _user = await api.adminPasswordSignIn(email, password);
-    // Clear attempts on successful login
-    clearAttempts(email);
-    emit();
-    return _user;
-  } catch (error) {
-    // Track failed attempt
-    trackFailedAttempt(email);
-    const remaining = getRemainingAttempts(email);
-
-    if (remaining === 0) {
-      const timeRemaining = getTimeUntilUnlocked(email);
-      throw new Error(
-        `Invalid password. Account locked for ${formatTimeRemaining(timeRemaining)}`
-      );
-    } else if (remaining === 1) {
-      throw new Error(
-        `Invalid password. 1 attempt remaining before lockout`
-      );
-    } else {
-      throw new Error(
-        `Invalid password. ${remaining} attempts remaining`
-      );
-    }
-  }
-}
-
 /**
  * Remove any leftover auth artifacts from superseded/mock flows so that no
  * stale credentials survive a sign-out. Idempotent and safe to call anytime.
@@ -282,60 +260,11 @@ export async function signOut() {
   clearStaleAuthArtifacts();
   clearSupabaseCache();
   _user = null;
+  _loading = false;
   emit();
-}
-
-export async function signInUser(email: string, password: string): Promise<User> {
-  // Check if account is locked
-  if (isLocked(email)) {
-    const timeRemaining = getTimeUntilUnlocked(email);
-    throw new Error(
-      `Account locked. Try again in ${formatTimeRemaining(timeRemaining)}`
-    );
-  }
-
-  try {
-    // First try admin login
-    _user = await api.adminPasswordSignIn(email, password);
-    // Clear attempts on successful login
-    clearAttempts(email);
-    emit();
-    return _user;
-  } catch (adminError) {
-    // If admin login fails, try client login
-    try {
-      _user = await api.clientLogin(email, password);
-      // Clear attempts on successful login
-      clearAttempts(email);
-      emit();
-      return _user;
-    } catch (clientError) {
-      // Track failed attempt
-      trackFailedAttempt(email);
-      const remaining = getRemainingAttempts(email);
-
-      if (remaining === 0) {
-        const timeRemaining = getTimeUntilUnlocked(email);
-        throw new Error(
-          `Invalid credentials. Account locked for ${formatTimeRemaining(timeRemaining)}`
-        );
-      } else if (remaining === 1) {
-        throw new Error(
-          `Invalid credentials. 1 attempt remaining before lockout`
-        );
-      } else {
-        throw new Error(
-          `Invalid credentials. ${remaining} attempts remaining`
-        );
-      }
-    }
-  }
 }
 
 export function subscribe(l: Listener): () => void {
   listeners.add(l);
   return () => listeners.delete(l);
 }
-
-// Export attempt tracking functions for use in components
-export { getRemainingAttempts, getTimeUntilUnlocked, resetLockout } from "@/lib/admin-attempt-tracker";

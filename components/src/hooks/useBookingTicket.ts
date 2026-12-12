@@ -1,6 +1,4 @@
 import { useRef, useCallback, useState } from "react";
-import html2canvas from "html2canvas";
-import { jsPDF } from "jspdf";
 import { toast } from "sonner";
 
 export interface TicketData {
@@ -28,6 +26,7 @@ export function useBookingTicket() {
   const ticketRef = useRef<HTMLDivElement>(null);
 
   const captureElement = useCallback(async (element: HTMLElement): Promise<string> => {
+    const { default: html2canvas } = await import("html2canvas");
     const canvas = await html2canvas(element, {
       scale: 1.5,          /* lower scale = much smaller PDF (was 3, now 1.5) */
       useCORS: true,
@@ -59,7 +58,10 @@ export function useBookingTicket() {
 
     setIsGenerating(true);
     try {
-      const imgData = await captureElement(target);
+      const [{ jsPDF }, imgData] = await Promise.all([
+        import("jspdf"),
+        captureElement(target),
+      ]);
 
       const pdf = new jsPDF("p", "mm", "a4");
       const pageWidth = pdf.internal.pageSize.getWidth();

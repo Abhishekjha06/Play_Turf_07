@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  ADMIN_ROLES, hasPermission, isAdminRole, PERMISSIONS, ROLE_LABELS,
+  ADMIN_ROLES, getAccountRole, hasPermission, isAdminRole, PERMISSIONS, ROLE_LABELS,
 } from "@/admin/admin-rbac";
 
 describe("admin RBAC matrix", () => {
@@ -18,6 +18,16 @@ describe("admin RBAC matrix", () => {
     expect(isAdminRole("client")).toBe(false);
     expect(isAdminRole(undefined)).toBe(false);
     expect(isAdminRole("")).toBe(false);
+  });
+
+  it("requires a verified email and a provisioned role for admin access", () => {
+    const verified = { email: "player@example.com", email_confirmed_at: "2026-01-01" };
+    expect(getAccountRole(verified, "user")).toBe("user");
+    expect(getAccountRole(verified, "client")).toBe("client");
+    expect(getAccountRole(verified, undefined)).toBe("user");
+    expect(getAccountRole(verified, "admin")).toBe("admin");
+    expect(getAccountRole({ email: verified.email }, "admin")).toBe("user");
+    expect(getAccountRole({ email_confirmed_at: verified.email_confirmed_at }, "admin")).toBe("user");
   });
 
   it("gives super_admin every permission", () => {

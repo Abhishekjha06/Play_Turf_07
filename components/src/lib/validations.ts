@@ -24,7 +24,7 @@ export const signupSchema = z.object({
 export const bookingSchema = z.object({
   date: z.string().min(1, "Date is required"),
   startTime: z.string().min(1, "Start time is required"),
-  hours: z.number().min(1, "Must book for at least 1 hour").max(12, "Maximum 12 hours allowed"),
+  hours: z.number().int().min(1, "Must book for at least 1 hour").max(12, "Maximum 12 hours allowed"),
 });
 
 export const profileUpdateSchema = z.object({

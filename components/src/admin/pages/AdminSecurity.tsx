@@ -1,10 +1,11 @@
+import EmailAuthMetrics from "../EmailAuthMetrics";
 /**
  * /admin/security — administrators, MFA enrollment, login attempts and the
  * audit log. Only Super Admins see other administrators; every admin manages
  * their own MFA. Audit rows are insert-only (RLS) — nobody edits history.
  */
 import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { toast } from "sonner";
 import { CheckCircle2, KeyRound, Loader2, ShieldOff, Trash2 } from "lucide-react";
 import {
@@ -18,11 +19,10 @@ import {
 import { listAuditLog, listProfiles, type AuditEntry } from "../admin-api";
 import { PERMISSIONS, ROLE_LABELS, type AdminRole } from "../admin-rbac";
 
-type Tab = "mfa" | "admins" | "audit" | "attempts";
+type Tab = "mfa" | "admins" | "audit" | "attempts" | "email";
 
 export default function AdminSecurity() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const isSuper = myRole === "super_admin";
   const [tab, setTab] = useState<Tab>("mfa");
 
@@ -30,10 +30,10 @@ export default function AdminSecurity() {
     <PermissionGuard role={myRole} permission="security.view">
       <AdminPageHeader
         title="Security & Permissions"
-        subtitle="Your MFA, administrator accounts (Super Admin view), the append-only audit log, and login-attempt telemetry."
+        subtitle={isSuper ? "Your MFA, administrator accounts, audit log, and login attempts." : "Manage the authenticator for your own account."}
       />
       <div className="mb-4 flex flex-wrap gap-1.5">
-        {([["mfa", "My MFA"], ...(isSuper ? [["admins", "Administrators"] as const] : []), ...(isSuper ? [["audit", "Audit Log"] as const] : []), ["attempts", "Login Attempts"] as const] as const).map(([key, label]) => (
+        {([["mfa", "My MFA"], ...(isSuper ? [["admins", "Administrators"], ["audit", "Audit Log"], ["attempts", "Login Attempts"], ["email", "Email Authentication"]] as const : [])] as const).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key as Tab)}
@@ -47,7 +47,8 @@ export default function AdminSecurity() {
       {tab === "mfa" && <MfaPanel />}
       {tab === "admins" && isSuper && <AdminsPanel myRole={myRole} />}
       {tab === "audit" && isSuper && <AuditPanel />}
-      {tab === "attempts" && <AttemptsPanel />}
+      {tab === "email" && isSuper && <EmailAuthMetrics />}
+      {tab === "attempts" && isSuper && <AttemptsPanel />}
     </PermissionGuard>
   );
 }
@@ -98,7 +99,7 @@ function MfaPanel() {
   };
 
   const removeFactor = async (id: string) => {
-    if (!confirm("Remove this authenticator? Admin sign-in will no longer require MFA until a new one is enrolled.")) return;
+    if (!confirm("Remove this authenticator? Keep a verified authenticator enrolled to access protected admin data.")) return;
     try {
       await unenrollFactor(id);
       toast.success("Authenticator removed");
@@ -116,7 +117,7 @@ function MfaPanel() {
             <h3 className="text-sm font-black text-white">Authenticator app (TOTP)</h3>
             <p className="mt-1 text-xs text-zinc-400">
               Session assurance: <b className={aal?.current === "aal2" ? "text-emerald-300" : "text-amber-300"}>{aal?.current || "…"}</b>
-              {factors.length > 0 && aal?.current !== "aal2" && " — re-verify at /admin/login to reach AAL2"}
+              {factors.length > 0 && aal?.current !== "aal2" && " · Authenticator verification required"}
             </p>
           </div>
           {aal?.current === "aal2" ? <CheckCircle2 className="h-6 w-6 text-emerald-400" /> : <ShieldOff className="h-6 w-6 text-amber-400" />}
@@ -128,7 +129,7 @@ function MfaPanel() {
               <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0a0c0b] p-3">
                 <div>
                   <p className="text-xs font-bold text-zinc-100">{f.friendly_name || "Authenticator"}</p>
-                  <p className="text-[10px] text-zinc-500">{f.type} · {f.status}</p>
+                  <p className="text-[10px] text-zinc-500">{f.factor_type} · {f.status}</p>
                 </div>
                 <button onClick={() => removeFactor(f.id)} className="grid h-7 w-7 place-items-center rounded-lg border border-rose-400/25 text-rose-300 hover:bg-rose-400/10">
                   <Trash2 className="h-3 w-3" />
@@ -168,9 +169,7 @@ function MfaPanel() {
         )}
       </div>
       <p className="text-[10px] leading-relaxed text-zinc-600">
-        Once enrolled, admin sign-in requires a valid code (AAL2) and RLS policies may require it for privileged
-        tables (template in supabase_admin_rbac.sql). Phone-OTP as a second factor is not offered because Supabase
-        Auth supports TOTP as the only second factor — SMS OTP remains a sign-in method, not an MFA factor.
+        Verify your authenticator to reach AAL2. The optional database MFA migration requires AAL2 for protected operations.
       </p>
     </div>
   );

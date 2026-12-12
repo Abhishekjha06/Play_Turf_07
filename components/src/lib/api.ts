@@ -40,6 +40,7 @@ export const api = {
 
   // Turfs
   listTurfs: (opts?: Parameters<typeof turfsModule.listTurfs>[0]) => turfsModule.listTurfs(opts),
+  listReviewStats: () => turfsModule.listReviewStats(),
   getTurf: (id: string) => turfsModule.getTurf(id),
   distanceKm,
 
@@ -78,10 +79,8 @@ export const api = {
   me: () => authModule.me(),
   exchangeSession: (sessionId: string) =>
     authModule.exchangeSession(sessionId, () => authModule.me()),
-  adminPasswordSignIn: (email: string, password: string) =>
-    authModule.adminPasswordSignIn(email, password, () => authModule.me()),
-  clientLogin: (clientId: string, password: string) =>
-    authModule.clientLogin(clientId, password, () => authModule.me()),
+  clientLogin: (clientId: string, password: string, captchaToken?: string) =>
+    authModule.clientLogin(clientId, password, () => authModule.me(), captchaToken),
   logout: () => authModule.logout(),
   updateAvatar: (avatarId: string) => authModule.updateAvatar(avatarId),
   getOwnProfile: () => authModule.getOwnProfile(),
@@ -128,8 +127,8 @@ getCourtAvailability: (
     sport
   ),
 
-payMock: (bookingId: string) =>
-  bookingsModule.payMock(bookingId),
+payMock: (bookingId: string, expectedHours?: number) =>
+  bookingsModule.payMock(bookingId, expectedHours),
 
 myBookings: () =>
   bookingsModule.myBookings(() => authModule.me()),

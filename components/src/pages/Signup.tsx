@@ -1,9 +1,11 @@
+import { AuthTurnstile, useAuthCaptcha } from "@/components/AuthTurnstile";
 import { useSeo } from "@/hooks/use-seo";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { MobileShell } from "@/layout/MobileShell";
 import { BackButton } from "@/layout/BackButton";
+import { emailOtpEnabled } from "@/lib/email-otp";
 import { getSupabase } from "@/lib/supabase";
 import { refreshUser } from "@/lib/auth";
 import { toast } from "sonner";
@@ -19,6 +21,7 @@ const Signup = () => {
   useSeo({ title: "Create Account", description: "Create a PlayTurf account.", path: "/signup", noindex: true });
 
   const navigate = useNavigate();
+  const captcha = useAuthCaptcha();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -38,7 +41,7 @@ const Signup = () => {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const onSubmit = async (data: SignupFormValues) => {
-    if (submittingRef.current) return; // synchronous guard — a same-tick double-click must not fire two signUps
+    if (submittingRef.current || (captcha.required && !captcha.token)) return; // synchronous guard — a same-tick double-click must not fire two signUps
     submittingRef.current = true;
     setLoading(true);
     try {
@@ -56,6 +59,7 @@ const Signup = () => {
         email: data.email,
         password: data.password,
         options: {
+          captchaToken: captcha.token || undefined,
           data: {
             full_name: data.fullName,
             phone: data.phone,
@@ -111,6 +115,7 @@ const Signup = () => {
       toast.error(err.message);
     } finally {
       submittingRef.current = false;
+      captcha.reset();
       setLoading(false);
     }
   };
@@ -139,6 +144,7 @@ const Signup = () => {
           className="mt-8 w-full max-w-sm"
         >
           <div className="space-y-4">
+            <AuthTurnstile key={captcha.version} onToken={captcha.setToken} />
             <form onSubmit={handleSubmit(onSubmit)} className="rounded-3xl border border-white/10 bg-panel-2/80 p-5 text-left space-y-4">
               <div>
                 <label htmlFor="signup-fullName" className="block text-xs font-medium text-soft mb-1">Full Name</label>
@@ -232,12 +238,13 @@ const Signup = () => {
               
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || (captcha.required && !captcha.token)}
                 className="mt-4 w-full bg-primary text-primary-foreground font-semibold rounded-full py-3 text-sm pressable disabled:opacity-50"
               >
                 {loading ? "Signing up..." : "Sign Up"}
               </button>
             </form>
+            {emailOtpEnabled && <Link to="/auth/email/register" className="mt-4 block text-center text-sm text-primary underline">Register with an email code</Link>}
 
             <p className="text-sm text-soft mt-6">
               Already have an account?{" "}

@@ -13,6 +13,7 @@ interface BookingMatchSummaryProps {
     cricket: any;
     formatSlotTime: (s: string) => string;
     selectedSport?: string;
+    requiresTeams: boolean;
 }
 
 function RowItem({ label, value, icon: Icon }: { label: string; value: string; icon: any }) {
@@ -35,14 +36,15 @@ export function BookingMatchSummary({
     total,
     cricket,
     formatSlotTime,
-    selectedSport
+    selectedSport,
+    requiresTeams
 }: BookingMatchSummaryProps) {
     return (
         <>
             <section className="mt-6 px-4">
                 <h2 className="font-display text-xs font-black text-foreground flex items-center gap-2 mb-3 uppercase tracking-wide">
                     <ShieldCheck className="w-4 h-4 text-primary" />
-                    Match Summary
+                    {requiresTeams ? "Match Summary" : "Booking Summary"}
                 </h2>
 
                 <MeteorImpactBorder className="rounded-[26px]">
@@ -54,6 +56,7 @@ export function BookingMatchSummary({
                             boxShadow: "var(--shadow-primary)",
                         }}
                     >
+                        {requiresTeams && <>
                         <div className="flex items-center gap-2.5 justify-center">
                             <TeamSelectorCard
                                 side="A"
@@ -74,6 +77,7 @@ export function BookingMatchSummary({
                         <p className="text-center text-[10px] font-semibold text-muted-foreground -mt-3">
                             Tap a team card to change it
                         </p>
+                        </>}
 
                         <div className="flex flex-col gap-3.5 border-t border-[var(--border-primary)] pt-5">
                             <RowItem label="Turf" value={turf.name} icon={MapPin} />
@@ -102,7 +106,7 @@ export function BookingMatchSummary({
                     {[
                         { title: "Secure Booking", desc: "SSL encrypted sports club reservation protection", icon: ShieldCheck, badge: "Verified" },
                         { title: "Instant Confirmation", desc: "Real-time Supabase sync with BoxCric main office", icon: Sparkles, badge: "Live" },
-                        { title: "Team Protection Roster", desc: "Priority checks for locker room & umpire allocations", icon: Trophy, badge: "Protected" },
+                        ...(requiresTeams ? [{ title: "Team Protection Roster", desc: "Priority checks for locker room & umpire allocations", icon: Trophy, badge: "Protected" }] : []),
                         { title: "Premium Concierge Support", desc: "24/7 client booking assistance from luxury hosts", icon: Crown, badge: "VIP Support" }
                     ].map((insight) => {
                         const Icon = insight.icon;

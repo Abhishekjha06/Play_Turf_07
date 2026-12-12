@@ -50,8 +50,7 @@ def client_login(request: Request, payload: ClientLoginRequest, db: Session = De
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid client ID or password",
         )
-    # Ensure user has role "client" or similar
-    if user.role not in ("client", "admin", "owner"):
+    if user.role not in ("client", "owner"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User is not authorized as a client",

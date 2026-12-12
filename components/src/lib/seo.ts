@@ -22,17 +22,21 @@ import { business, hasVerifiedContactInfo } from "@/config/business";
 export const SITE_NAME = "PlayTurf";
 export const SITE_TAGLINE = "Book Sports Turfs & Tournaments Near You";
 
-/** Canonical production origin. Override with VITE_SITE_ORIGIN when previewing. */
-export const SITE_ORIGIN: string =
-  import.meta.env.VITE_SITE_ORIGIN ||
-  "https://play-turf-git-main-abhishekjha06s-projects.vercel.app";
+/** Canonical production origin — single source (SEO amendment 2); the same
+ *  value feeds build scripts, api/serve.js and the synced static files. */
+import { siteOrigin as _siteOrigin, canonicalizeUrl as _canonicalizeUrl } from "./seo-engine/canonical.shared.mjs";
+import { buildTurfJsonLd } from "./seo-engine/jsonld.turf.shared.mjs";
+import { resolveSeoFlags } from "../config/seo-engine.config.mjs";
+export const SITE_ORIGIN: string = _siteOrigin(import.meta.env as unknown as Record<string, string>);
 
 export const DEFAULT_OG_IMAGE = "/og-image.jpg";
 
 export function absoluteUrl(path: string): string {
   if (!path) return SITE_ORIGIN + "/";
   if (/^https?:\/\//i.test(path)) return path;
-  return SITE_ORIGIN + (path.startsWith("/") ? path : `/${path}`);
+  // Amendment 7: canonical trailing-slash policy applied everywhere (SPA
+  // canonicals, og:url and JSON-LD urls match the bot HTML exactly).
+  return _canonicalizeUrl(SITE_ORIGIN + (path.startsWith("/") ? path : `/${path}`));
 }
 
 /** Full-bleed default robots directive. */
@@ -70,6 +74,7 @@ export function matchTurfParam(
 ): Turf | undefined {
   return (
     turfs.find((t) => t.id === param) ??
+    turfs.find((t) => t.slug === param) ??
     turfs.find((t) => buildTurfSlug(t) === param)
   );
 }
@@ -84,7 +89,7 @@ export function slugMatches(value: string | undefined, param: string): boolean {
 // Head tag management
 // ---------------------------------------------------------------------------
 
-type SeoInput = {
+export type SeoInput = {
   /** Page <title> (full string, ~50-60 chars ideal). */
   title: string;
   description: string;
@@ -127,8 +132,18 @@ function upsertLink(rel: string, href: string) {
   el.setAttribute("href", href);
 }
 
-/** Apply (idempotently) a page's full head configuration. */
+/** Apply (idempotently) a page's full head configuration.
+ *  Owner round-3 item 2: SEO errors are NEVER page crashes — every failure is
+ *  logged and swallowed; the page renders with whatever head it has. */
 export function applySeo(input: SeoInput): void {
+  try {
+    applySeoInner(input);
+  } catch (e) {
+    console.error("[seo] applySeo failed (page continues without head update):", e);
+  }
+}
+
+function applySeoInner(input: SeoInput): void {
   if (typeof document === "undefined") return;
 
   const robots = input.noindex
@@ -273,101 +288,29 @@ export function openingHoursFromTiming(timing: string | undefined) {
 }
 
 /**
- * SportsActivityLocation for a venue. Ratings/reviews are included ONLY when
- * real review rows exist. Aggregates are computed from those rows.
+ * SportsActivityLocation for a venue — delegates to the shared engine builder
+ * (lib/seo-engine/jsonld.turf.shared.mjs) so the SPA and the bot-HTML artifact
+ * emit byte-identical markup from the same real data.
+ *
+ * Owner round-3 item 3: rating/review markup is emitted ONLY when
+ * seo_rating_markup_enabled is ON (default OFF) — and then only from genuine
+ * review rows (never the static rating column). See runbook §9a.
  */
 export function turfJsonLd(
   turf: Turf,
   reviews: Review[] = []
 ): object {
-  const data: Record<string, unknown> = {
-    "@context": "https://schema.org",
-    "@type": "SportsActivityLocation",
-    name: turf.name,
-    url: absoluteUrl(turfPath(turf)),
-    description:
-      turf.description ||
-      `${turf.name} is a sports turf in ${turf.city} offering ${
-        (turf.sport_types || []).join(", ") || "sports"
-      } bookings by the hour.`,
-    image: [turf.image, ...(turf.gallery || [])]
-      .filter(Boolean)
-      .map((src: string) => (/^https?:/i.test(src) ? src : absoluteUrl(src)))
-      .slice(0, 10),
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: turf.address,
-      addressLocality: turf.city,
-      addressCountry: "IN",
-    },
-    sport: turf.sport_types || [],
-    publicAccess: true,
-    priceRange: `₹${turf.price_per_hour}/hour`,
-    isAccessibleForFree: false,
-  };
-
-  if (typeof turf.lat === "number" && typeof turf.lng === "number") {
-    data.geo = {
-      "@type": "GeoCoordinates",
-      latitude: turf.lat,
-      longitude: turf.lng,
-    };
+  try {
+    const flags = resolveSeoFlags(import.meta.env as unknown as Record<string, string>);
+    return buildTurfJsonLd(
+      { ...turf, slug: buildTurfSlug({ id: turf.id, name: turf.name }) } as Turf & { slug: string },
+      flags.ratingMarkupEnabled ? reviews : [],
+      { absoluteUrl: (p: string) => absoluteUrl(p) }
+    );
+  } catch (e) {
+    console.error("[seo] turfJsonLd failed — page renders without venue schema:", e);
+    return {};
   }
-
-  const hours = openingHoursFromTiming(turf.timing);
-  if (hours.length) data.openingHoursSpecification = hours;
-
-  if ((turf.amenities || []).length) {
-    data.amenityFeature = turf.amenities.map((a: string) => ({
-      "@type": "LocationFeatureSpecification",
-      name: a,
-      value: true,
-    }));
-  }
-
-  // Genuine reviews only — no fabricated aggregates.
-  const real = (reviews || []).filter(
-    (r) => r && typeof r.rating === "number" && r.rating > 0
-  );
-  if (real.length > 0) {
-    const avg =
-      real.reduce((sum, r) => sum + r.rating, 0) / real.length;
-    data.aggregateRating = {
-      "@type": "AggregateRating",
-      ratingValue: Math.round(avg * 10) / 10,
-      reviewCount: real.length,
-      bestRating: 5,
-      worstRating: 1,
-    };
-    data.review = real.slice(0, 8).map((r) => ({
-      "@type": "Review",
-      author: { "@type": "Person", name: r.user_name || "Player" },
-      datePublished: (r.created_at || "").slice(0, 10) || undefined,
-      reviewBody: r.comment,
-      reviewRating: {
-        "@type": "Rating",
-        ratingValue: r.rating,
-        bestRating: 5,
-        worstRating: 1,
-      },
-    }));
-  }
-
-  data.potentialAction = {
-    "@type": "ReserveAction",
-    target: {
-      "@type": "EntryPoint",
-      urlTemplate: absoluteUrl(`${turfPath(turf)}?book=true`),
-      inLanguage: "en-IN",
-      actionPlatform: [
-        "http://schema.org/DesktopWebPlatform",
-        "http://schema.org/MobileWebPlatform",
-      ],
-    },
-    result: { "@type": "Reservation", name: `Book ${turf.name}` },
-  };
-
-  return data;
 }
 
 /** Article schema for blog guides. */

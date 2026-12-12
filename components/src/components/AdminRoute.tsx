@@ -1,130 +1,175 @@
-import { ReactNode, useEffect, useState } from "react";
-import { Navigate, useLocation } from "react-router-dom";
-import { useAuth } from "@/hooks/use-auth";
-import { getSupabase } from "@/lib/supabase";
-import { getAalStatus, listFactors } from "@/admin/admin-mfa";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Link, Navigate, useLocation } from "react-router-dom";
+import { verifyTotp, listFactors } from "@/admin/admin-mfa";
 import { isAdminRole } from "@/admin/admin-rbac";
+import { AdminSessionContext, type AdminSession } from "@/admin/admin-session";
+import { GlobalErrorBoundary } from "@/components/GlobalErrorBoundary";
+import { useAuth } from "@/hooks/use-auth";
+import { getSupabase, withTimeout } from "@/lib/supabase";
 
-interface AdminRouteProps {
-    children: ReactNode;
+type Result =
+  | { status: "allowed"; session: AdminSession }
+  | { status: "signed-out" | "denied" | "mfa" | "unavailable" | "not-configured" };
+
+export function AdminLoading({ label = "Loading Admin Panel…" }: { label?: string }) {
+  return <div role="status" className="grid min-h-48 place-items-center p-6 text-sm text-zinc-400">{label}</div>;
 }
 
-/**
- * Admin access guard.
- *
- * Layers (in order):
- *  1. Authenticated session (Supabase getUser — validated JWT via useAuth).
- *  2. Server-derived role from profiles (useAuth.me reads the DB role; the
- *     login path additionally signs non-admins out server-side).
- *  3. Suspended administrator check (profiles.is_suspended — migration).
- *  4. MFA step-up: when TOTP factors are enrolled, the session must be AAL2.
- *
- * The RLS policies in supabase_admin_rbac.sql remain the real boundary.
- */
-export function AdminRoute({ children }: AdminRouteProps) {
-    const { user, loading } = useAuth();
-    const location = useLocation();
-    const [suspended, setSuspended] = useState(false);
-    const [mfaMissing, setMfaMissing] = useState(false);
-    const [checksDone, setChecksDone] = useState(false);
+export function AdminRoute({ children }: { children: (checking: boolean) => ReactNode }) {
+  const { user, loading } = useAuth();
+  const accountId = user?.user_id;
+  const { pathname, search, hash } = useLocation();
+  const routePath = pathname.toLowerCase().replace(/\/+$/, "");
+  const [attempt, setAttempt] = useState(0);
+  const [check, setCheck] = useState<{ accountId: string; routePath: string; attempt: number; result: Result }>();
 
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            if (!user || !isAdminRole(user.role)) {
-                setChecksDone(true);
-                return;
-            }
-            const supabase = await getSupabase();
-            // Suspension flag — column exists only after the RBAC migration.
-            try {
-                const { data: profile } = await supabase
-                    .from("profiles")
-                    .select("is_suspended")
-                    .eq("id", user.user_id)
-                    .maybeSingle();
-                if (!cancelled) setSuspended(!!profile?.is_suspended);
-            } catch {
-                if (!cancelled) setSuspended(false); // migration not run yet
-            }
-            // MFA: enforce only when the admin has enrolled a factor.
-            try {
-                const factors = await listFactors();
-                if (factors.some((f) => f.status === "verified")) {
-                    const aal = await getAalStatus();
-                    if (!cancelled) setMfaMissing(aal.current !== "aal2");
-                }
-            } catch {
-                if (!cancelled) setMfaMissing(false);
-            }
-            if (!cancelled) setChecksDone(true);
-        })();
-        return () => { cancelled = true; };
-    }, [user]);
-
-    if (loading || (user && isAdminRole(user.role) && !checksDone)) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-background">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-            </div>
-        );
+  useEffect(() => {
+    const controller = new AbortController();
+    if (!accountId) {
+      setCheck(undefined);
+      return;
     }
-
-    if (!user) {
-        return (
-            <Navigate
-                to={`/admin/login?next=${encodeURIComponent(location.pathname + location.search)}`}
-                replace
-            />
-        );
+    function finish(result: Result) {
+      if (!controller.signal.aborted && accountId) setCheck({ accountId, routePath, attempt, result });
     }
+    void (async () => {
+      try {
+        const supabase = await getSupabase();
+        const { data, error, status } = await withTimeout(supabase.rpc("authorize_admin_route", {
+          route_path: routePath,
+        }).abortSignal(controller.signal));
+        if (status === 401) return finish({ status: "signed-out" });
+        if (status === 403) return finish({ status: error?.message === "Authenticator verification required" ? "mfa" : "denied" });
+        if (error?.code === "PGRST202") return finish({ status: "not-configured" });
+        if (error || !data || data.user_id !== accountId || !isAdminRole(data.role) || typeof data.name !== "string") {
+          return finish({ status: "unavailable" });
+        }
+        finish({ status: "allowed", session: data });
+      } catch {
+        finish({ status: "unavailable" });
+      }
+    })();
+    return () => controller.abort();
+  }, [accountId, routePath, attempt]);
 
-    if (!isAdminRole(user.role)) {
-        return (
-            <div className="admin-root min-h-screen grid place-items-center bg-[#070808] p-6">
-                <div className="text-center">
-                    <h1 className="text-xl font-black text-white">Access denied</h1>
-                    <p className="mt-2 max-w-sm text-sm text-zinc-400">
-                        This account does not hold an administrator role. If you believe this is wrong,
-                        contact a Super Admin — roles can only be granted by another Super Admin.
-                    </p>
-                    <a href="/" className="mt-6 inline-block rounded-xl bg-teal-500 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-[#04110e]">
-                        Back to PlayTurf
-                    </a>
-                </div>
-            </div>
-        );
+  const previous = check?.accountId === accountId ? check?.result : undefined;
+  const result = check?.routePath === routePath && check.attempt === attempt ? previous : undefined;
+  if ((!loading && !accountId) || result?.status === "signed-out") {
+    const returnTo = new URLSearchParams({ next: pathname + search + hash });
+    return <Navigate to={`/login?${returnTo}`} replace />;
+  }
+  const session = result?.status === "allowed" ? result.session
+    : !result && previous?.status === "allowed" ? previous.session : undefined;
+  if (session) {
+    return (
+      <AdminSessionContext.Provider value={session}>
+        <GlobalErrorBoundary>{children(!result)}</GlobalErrorBoundary>
+      </AdminSessionContext.Provider>
+    );
+  }
+  if (!result) {
+    return <div className="admin-root grid min-h-dvh place-items-center bg-[#070808]"><AdminLoading label="Verifying admin access…" /></div>;
+  }
+
+  const retry = () => setAttempt(value => value + 1);
+  return (
+    <main className="admin-root grid min-h-dvh place-items-center bg-[#070808] p-6">
+      <div className="w-full max-w-sm text-center text-zinc-300">
+        {result.status === "mfa" ? <AdminMfaChallenge onVerified={retry} /> : result.status === "denied" ? (
+          <>
+            <h1 className="text-xl font-bold text-white">Access Denied</h1>
+            <p className="mt-2 text-sm">Your account does not have permission to open this admin page.</p>
+            {pathname !== "/admin" && <Link to="/admin" className="mt-4 block text-sm underline">Admin overview</Link>}
+          </>
+        ) : (
+          <>
+            <h1 className="text-xl font-bold text-white">Could not verify admin access</h1>
+            <p className="mt-2 text-sm">
+              {result.status === "not-configured" ? "Admin access is awaiting a database update." : "Try again in a moment."}
+            </p>
+            <button type="button" className="mt-4 rounded-xl bg-teal-500 px-4 py-2 font-semibold text-black" onClick={retry}>Try again</button>
+          </>
+        )}
+        <Link to="/" className="mt-5 block text-sm underline">Back to homepage</Link>
+      </div>
+    </main>
+  );
+}
+
+function AdminMfaChallenge({ onVerified }: { onVerified: () => void }) {
+  const [factors, setFactors] = useState<Awaited<ReturnType<typeof listFactors>>>();
+  const [factorId, setFactorId] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [verifying, setVerifying] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const enrolled = await withTimeout(listFactors());
+        if (!active) return;
+        const verified = enrolled.filter(item => item.factor_type === "totp" && item.status === "verified");
+        setFactors(verified);
+        if (verified.length === 0) setError("No verified authenticator is available. Contact a Super Admin.");
+      } catch {
+        if (!active) return;
+        setFactors([]);
+        setError("Could not load authenticators. Reopen Admin Panel to try again.");
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const selectedFactor = factorId || factors?.[0]?.id;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (verifying || !selectedFactor) return;
+    setVerifying(true);
+    setError("");
+    try {
+      if (await withTimeout(verifyTotp(selectedFactor, code))) {
+        setCode("");
+        onVerified();
+      } else {
+        setError("That code was rejected. Try a new code.");
+      }
+    } catch {
+      setError("Could not verify your code. Try again.");
+    } finally {
+      setVerifying(false);
     }
+  }
 
-    if (suspended) {
-        return (
-            <div className="admin-root min-h-screen grid place-items-center bg-[#070808] p-6">
-                <div className="text-center">
-                    <h1 className="text-xl font-black text-white">Administrator account suspended</h1>
-                    <p className="mt-2 max-w-sm text-sm text-zinc-400">
-                        This administrator account has been suspended. Contact a Super Admin.
-                    </p>
-                </div>
-            </div>
-        );
-    }
-
-    if (mfaMissing) {
-        return (
-            <div className="admin-root min-h-screen grid place-items-center bg-[#070808] p-6">
-                <div className="max-w-sm text-center">
-                    <h1 className="text-xl font-black text-white">Two-factor verification required</h1>
-                    <p className="mt-2 text-sm text-zinc-400">
-                        Your account has an authenticator enrolled, but this session is not MFA-verified.
-                        Sign in again through <b className="text-teal-300">/admin/login</b> and complete the code challenge.
-                    </p>
-                    <a href="/admin/login" className="mt-6 inline-block rounded-xl bg-teal-500 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-[#04110e]">
-                        Go to secure sign-in
-                    </a>
-                </div>
-            </div>
-        );
-    }
-
-    return <>{children}</>;
+  return (
+    <form onSubmit={submit}>
+      <h1 className="text-xl font-bold text-white">Verify your authenticator</h1>
+      {!factors && <p role="status" className="mt-3 text-sm">Loading authenticators…</p>}
+      {selectedFactor && (
+        <>
+          {factors && factors.length > 1 && (
+            <label className="mt-3 block text-sm">
+              Authenticator
+              <select value={selectedFactor} disabled={verifying} onChange={event => {
+                setFactorId(event.target.value);
+                setCode("");
+                setError("");
+              }} className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-white">
+                {factors.map(factor => <option key={factor.id} value={factor.id}>{factor.friendly_name || "Authenticator"}</option>)}
+              </select>
+            </label>
+          )}
+          <label htmlFor="admin-code" className="mt-3 block text-sm">Enter the six-digit code from your authenticator app.</label>
+          <input id="admin-code" value={code} onChange={event => setCode(event.target.value)}
+            inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required
+            className="mt-4 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-center text-white" />
+          <button disabled={verifying} className="mt-4 rounded-xl bg-teal-500 px-4 py-2 font-semibold text-black">
+            {verifying ? "Verifying…" : "Verify code"}
+          </button>
+        </>
+      )}
+      {error && <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
+    </form>
+  );
 }

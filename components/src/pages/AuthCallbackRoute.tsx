@@ -1,66 +1,51 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { getSupabase, withTimeout } from "@/lib/supabase";
-import { refreshUser } from "@/lib/auth";
+import { toast } from "sonner";
+import { getSupabase } from "@/lib/supabase";
+import { getUser, refreshUser } from "@/lib/auth";
+import { getAdminReturn, takeOAuthReturn } from "@/lib/admin-auth-return";
+import { prepareSignInProfile } from "@/lib/session-profile";
 
 export default function AuthCallbackRoute() {
   const navigate = useNavigate();
+  const started = useRef(false);
 
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     const processAuth = async () => {
-      let redirectUrl = "/";
+      const destination = takeOAuthReturn();
+      const adminReturn = destination && getAdminReturn(new URLSearchParams({ next: destination }).toString());
+      let redirectUrl = adminReturn ? `/login?${new URLSearchParams({ next: adminReturn })}` : "/login";
       try {
-        const supabase = await getSupabase();
-        const code = new URLSearchParams(window.location.search).get("code");
-
-        // The client consumes the ?code= itself (detectSessionInUrl: true).
-        // Await its own session recovery first: getSession() resolves after
-        // client initialization, and we give an in-flight URL exchange a brief
-        // grace period before considering a manual exchange.
-        let session = (await supabase.auth.getSession()).data.session;
-        if (!session && code) {
-          await new Promise((resolve) => setTimeout(resolve, 400));
-          session = (await supabase.auth.getSession()).data.session;
-        }
-
-        // Manual exchange only as a fallback, isolated in its own try/catch so
-        // an already-consumed code can't abort the rest of the callback.
-        if (!session && code) {
-          try {
-            await supabase.auth.exchangeCodeForSession(code);
-          } catch (exchangeErr) {
-            console.warn("Manual code exchange failed (likely already consumed):", exchangeErr);
+        try {
+          const current = new URL(window.location.href);
+          const fragment = new URLSearchParams(current.hash.slice(1));
+          if (current.searchParams.has("error") || current.searchParams.has("error_code") ||
+              fragment.has("error") || fragment.has("error_code")) throw new Error("OAuth sign-in failed");
+          const supabase = await getSupabase();
+          const { error: initializationError } = await supabase.auth.initialize();
+          if (initializationError) throw initializationError;
+          // getSession waits for the client's built-in PKCE exchange to finish.
+          const { data, error } = await supabase.auth.getSession();
+          if (error || !data.session) throw new Error("No callback session");
+          if (!adminReturn && data.session.user.email_confirmed_at) {
+            const profile = await prepareSignInProfile(supabase, data.session.user).catch(() => ({ error: true }));
+            if (profile.error) toast.error("Signed in, but your PlayTurf profile could not be prepared.");
           }
+        } finally {
+          window.history.replaceState(window.history.state, "", window.location.pathname);
         }
 
-        // Refresh local auth store so every subscriber sees the user
         await refreshUser();
 
-        const { data } = await withTimeout(supabase.auth.getSession());
-        if (data.session) {
-          // Fetch profile and check role
-          const { data: profile } = await withTimeout(
-            supabase
-              .from("profiles")
-              .select("role")
-              .eq("id", data.session.user.id)
-              .maybeSingle()
-          );
-
-          if (profile?.role === "super_admin") {
-            redirectUrl = "/admin";
-          } else {
-            const savedRedirect = localStorage.getItem("play_turf_post_login_redirect");
-            if (savedRedirect) {
-              redirectUrl = savedRedirect;
-              localStorage.removeItem("play_turf_post_login_redirect");
-            }
-          }
-        }
-      } catch (err) {
-        console.error("Auth callback error:", err);
+        const user = getUser();
+        if (!user) throw new Error("No authenticated user");
+        redirectUrl = destination ?? "/";
+      } catch {
+        toast.error("Could not finish signing in. Please start sign-in again.");
       }
-      navigate(redirectUrl, { replace: true });
+      navigate(redirectUrl, { replace: true, state: redirectUrl === "/login" ? { from: destination } : undefined });
     };
 
     processAuth();

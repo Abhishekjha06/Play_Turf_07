@@ -26,7 +26,7 @@ export async function myFacilities(): Promise<{ rows: Turf[]; missingSchema: boo
   if (!user) return { rows: [], missingSchema: false };
 
   const { data, error } = await withTimeout(
-    supabase.from("turfs").select("*").eq("owner_id", user.id).order("created_at", { ascending: false, nullFirst: false }),
+    supabase.from("turfs").select("*").eq("owner_id", user.id).order("created_at", { ascending: false, nullsFirst: false }),
   );
   if (error) {
     if (isMissingSchemaError(error)) return { rows: [], missingSchema: true };

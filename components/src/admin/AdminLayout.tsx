@@ -2,12 +2,14 @@
  * Admin shell — AMOLED dark sidebar layout with a light variant.
  * Scope class .admin-root isolates the palette from the customer app themes.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import * as Lucide from "lucide-react";
 import { toast } from "sonner";
 import { ADMIN_NAV, hasPermission, ROLE_LABELS, type AdminRole } from "./admin-rbac";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "./admin-session";
+import { AdminLoading } from "@/components/AdminRoute";
+import { GlobalErrorBoundary } from "@/components/GlobalErrorBoundary";
 import { signOut } from "@/lib/auth";
 import { getNotifications } from "@/lib/notifications";
 import type { AppNotification } from "@/lib/notifications";
@@ -15,10 +17,10 @@ import { listProfiles } from "./admin-api";
 import { fetchTurfsAdmin } from "./admin-api";
 
 /** Bridge from the auth context to the layout — used by the /admin route. */
-export function AdminShell() {
-  const { user } = useAuth();
+export function AdminShell({ checking }: { checking: boolean }) {
+  const { role, name } = useAdminSession();
   return (
-    <AdminLayout role={(user?.role || "admin") as AdminRole} adminName={user?.name || "Admin"} />
+    <AdminLayout role={role} adminName={name} checking={checking} />
   );
 }
 
@@ -41,11 +43,20 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
 
 type SearchResult = { type: "User" | "Venue" | "Booking"; label: string; sub: string; path: string };
 
-export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: string }) {
+function readPreference(key: string) {
+  try { return localStorage.getItem(key) === "1"; } catch { return false; }
+}
+
+function savePreference(key: string, value: boolean) {
+  try { localStorage.setItem(key, value ? "1" : "0"); } catch { /* Session-only preference. */ }
+}
+
+export function AdminLayout({ role, adminName, checking }: { role: AdminRole; adminName: string; checking: boolean }) {
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("playturf:admin-sidebar") === "1");
+  const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(() => readPreference("playturf:admin-sidebar"));
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [light, setLight] = useState(() => localStorage.getItem("playturf:admin-light") === "1");
+  const [light, setLight] = useState(() => readPreference("playturf:admin-light"));
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -55,10 +66,10 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
   const searchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    localStorage.setItem("playturf:admin-sidebar", collapsed ? "1" : "0");
+    savePreference("playturf:admin-sidebar", collapsed);
   }, [collapsed]);
   useEffect(() => {
-    localStorage.setItem("playturf:admin-light", light ? "1" : "0");
+    savePreference("playturf:admin-light", light);
   }, [light]);
 
   useEffect(() => {
@@ -69,15 +80,17 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
   useEffect(() => {
     if (query.trim().length < 2) {
       setResults([]);
+      setSearching(false);
       return;
     }
+    let cancelled = false;
     setSearching(true);
     const t = setTimeout(async () => {
       try {
         const s = query.trim();
         const [profiles, turfs] = await Promise.all([
-          listProfiles({ search: s, pageSize: 4 }).catch(() => ({ rows: [], total: 0 })),
-          fetchTurfsAdmin().catch(() => ({ rows: [], missingSchema: false })),
+          hasPermission(role, "users.view") ? listProfiles({ search: s, pageSize: 4 }).catch(() => ({ rows: [] })) : { rows: [] },
+          hasPermission(role, "venues.view") ? fetchTurfsAdmin().catch(() => ({ rows: [] })) : { rows: [] },
         ]);
         const out: SearchResult[] = [
           ...profiles.rows.map((p) => ({
@@ -87,15 +100,15 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
             .filter((t) => t.name.toLowerCase().includes(s.toLowerCase()) || (t.city || "").toLowerCase().includes(s.toLowerCase()))
             .slice(0, 4)
             .map((t) => ({ type: "Venue" as const, label: t.name, sub: t.city, path: `/admin/venues?q=${encodeURIComponent(s)}` })),
-          ...(/^\w{3,}-\w+$|^bkg/i.test(s) ? [{ type: "Booking" as const, label: s, sub: "Booking ID", path: `/admin/bookings?q=${encodeURIComponent(s)}` }] : []),
+          ...(hasPermission(role, "bookings.view") && /^\w{3,}-\w+$|^bkg/i.test(s) ? [{ type: "Booking" as const, label: s, sub: "Booking ID", path: `/admin/bookings?q=${encodeURIComponent(s)}` }] : []),
         ];
-        setResults(out);
+        if (!cancelled) setResults(out);
       } finally {
-        setSearching(false);
+        if (!cancelled) setSearching(false);
       }
     }, 250);
-    return () => clearTimeout(t);
-  }, [query]);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [query, role]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -108,9 +121,13 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
   const nav = useMemo(() => ADMIN_NAV.filter((n) => hasPermission(role, n.permission)), [role]);
 
   const handleLogout = async () => {
-    await signOut();
-    toast.success("Signed out of the admin panel");
-    navigate("/admin/login");
+    try {
+      await signOut();
+      toast.success("Signed out of the admin panel");
+      navigate("/login", { replace: true });
+    } catch {
+      toast.error("Could not sign out. Try again.");
+    }
   };
 
   return (
@@ -118,19 +135,17 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
       {/* ── Sidebar ── */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex flex-col border-r border-white/[0.06] bg-[#070808] transition-[width,transform] duration-200 ${
-          collapsed ? "w-[68px]" : "w-60"
+          collapsed ? "w-60 lg:w-[68px]" : "w-60"
         } ${mobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
       >
-        <div className={`flex h-16 items-center gap-2.5 border-b border-white/[0.06] px-4 ${collapsed ? "justify-center px-0" : ""}`}>
+        <div className={`flex h-16 items-center gap-2.5 border-b border-white/[0.06] px-4 ${collapsed ? "lg:justify-center lg:px-0" : ""}`}>
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teal-500/15 text-teal-300 ring-1 ring-teal-400/30">
             <Lucide.Zap className="h-5 w-5" />
           </span>
-          {!collapsed && (
-            <div className="min-w-0">
-              <p className="truncate text-sm font-black tracking-tight text-white">PlayTurf Admin</p>
-              <p className="truncate text-[10px] font-bold uppercase tracking-[0.2em] text-teal-400/80">Control Center</p>
-            </div>
-          )}
+          <div className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
+            <p className="truncate text-sm font-black tracking-tight text-white">PlayTurf Admin</p>
+            <p className="truncate text-[10px] font-bold uppercase tracking-[0.2em] text-teal-400/80">Control Center</p>
+          </div>
         </div>
 
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-3">
@@ -145,7 +160,7 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
                 title={collapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-colors ${
-                    collapsed ? "justify-center px-0" : ""
+                    collapsed ? "lg:justify-center lg:px-0" : ""
                   } ${
                     isActive
                       ? "bg-teal-400/10 text-teal-200 ring-1 ring-teal-400/25"
@@ -154,7 +169,7 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
                 }
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                {!collapsed && <span className="truncate">{item.label}</span>}
+                <span className={`truncate ${collapsed ? "lg:sr-only" : ""}`}>{item.label}</span>
               </NavLink>
             );
           })}
@@ -176,17 +191,18 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
       {/* ── Main column ── */}
       <div className={`flex min-h-dvh flex-col transition-[padding] duration-200 ${collapsed ? "lg:pl-[68px]" : "lg:pl-60"}`}>
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-white/[0.06] bg-[#070808]/95 px-4 backdrop-blur">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-white/[0.06] bg-[#070808]/95 px-3 backdrop-blur sm:gap-3 sm:px-4">
           <button
             className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-zinc-300 lg:hidden"
             onClick={() => setMobileOpen(true)}
             aria-label="Open admin menu"
+            aria-expanded={mobileOpen}
           >
             <Lucide.Menu className="h-4 w-4" />
           </button>
 
           {/* Global search */}
-          <div ref={searchRef} className="relative w-full max-w-md">
+          <div ref={searchRef} className="relative min-w-0 w-full max-w-md">
             <Lucide.Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
             <input
               value={query}
@@ -214,7 +230,7 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
             )}
           </div>
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {/* Theme */}
             <button
               onClick={() => setLight((l) => !l)}
@@ -239,7 +255,7 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 top-11 w-80 overflow-hidden rounded-xl border border-white/10 bg-[#0d0f0e] shadow-2xl">
+                <div className="absolute -right-12 top-11 w-[min(20rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-white/10 bg-[#0d0f0e] shadow-2xl sm:right-0">
                   <p className="border-b border-white/[0.06] px-3.5 py-2.5 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">
                     Notifications
                   </p>
@@ -258,6 +274,8 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
             <div className="relative">
               <button
                 onClick={() => setProfileOpen((o) => !o)}
+                aria-label="Admin profile"
+                aria-expanded={profileOpen}
                 className="flex items-center gap-2.5 rounded-xl border border-white/10 py-1.5 pl-1.5 pr-3 hover:bg-white/5"
               >
                 <span className="grid h-6 w-6 place-items-center rounded-lg bg-teal-500/15 text-[11px] font-black text-teal-300 ring-1 ring-teal-400/25">
@@ -287,8 +305,18 @@ export function AdminLayout({ role, adminName }: { role: AdminRole; adminName: s
 
         {/* Content */}
         <main className="flex-1 p-4 lg:p-6">
-          <div className="mx-auto w-full max-w-[1600px]">
-            <Outlet />
+          <div className="mx-auto min-w-0 w-full max-w-[1600px]">
+            {checking ? <AdminLoading label="Verifying admin access…" /> : <GlobalErrorBoundary key={pathname} fallback={
+              <div role="alert" className="rounded-xl border border-white/10 p-6 text-zinc-200">
+                <h1 className="font-semibold">This admin page could not load</h1>
+                <div className="mt-3 flex flex-wrap gap-4 text-sm underline">
+                  <button type="button" onClick={() => window.location.reload()}>Reload page</button>
+                  {pathname.replace(/\/+$/, "") !== "/admin" && <Link to="/admin">Admin overview</Link>}
+                </div>
+              </div>
+            }>
+              <Suspense fallback={<AdminLoading />}><Outlet /></Suspense>
+            </GlobalErrorBoundary>}
           </div>
         </main>
 

@@ -1,6 +1,8 @@
+import { getAccountRole, isAdminRole } from "@/admin/admin-rbac";
 import type { User } from "@/data/seed";
 import { getSupabase, withTimeout } from "../supabase";
 import { DEFAULT_AVATAR_ID } from "@/lib/avatars";
+import { loadSessionProfile } from "@/lib/session-profile";
 
 export type OtpVerifyPayload = {
   phone: string;
@@ -76,21 +78,16 @@ export async function me(): Promise<User | null> {
     const { data: { user }, error } = await withTimeout(supabase.auth.getUser());
     if (error || !user) return null;
 
-    const { data: profile } = await withTimeout(
-      supabase
-        .from("profiles")
-        .select("role, full_name, phone, avatar_id")
-        .eq("id", user.id)
-        .maybeSingle()
-    );
-    const userRole = profile?.role || "user";
+    const { data: profile, error: profileError } = await loadSessionProfile(supabase, user.id);
+    if (profileError) return null;
+    const userRole = getAccountRole(user, profile?.role);
     return {
       user_id: user.id,
       email: user.email || "",
       name: profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || "Player",
       picture: user.user_metadata?.avatar_url || user.user_metadata?.picture || "",
       avatar_id: profile?.avatar_id || DEFAULT_AVATAR_ID,
-      is_admin: userRole === "super_admin" || userRole === "admin",
+      is_admin: isAdminRole(userRole),
       role: userRole,
     };
   } catch (e) {
@@ -106,50 +103,10 @@ export async function exchangeSession(sessionId: string, meGetter: () => Promise
   throw new Error("No active Supabase session.");
 }
 
-/** Role values that may access the admin panel — mirrors src/admin/admin-rbac.ts. */
-const ADMIN_LOGIN_ROLES = ["admin", "super_admin", "finance_admin", "content_admin", "support_admin"];
-
-export async function adminPasswordSignIn(email: string, password: string, meGetter: () => Promise<User | null>): Promise<User> {
-  const supabase = await getSupabase();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw error;
-
-  if (data.user) {
-    const { data: profile, error: profileErr } = await supabase
-      .from("profiles")
-      .select("role, is_suspended")
-      .eq("id", data.user.id)
-      .maybeSingle();
-
-    // is_suspended exists only after supabase_admin_rbac.sql — treat a
-    // missing column as "not suspended" rather than locking admins out.
-    const suspended =
-      !profileErr && profile?.is_suspended === true;
-
-    if (
-      profileErr?.code === "PGRST116" || // no row: not an admin at all
-      !profile ||
-      !ADMIN_LOGIN_ROLES.includes(profile.role || "") ||
-      suspended
-    ) {
-      await supabase.auth.signOut();
-      throw new Error(
-        suspended
-          ? "This administrator account is suspended. Contact a Super Admin."
-          : "Unauthorized. Only administrators are allowed to sign in here."
-      );
-    }
-  }
-
-  const meUser = await meGetter();
-  if (!meUser) throw new Error("Failed to load admin profile");
-  return meUser;
-}
-
-export async function clientLogin(clientId: string, password: string, meGetter: () => Promise<User | null>): Promise<User> {
+export async function clientLogin(clientId: string, password: string, meGetter: () => Promise<User | null>, captchaToken?: string): Promise<User> {
   const supabase = await getSupabase();
   const email = clientId.includes("@") ? clientId : `${clientId}@playturf.app`;
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
   if (error) throw error;
   
   if (data.user) {
@@ -172,7 +129,8 @@ export async function clientLogin(clientId: string, password: string, meGetter: 
 
 export async function logout(): Promise<void> {
   const supabase = await getSupabase();
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
 }
 
 /**

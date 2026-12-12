@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
-import { Shield, User, Landmark, LogOut } from "lucide-react";
+import { User, Landmark, LogOut } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/ui/dialog";
 import { signOut } from "@/lib/auth";
 import { toast } from "sonner";
@@ -9,29 +9,20 @@ import { toast } from "sonner";
 export const MultiRoleLoginModal: React.FC = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const accountId = user?.user_id;
+  const isAdminOrAuthPage = /^\/(?:admin|auth|login|signup|forgot-password|reset-password)(?:\/|$)/i.test(pathname)
+    || /^\/client\/login(?:\/|$)/i.test(pathname);
+  const canShow = !loading && user?.role === "client" && !isAdminOrAuthPage;
 
   useEffect(() => {
-    if (loading || !user) {
-      setIsOpen(false);
-      return;
-    }
+    setIsOpen(canShow && !sessionStorage.getItem("selected_mode"));
+  }, [accountId, canShow]);
 
-    const isPrivileged = ["super_admin", "admin", "client"].includes(user.role);
-    const selectedMode = sessionStorage.getItem("selected_mode");
-    const onAuthPages = ["/login", "/signup"].includes(location.pathname);
+  if (!isOpen || !user || !canShow) return null;
 
-    if (isPrivileged && !selectedMode && !onAuthPages) {
-      setIsOpen(true);
-    } else {
-      setIsOpen(false);
-    }
-  }, [user, loading, location.pathname]);
-
-  if (!isOpen || !user) return null;
-
-  const handleSelectMode = (mode: "super_admin" | "admin" | "client" | "user", redirectPath: string) => {
+  const handleSelectMode = (mode: "client" | "user", redirectPath: string) => {
     sessionStorage.setItem("selected_mode", mode);
     setIsOpen(false);
     toast.success(`Continuing as ${mode.replace("_", " ")}`);
@@ -52,47 +43,6 @@ export const MultiRoleLoginModal: React.FC = () => {
 
   const getOptions = () => {
     switch (user.role) {
-      case "super_admin":
-        return [
-          {
-            mode: "super_admin" as const,
-            label: "Continue as Super Admin",
-            icon: Shield,
-            path: "/admin",
-            color: "from-red-500/25 to-orange-500/25 border-red-500/40 hover:border-red-500/80 shadow-red-500/10",
-          },
-          {
-            mode: "admin" as const,
-            label: "Continue as Admin",
-            icon: Shield,
-            path: "/admin",
-            color: "from-blue-500/20 to-indigo-500/20 border-blue-500/30 hover:border-blue-500/70 shadow-blue-500/10",
-          },
-          {
-            mode: "user" as const,
-            label: "Continue as User",
-            icon: User,
-            path: "/",
-            color: "from-emerald-500/20 to-teal-500/20 border-emerald-500/30 hover:border-emerald-500/70 shadow-emerald-500/10",
-          },
-        ];
-      case "admin":
-        return [
-          {
-            mode: "admin" as const,
-            label: "Continue as Admin",
-            icon: Shield,
-            path: "/admin",
-            color: "from-blue-500/20 to-indigo-500/20 border-blue-500/30 hover:border-blue-500/70 shadow-blue-500/10",
-          },
-          {
-            mode: "user" as const,
-            label: "Continue as User",
-            icon: User,
-            path: "/",
-            color: "from-emerald-500/20 to-teal-500/20 border-emerald-500/30 hover:border-emerald-500/70 shadow-emerald-500/10",
-          },
-        ];
       case "client":
         return [
           {
@@ -120,7 +70,7 @@ export const MultiRoleLoginModal: React.FC = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent
-        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-panel-2/95 p-6 shadow-2xl backdrop-blur-xl gap-0"
+        className="w-full max-w-md rounded-3xl border border-white/10 bg-panel-2/95 p-6 shadow-2xl backdrop-blur-xl gap-0"
         onPointerDownOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >

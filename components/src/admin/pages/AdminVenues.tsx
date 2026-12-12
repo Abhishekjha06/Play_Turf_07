@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { toast } from "sonner";
 import { Building2, Handshake, Plus, SquarePen } from "lucide-react";
 import {
@@ -15,8 +15,7 @@ import {
   SearchInput, StatusBadge,
 } from "../ui";
 import { PermissionGuard } from "../AdminLayout";
-import { createVenueAdmin, fetchTurfsAdmin, isMissingSchemaError, updateVenueAdmin, type TurfRow } from "../admin-api";
-import type { AdminRole } from "../admin-rbac";
+import { createVenueAdmin, fetchTurfsAdmin, isMissingSchemaError, updateVenueAdmin, listProfiles, type ProfileRow, type TurfRow } from "../admin-api";
 
 const PAGE_SIZE = 20;
 
@@ -32,8 +31,7 @@ const emptyForm = {
 };
 
 export default function AdminVenues() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const [params] = useSearchParams();
 
   const [rows, setRows] = useState<TurfRow[]>([]);
@@ -85,6 +83,7 @@ export default function AdminVenues() {
   const pageRows = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
 
   const openCreate = () => {
+    setOwnerDraft("");
     setForm(emptyForm);
     setEditor({ mode: "create" });
   };
@@ -104,6 +103,7 @@ export default function AdminVenues() {
   };
 
   const save = async () => {
+    if (editor.mode === "closed") return;
     if (form.name.trim().length < 2 || !form.city.trim()) {
       toast.error("Name and city are required.");
       return;

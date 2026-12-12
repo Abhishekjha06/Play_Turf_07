@@ -2,15 +2,13 @@
  * /admin/support — user feedback & complaints (reuses the existing real
  * FeedbackDashboard against the feedbacks table, inside the admin shell).
  */
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { AdminPageHeader } from "../ui";
 import { PermissionGuard } from "../AdminLayout";
 import { FeedbackDashboard } from "@/pages/admin/FeedbackDashboard";
-import type { AdminRole } from "../admin-rbac";
 
 export default function AdminSupport() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   return (
     <PermissionGuard role={myRole} permission="support.view">
       <AdminPageHeader

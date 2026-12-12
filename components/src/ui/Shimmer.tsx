@@ -7,11 +7,12 @@ import { cn } from "@/lib/utils";
 
 interface ShimmerProps {
     className?: string;
+    style?: import("react").CSSProperties;
     /** border-radius shorthand — defaults to rounded-xl */
     rounded?: string;
 }
 
-export function Shimmer({ className, rounded = "rounded-xl" }: ShimmerProps) {
+export function Shimmer({ className, style, rounded = "rounded-xl" }: ShimmerProps) {
     return (
         <div
             className={cn(
@@ -21,6 +22,7 @@ export function Shimmer({ className, rounded = "rounded-xl" }: ShimmerProps) {
             )}
             style={{
                 background: "hsl(var(--panel-2))",
+                ...style,
             }}
             aria-hidden="true"
         >

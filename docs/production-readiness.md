@@ -47,7 +47,7 @@ No public endpoint creates administrators. The bootstrap is a reviewed SQL opera
 
 ## 3. Google Search Console setup (owner access required)
 
-1. Go to [search.google.com/search-console](https://search.google.com/search-console) → Add property → **URL prefix** → `https://play-turf-git-main-abhishekjha06s-projects.vercel.app/` (or the permanent domain once configured).
+1. Go to [search.google.com/search-console](https://search.google.com/search-console) → Add property → **URL prefix** → `https://play-turf.in/`.
 2. Choose **HTML tag** verification → copy the `content` token.
 3. Vercel → Project → Settings → Environment Variables → add `VITE_GSC_VERIFICATION = <token>` (Production) → redeploy. The meta tag is injected automatically by `src/lib/ga4.ts`.
 4. Verify, then Sitemaps → submit `sitemap.xml`.
@@ -103,3 +103,12 @@ No gateway account exists and no credentials are configured — **nothing live h
 | Privacy legal review | Final privacy policy status |
 | Payment provider + settlement model + test keys | Real payments, settlements, refunds |
 | Search Console account access | Verification, sitemap submission, indexing status |
+
+## 8. Consolidated release candidate
+
+The consolidated branch is ready for deployment review after local validation. Cloudflare and Vercel use the repository root and the same application source, with separate packaging for the SPA shell. Wrangler dry-run verified the intended asset root and existing Worker binding. The [branch report](branch-consolidation-report.md), [feature report](feature-validation-report.md), [security report](security-audit-report.md) and [performance report](performance-audit-report.md) document the review.
+
+1. Record the current Cloudflare Worker version and the Vercel deployment ID and Git SHA. Confirm Git integration and automatic promotion in both accounts, and check the SEO worker schedule opt-in on GitHub.
+2. Approve publishing the candidate to GitHub. Use `main` as the source for both platforms after checking the deployment triggers. Follow the [Cloudflare setup](cloudflare-deployment-guide.md) and [Vercel setup](vercel-deployment-guide.md) with the same SHA.
+3. Run a staging smoke test for Google OAuth callback, email delivery, authenticated customer booking, owner isolation, admin MFA, push and previews. Keep gateway-dependent acceptance scoped to the actual payment environment.
+4. Verify the deployed SHA, canonical apex, sitemap, direct SPA routes and true 404s. Keep the recorded versions available for rollback. Branch cleanup requires separate approval after production verification.

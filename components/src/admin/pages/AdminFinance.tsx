@@ -7,7 +7,7 @@
  * server-side verification (see deployment checklist).
  */
 import { useEffect, useMemo, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { Download, Landmark, Receipt, Scale } from "lucide-react";
 import {
   AdminPageHeader, BarChart, DashboardStatCard, DataTable, MigrationBanner,
@@ -18,11 +18,9 @@ import {
   downloadCsv, fetchBookingRows, getSiteSettings, updateSiteSetting,
   type BookingRow,
 } from "../admin-api";
-import type { AdminRole } from "../admin-rbac";
 
 export default function AdminFinance() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const canManage = myRole === "super_admin" || myRole === "finance_admin";
 
   const [rows, setRows] = useState<BookingRow[]>([]);

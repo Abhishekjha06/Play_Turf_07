@@ -7,17 +7,21 @@ import { ServiceWorkerUpdateBanner } from './ServiceWorkerUpdateBanner';
 import { MessageSquarePlus } from 'lucide-react';
 
 const AppWrapper: React.FC = () => {
-    const [showSplash, setShowSplash] = useState(true);
+    const [showSplash, setShowSplash] = useState(() => {
+        if (typeof window === "undefined") return true;
+        return !/^\/(?:admin(?:\/|$)|(?:login(?:\/password)?|auth\/(?:callback|(?:email|phone)\/login))\/?$)/i.test(window.location.pathname);
+    });
     const [feedbackOpen, setFeedbackOpen] = useState(false);
 
     useEffect(() => {
+        if (!showSplash) return;
         // Set a timeout to hide the splash screen after 3.5 seconds (slightly longer than animation)
         const timer = setTimeout(() => {
             setShowSplash(false);
         }, 3500);
 
         return () => clearTimeout(timer);
-    }, []);
+    }, [showSplash]);
 
     return (
         <>

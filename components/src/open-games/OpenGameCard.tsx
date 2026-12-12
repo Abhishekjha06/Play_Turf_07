@@ -16,7 +16,7 @@ import {
 import type { OpenGame } from "@/types/openGames";
 import type { User } from "@/data/seed";
 import { MascotAvatar } from "@/ui/MascotAvatar";
-import playTurfLogo from "../assets/play-turf-logo.png";
+import playTurfLogo from "../assets/play-turf-logo.webp";
 
 /* ────────────────────────────────────────────────────────────── */
 

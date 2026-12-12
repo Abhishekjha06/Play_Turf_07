@@ -12,7 +12,6 @@ import {
 } from "@/admin/ui";
 import { downloadCsv } from "@/admin/admin-api";
 import { type OwnerBooking, myBookings } from "@/lib/api/clientPanel";
-import { myBookings } from "@/lib/api/clientPanel";
 
 const PAGE_SIZE = 20;
 

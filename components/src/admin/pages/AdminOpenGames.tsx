@@ -5,7 +5,7 @@
  * caller is an administrator before cancelling anyone's game.
  */
 import { useEffect, useState } from "react";
-import { useAuth } from "@/hooks/use-auth";
+import { useAdminSession } from "@/admin/admin-session";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Ban } from "lucide-react";
@@ -16,8 +16,7 @@ import type { AdminRole } from "../admin-rbac";
 import type { OpenGame } from "@/types/openGames";
 
 export default function AdminOpenGames() {
-  const { user } = useAuth();
-  const myRole = (user?.role || "") as AdminRole;
+  const { role: myRole } = useAdminSession();
   const [games, setGames] = useState<OpenGame[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -78,11 +77,11 @@ export default function AdminOpenGames() {
         }
       />
 
-      <DataTable
+      <DataTable<OpenGame>
         loading={loading}
         rowKey={(g: OpenGame) => g.id}
         rows={filtered}
-        onRowClick={setDetail}
+        onRowClick={(row) => setDetail(row)}
         columns={[
           {
             key: "game", header: "Game",

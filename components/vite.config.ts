@@ -1,10 +1,33 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
-import viteCompression from "vite-plugin-compression";
 import { visualizer } from "rollup-plugin-visualizer";
 import { VitePWA } from "vite-plugin-pwa";
+
+// The offline shell needs its static imports and the lazy homepage.
+const offlineAssets = new Set<string>();
+const offlineShellAssets: Plugin = {
+  name: "offline-shell-assets",
+  apply: "build",
+  generateBundle(_options, bundle) {
+    offlineAssets.clear();
+    function include(file: string) {
+      if (offlineAssets.has(file)) return;
+      offlineAssets.add(file);
+      const chunk = bundle[file];
+      if (chunk?.type !== "chunk") return;
+      chunk.imports.filter(dependency => dependency in bundle).forEach(include);
+      for (const css of chunk.viteMetadata?.importedCss ?? []) offlineAssets.add(css);
+      for (const asset of chunk.viteMetadata?.importedAssets ?? []) offlineAssets.add(asset);
+    }
+    for (const output of Object.values(bundle)) {
+      if (output.type === "chunk" && (output.isEntry || output.facadeModuleId?.endsWith("/src/pages/Home.tsx"))) {
+        include(output.fileName);
+      }
+    }
+  },
+};
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -26,24 +49,6 @@ export default defineConfig(({ mode }) => ({
     react(),
     mode === "development" && componentTagger(),
 
-    // BUILD-2: gzip + brotli compression for static assets (build-only)
-    mode === "production" &&
-      viteCompression({
-        algorithm: "gzip",
-        threshold: 1024,
-        outputDir: ".",
-        deleteOriginFile: false,
-        filter: /\.(js|mjs|json|css|html|svg)$/,
-      }),
-    mode === "production" &&
-      viteCompression({
-        algorithm: "brotliCompress",
-        threshold: 1024,
-        outputDir: ".",
-        deleteOriginFile: false,
-        filter: /\.(js|mjs|json|css|html|svg)$/,
-      }),
-
     // BUILD-3: bundle visualizer (only in analyze mode)
     mode === "analyze" &&
       visualizer({
@@ -53,17 +58,49 @@ export default defineConfig(({ mode }) => ({
         brotliSize: true,
       }),
 
+    offlineShellAssets,
     // BUILD-4: Progressive Web App
     VitePWA({
       registerType: "autoUpdate",
       strategies: "generateSW",
       workbox: {
         importScripts: ["push-sw.js"],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api/, /^\/admin/, /^\/client\/login/],
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
+        sourcemap: false,
+        navigateFallback: "",
+        directoryIndex: "",
+        globPatterns: [
+          "index.html", "offline.html", "registerSW.js", "push-sw.js",
+          "favicon.ico", "pwa-*.png", "playturf-logo.webp",
+          "assets/**/*.{js,css,woff,woff2}", "assets/images/play-turf-logo-*.webp",
+        ],
+        globIgnores: ["**/*.map", "**/*.br", "**/*.gz"],
+        manifestTransforms: [async entries => ({
+          manifest: entries.filter(({ url }) => !url.startsWith("assets/") || offlineAssets.has(url)),
+          warnings: [],
+        })],
         runtimeCaching: [
+          {
+            urlPattern: ({ request, url, sameOrigin }) => sameOrigin && request.mode === "navigate" && url.pathname === "/",
+            handler: "NetworkOnly",
+            options: { precacheFallback: { fallbackURL: "/index.html" } },
+          },
+          {
+            urlPattern: ({ request, url, sameOrigin }) =>
+              sameOrigin && request.mode === "navigate" &&
+              !/^\/(?:api|admin|client|login|signup|auth|account|bookings?|forgot-password)(?:\/|$)/i.test(url.pathname) &&
+              !/\.[^/]+$/.test(url.pathname),
+            handler: "NetworkOnly",
+            options: { precacheFallback: { fallbackURL: "/offline.html" } },
+          },
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(?:css\/)?[^/]+\.(?:js|css)$/.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "app-scripts",
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: "CacheFirst",
@@ -89,38 +126,17 @@ export default defineConfig(({ mode }) => ({
             },
           },
           {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "supabase-api-cache",
-              expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 60 * 5, // 5 minutes
-              },
-              networkTimeoutSeconds: 10,
-              cacheableResponse: { statuses: [0, 200] },
-            },
+            urlPattern: ({ url }) => /^\/(auth|rest|storage|functions)\/v1\//.test(url.pathname),
+            handler: "NetworkOnly",
           },
           {
-            urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp|avif)$/i,
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.*\.(?:png|jpg|jpeg|svg|gif|webp|avif)$/i.test(url.pathname),
             handler: "CacheFirst",
             options: {
               cacheName: "images-cache",
               expiration: {
                 maxEntries: 200,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
-              },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/.*\.storage\.googleapis\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "cdn-images-cache",
-              expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
               },
               cacheableResponse: { statuses: [0, 200] },
             },
@@ -163,22 +179,6 @@ export default defineConfig(({ mode }) => ({
             purpose: "monochrome",
           },
         ],
-        screenshots: [
-          {
-            src: "screenshot-narrow.png",
-            sizes: "390x844",
-            type: "image/png",
-            form_factor: "narrow",
-            label: "Home screen of PlayTurf",
-          },
-          {
-            src: "screenshot-wide.png",
-            sizes: "1280x720",
-            type: "image/png",
-            form_factor: "wide",
-            label: "PlayTurf desktop view",
-          },
-        ],
         shortcuts: [
           {
             name: "Book a Turf",
@@ -215,7 +215,7 @@ export default defineConfig(({ mode }) => ({
     // BUILD-1: Terser minification with console/debugger removal in production
     minify: "terser",
     cssMinify: true,
-    sourcemap: true,
+    sourcemap: false,
     chunkSizeWarningLimit: 500,
     reportCompressedSize: false, // Faster builds
     assetsInlineLimit: 4096, // Inline small assets < 4KB
@@ -233,7 +233,6 @@ export default defineConfig(({ mode }) => ({
       },
       format: {
         comments: false,
-        ecma: 2022,
       },
     },
 
@@ -303,16 +302,7 @@ export default defineConfig(({ mode }) => ({
           if (id.includes("node_modules/lucide-react/")) {
             return "vendor-icons";
           }
-          // PDF rendering — very large, lazy-loaded
-          if (
-            id.includes("node_modules/@react-pdf/") ||
-            id.includes("node_modules/pdfkit/") ||
-            id.includes("node_modules/@react-pdf/") ||
-            id.includes("node_modules/jspdf/") ||
-            id.includes("node_modules/html2canvas/")
-          ) {
-            return "vendor-pdf";
-          }
+          // PDF entries follow their dynamic imports so ticket and invoice libraries load separately.
           // QR code generation
           if (
             id.includes("node_modules/qrcode/") ||
@@ -362,10 +352,6 @@ export default defineConfig(({ mode }) => ({
           // PostHog analytics
           if (id.includes("node_modules/posthog-js/")) {
             return "vendor-analytics";
-          }
-          // Remaining utilities
-          if (id.includes("node_modules/")) {
-            return "vendor-misc";
           }
         },
       },

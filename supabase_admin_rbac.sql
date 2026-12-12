@@ -22,6 +22,33 @@
 -- ---------------------------------------------------------------------------
 -- SECTION 0 — Preflight: who is currently an administrator?
 -- ---------------------------------------------------------------------------
+-- Enforced prerequisite: profiles.role / is_admin drive every policy and
+-- trigger below. Fail with a named column instead of a mid-script 42703.
+DO $preflight$
+DECLARE
+  c       text;
+  missing text := '';
+BEGIN
+  IF to_regclass('public.profiles') IS NULL THEN
+    missing := missing || ' table public.profiles;';
+  END IF;
+  IF to_regclass('public.turfs') IS NULL THEN
+    missing := missing || ' table public.turfs;';
+  END IF;
+  FOREACH c IN ARRAY ARRAY['full_name', 'role', 'is_admin'] LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'profiles' AND column_name = c
+    ) THEN
+      missing := missing || ' profiles.' || c || ';';
+    END IF;
+  END LOOP;
+  IF missing <> '' THEN
+    RAISE EXCEPTION 'admin_rbac prerequisite missing:% — apply supabase_security_fixes.sql / the base schema first', missing;
+  END IF;
+END
+$preflight$;
+
 SELECT id, full_name, role, is_admin FROM public.profiles
 WHERE role IN ('admin','super_admin','finance_admin','content_admin','support_admin') OR is_admin = true;
 
@@ -311,23 +338,32 @@ $$;
 -- SECTION H — Super-admin read access to security telemetry
 -- (rate_limits / admin_logs remain closed to ordinary users — see
 --  supabase_security_fixes.sql Section 3.)
+-- Production drift guard: these tables may not exist on every project;
+-- skip silently when absent (the telemetry they hold doesn't exist either).
 -- ---------------------------------------------------------------------------
 
-DROP POLICY IF EXISTS "Super admins can read rate limits" ON public.rate_limits;
-CREATE POLICY "Super admins can read rate limits"
-  ON public.rate_limits FOR SELECT
-  TO authenticated
-  USING (
-    EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.role = 'super_admin')
-  );
-
-DROP POLICY IF EXISTS "Super admins can read admin logs" ON public.admin_logs;
-CREATE POLICY "Super admins can read admin logs"
-  ON public.admin_logs FOR SELECT
-  TO authenticated
-  USING (
-    EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.role = 'super_admin')
-  );
+DO $sec_h$
+BEGIN
+  IF to_regclass('public.rate_limits') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS "Super admins can read rate limits" ON public.rate_limits';
+    EXECUTE $p$CREATE POLICY "Super admins can read rate limits"
+      ON public.rate_limits FOR SELECT
+      TO authenticated
+      USING (
+        EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.role = 'super_admin')
+      )$p$;
+  END IF;
+  IF to_regclass('public.admin_logs') IS NOT NULL THEN
+    EXECUTE 'DROP POLICY IF EXISTS "Super admins can read admin logs" ON public.admin_logs';
+    EXECUTE $p$CREATE POLICY "Super admins can read admin logs"
+      ON public.admin_logs FOR SELECT
+      TO authenticated
+      USING (
+        EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = auth.uid() AND p.role = 'super_admin')
+      )$p$;
+  END IF;
+END
+$sec_h$;
 
 -- ---------------------------------------------------------------------------
 -- SECTION I — AAL2 (MFA) enforcement TEMPLATE (optional, enable deliberately)

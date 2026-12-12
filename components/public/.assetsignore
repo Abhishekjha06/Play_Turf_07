@@ -1,0 +1,8 @@
+**/*.map
+**/*.br
+**/*.gz
+**/node_modules/
+**/.git/
+**/.vite/
+**/src/
+**/.env*

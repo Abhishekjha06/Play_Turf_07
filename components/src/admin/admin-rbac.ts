@@ -1,10 +1,7 @@
 /**
  * PlayTurf Admin RBAC.
  *
- * Roles are stored in profiles.role and validated SERVER-SIDE at login
- * (api.adminPasswordSignIn re-reads the profile and signs non-admins out).
- * This matrix drives UI visibility ONLY — every mutating API call is
- * additionally enforced by RLS policies in supabase_admin_rbac.sql.
+ * This matrix controls display. Supabase verifies admin access and protects admin data.
  * Never trust this file as the security boundary.
  */
 
@@ -77,6 +74,7 @@ export const PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "cms.view", "cms.manage",
     "support.view", "support.manage",
     "analytics.view",
+    "security.view",
   ],
 
   finance_admin: [
@@ -84,6 +82,7 @@ export const PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "bookings.view",
     "finance.view", "finance.manage",
     "analytics.view",
+    "security.view",
   ],
 
   content_admin: [
@@ -91,6 +90,7 @@ export const PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "seo.view", "seo.manage",
     "cms.view", "cms.manage",
     "analytics.view",
+    "security.view",
   ],
 
   support_admin: [
@@ -100,11 +100,20 @@ export const PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "games.view",
     "support.view", "support.manage",
     "analytics.view",
+    "security.view",
   ],
 };
 
 export function isAdminRole(role: string | undefined | null): role is AdminRole {
   return !!role && (ADMIN_ROLES as readonly string[]).includes(role);
+}
+
+export function getAccountRole(
+  account: { email?: string | null; email_confirmed_at?: string | null },
+  profileRole: string | null | undefined,
+): string {
+  if (isAdminRole(profileRole) && (!account.email || !account.email_confirmed_at)) return "user";
+  return profileRole || "user";
 }
 
 export function hasPermission(role: string | undefined | null, permission: AdminPermission): boolean {
