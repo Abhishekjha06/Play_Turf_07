@@ -5,10 +5,10 @@ The Worker `play-turf-07` uses the root [`wrangler.jsonc`](../wrangler.jsonc), t
 | Workers Builds setting | Validated repository configuration |
 |---|---|
 | Repository | `Abhishekjha06/Play_Turf_07` |
-| Production branch | `main` at the published revision `869a7187` |
+| Production branch | `main` |
 | Root directory | Repository root (`/`). If the optional field is absent, confirm the build log uses the checkout root. Root settings are under Worker **Settings → Build**, with `root_directory` available in the Workers Builds API. |
 | Build variables | `NODE_VERSION=24.22.0`, `SKIP_DEPENDENCY_INSTALL=1` |
-| Build command | `npm ci && npm ci --prefix components && npm run build:cloudflare` |
+| Build command | `npm ci --include=dev && npm ci --prefix components --include=dev && npm run build:cloudflare` |
 | Validation-only deploy and preview command | `npm run cloudflare:check` |
 | Production deploy command after review | `npm run deploy:cloudflare` |
 
@@ -25,6 +25,12 @@ When retrying `869a7187`, use the temporary build command below. Cloudflare's de
 ```sh
 npm ci && npx --yes npm@11.19.1 ci --prefix components && npm run build:cloudflare
 ```
+
+## Recover from a root-only dependency install
+
+Build `f854a478` ran `npm run build` after Workers Builds installed the root dependencies. The frontend package was missing Vite, so its prebuild stopped with `ERR_MODULE_NOT_FOUND`. When Workers Builds sets `WORKERS_CI=1`, the root build entry point now installs the frontend lockfile with development dependencies and invokes `build:cloudflare`. With automatic root dependency installation enabled, this also supports the dashboard's plain `npm run build` command. [Workers Builds default variables](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#default-variables)
+
+To retry commit `427418dd`, use the explicit Build command in the table and save `npm run cloudflare:check` as the Deploy command before retrying. [Build for 427418dd](https://dash.cloudflare.com/8bd9d50cb9c1d13415b7ecbe3f0ec970/workers/services/view/play-turf-07/production/builds/f854a478-2b6c-4742-832b-ed2b8bac84bb)
 
 ## Environment
 

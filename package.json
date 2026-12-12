@@ -5,7 +5,7 @@
   "description": "Play Turf — root wrapper. The actual app lives in components/. This file forwards npm scripts so commands like `npm run dev` work from the repo root.",
   "scripts": {
     "dev": "npm --prefix components run dev",
-    "build": "npm --prefix components run build",
+    "build": "node components/scripts/build-from-root.mjs",
     "build:dev": "npm --prefix components run build:dev",
     "lint": "npm --prefix components run lint",
     "typecheck": "npm --prefix components run typecheck",
