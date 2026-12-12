@@ -10,19 +10,26 @@ jobs:
   security-audit:
     name: Code & Security Audit
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     # Don't block other workflows if audit fails
     continue-on-error: true
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: '20'
+          node-version: '24.22.0'
           cache: 'npm'
-          cache-dependency-path: './components/package-lock.json'
+          cache-dependency-path: |
+            components/package-lock.json
+            audit-tool/package-lock.json
 
       - name: Install dependencies
         run: |
@@ -40,7 +47,9 @@ jobs:
           npm run audit:full --prefix audit-tool || true
 
       - name: Upload SARIF Report
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        if: >-
+          ${{ !cancelled() && hashFiles('audit-tool/reports/security-report.sarif') != '' &&
+          (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: audit-tool/reports/security-report.sarif

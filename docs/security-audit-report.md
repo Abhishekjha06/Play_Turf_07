@@ -15,3 +15,9 @@ The existing automated suite exercises login, admin session and role guards, ema
 | Audit tool | 0 | 0 |
 
 All three lockfiles installed with `npm ci`. The npm install-script warnings did not prevent installation or compilation. The release build uses supported local tool versions and lockfiles. The two active hosting configurations read the same application source.
+
+## Hosted GitHub audit
+
+On release commit `869a7187`, the GitHub audit failed during dependency installation and its SARIF upload reported insufficient permissions. The follow-up workflow uses the same Node 24.22.0 toolchain as the local build, scopes the SARIF permission to the audit job, and uploads only a generated report on events with write access. Generated reports are ignored. The audit install step’s hosted error still requires the job log. [GitHub audit check](https://github.com/Abhishekjha06/Play_Turf_07/actions/runs/48974589436/job/150632921427) · [GitHub SARIF permissions](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/integrate-with-existing-tools/upload-sarif-file)
+
+Both dependency installs and the audit-tool compilation passed locally on Node 24.22.0. The scan generated fresh SARIF and reported 13 heuristic findings and 34 import warnings. It exited with two critical secret matches. Review identified the literals as the relative module path for the notification provider and an embedded AVIF image used for browser detection. The remaining heuristic findings require review. The scan’s findings are distinct from the npm advisory counts above.
