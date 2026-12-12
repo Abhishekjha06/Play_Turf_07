@@ -5,7 +5,7 @@ The Worker `play-turf-07` uses the root [`wrangler.jsonc`](../wrangler.jsonc), t
 | Workers Builds setting | Validated repository configuration |
 |---|---|
 | Repository | `Abhishekjha06/Play_Turf_07` |
-| Production branch | `main` once the verified merge is published |
+| Production branch | `main` at the published revision `869a7187` |
 | Root directory | Repository root (`/`). If the optional field is absent, confirm the build log uses the checkout root. Root settings are under Worker **Settings → Build**, with `root_directory` available in the Workers Builds API. |
 | Build variables | `NODE_VERSION=24.22.0`, `SKIP_DEPENDENCY_INSTALL=1` |
 | Build command | `npm ci && npm ci --prefix components && npm run build:cloudflare` |
@@ -13,6 +13,18 @@ The Worker `play-turf-07` uses the root [`wrangler.jsonc`](../wrangler.jsonc), t
 | Production deploy command after review | `npm run deploy:cloudflare` |
 
 Wrangler 4.173.1 is pinned in the root lockfile. The production script invokes the installed Wrangler with `deploy --config wrangler.jsonc`. The build validates the config before Vite starts. Preflight then checks the output, blocks dependency and source paths, rejects files over 25 MiB and reports the total asset bytes. The root configuration controls the output directory. [Workers Builds settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Workers Builds API](https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/) · [Workers build image](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
+
+## Recover from an old build retry
+
+Build `f2a4ecbe` on December 12 ran commit `392e5455`. Its old commands ran Vite 5 and `npx wrangler deploy`. Because that commit has no root Wrangler config, Wrangler selected `components/`, scanned 46,346 files, and failed on the 32 MiB SWC dependency. The current `main` has the root config and the pinned deployment commands in the table above. [GitHub checks for 392e5455](https://github.com/Abhishekjha06/Play_Turf_07/commit/392e5455cf2c6248f669f97e964117da49a6d22c/checks)
+
+Save the dashboard settings with `npm run cloudflare:check` as the deploy command first. Open build `04226426`, verify its source is `869a7187`, and retry that build. A retry keeps its original source commit and applies the current build settings. A successful validation log reports the `components/dist` directory, the `ASSETS` binding, and `--dry-run: exiting now.` [Build for 869a7187](https://dash.cloudflare.com/8bd9d50cb9c1d13415b7ecbe3f0ec970/workers/services/view/play-turf-07/production/builds/04226426-7a03-4c23-ad81-c81b21cdb71e) · [Cloudflare retry behavior](https://developers.cloudflare.com/api/builds/methods/retry/)
+
+When retrying `869a7187`, use the temporary build command below. Cloudflare's default npm 10.9.2 rejects that revision's frontend lockfile because it needs a nested `source-map@0.6.1` entry. The lockfile correction adds the missing entry, so revisions containing it can use the standard build command above. [Cloudflare build image npm version](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
+
+```sh
+npm ci && npx --yes npm@11.19.1 ci --prefix components && npm run build:cloudflare
+```
 
 ## Environment
 
