@@ -1,18 +1,24 @@
 import { getSupabase } from "@/lib/supabase";
-import type { User } from "@/data/seed";
+import { saveOAuthReturn } from "@/lib/admin-auth-return";
+import { trackEvent } from "@/lib/analytics";
 
-export async function signInWithGoogle(role: "user" | "admin" | "client" = "user"): Promise<User> {
+export async function signInWithGoogle(returnTo?: string): Promise<void> {
+  saveOAuthReturn(returnTo);
+  try {
     const supabase = await getSupabase();
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
+        redirectTo: `${window.location.origin}/auth/callback/`,
+        queryParams: { prompt: "select_account" },
+        skipBrowserRedirect: true,
       },
     });
-    if (error) throw new Error(error.message);
-    return new Promise<User>(() => {});
-}
-
-export function isGoogleLoginAvailable(): boolean {
-    return true;
+    if (error || !data?.url) throw error ?? new Error("Google sign-in is currently unavailable.");
+    trackEvent("Login", { method: "google" });
+    window.location.assign(data.url);
+  } catch (error) {
+    saveOAuthReturn();
+    throw error;
+  }
 }

@@ -1,7 +1,6 @@
 import { getAccountRole, isAdminRole } from "@/admin/admin-rbac";
 import { api } from "@/lib/api";
 import type { User } from "@/data/seed";
-import { signInWithGoogle as authServiceGoogle } from "@/services/authService";
 import { getSupabase, withTimeout, clearSupabaseCache } from "@/lib/supabase";
 import { DEFAULT_AVATAR_ID } from "@/lib/avatars";
 import { loadSessionProfile } from "@/lib/session-profile";
@@ -217,17 +216,6 @@ export async function updateUserAvatar(avatarId: string) {
     _user = { ..._user, avatar_id: avatarId };
     emit();
   }
-}
-
-/**
- * Sign in with Google.
- * Uses authService which checks Supabase → real backend → mock fallback.
- * Updates the auth store and notifies subscribers.
- */
-export async function signInWithGoogle(role: "user" | "admin" | "client" = "user"): Promise<User> {
-  _user = await authServiceGoogle(role);
-  emit();
-  return _user;
 }
 
 export async function requestOtp(phone: string) {

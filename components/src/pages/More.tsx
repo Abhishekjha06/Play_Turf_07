@@ -4,7 +4,8 @@ import { MobileShell } from "@/layout/MobileShell";
 import { AppHeader } from "@/layout/AppHeader";
 import { BottomNav } from "@/layout/BottomNav";
 import { useAuth } from "@/hooks/use-auth";
-import { signOut, signInWithGoogle } from "@/lib/auth";
+import { signOut } from "@/lib/auth";
+import { signInWithGoogle } from "@/services/authService";
 import { GoogleLoginButton } from "@/components/GoogleLoginButton";
 import {
   LogOut,
@@ -63,10 +64,9 @@ const More = () => {
   const handleClientLogin = async () => {
     setSwitching(true);
     try {
-      await signInWithGoogle("client");
+      await signInWithGoogle();
     } catch {
       toast.error("Sign-in failed");
-    } finally {
       setSwitching(false);
     }
   };

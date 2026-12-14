@@ -26,10 +26,13 @@ export default function AuthCallbackRoute() {
           const supabase = await getSupabase();
           const { error: initializationError } = await withTimeout(supabase.auth.initialize());
           if (initializationError) throw initializationError;
-          // getSession waits for the client's built-in PKCE exchange to finish.
+          // Supabase removes the code after exchanging it. If it remains (for
+          // example, when the verifier is missing), getSession may return an older session.
+          if (new URLSearchParams(window.location.search).has("code")) throw new Error("Callback code was not exchanged");
           const { data, error } = await withTimeout(supabase.auth.getSession());
           if (error || !data.session) throw new Error("No callback session");
-          if (getRecoveryAccessToken() === data.session.access_token) {
+          const recoveryToken = getRecoveryAccessToken();
+          if (recoveryToken && recoveryToken === data.session.access_token) {
             navigate("/auth/reset-password", { replace: true });
             return;
           }
@@ -56,8 +59,9 @@ export default function AuthCallbackRoute() {
   }, [navigate]);
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background" role="status">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" aria-hidden="true" />
+      <p className="text-sm text-soft">Finishing sign-in…</p>
     </div>
   );
 }

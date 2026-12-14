@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { signInWithGoogle } from "@/lib/auth";
+import { signInWithGoogle } from "@/services/authService";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 
@@ -27,8 +27,6 @@ function GoogleG() {
 }
 
 interface GoogleLoginButtonProps {
-    /** Callback after successful sign-in (only fires in mock / Supabase mode) */
-    onSuccess?: () => void;
     /** Callback if sign-in fails */
     onError?: (error: Error) => void;
     /** Visual variant */
@@ -40,7 +38,6 @@ interface GoogleLoginButtonProps {
 }
 
 export function GoogleLoginButton({
-    onSuccess,
     onError,
     variant = "primary",
     className = "",
@@ -51,14 +48,11 @@ export function GoogleLoginButton({
     const handleClick = async () => {
         setLoading(true);
         try {
-            await signInWithGoogle("user");
-            toast.success("Signed in with Google");
-            onSuccess?.();
+            await signInWithGoogle();
         } catch (err) {
             const message = (err as Error).message || "Google sign-in failed";
             toast.error(message);
             onError?.(err as Error);
-        } finally {
             setLoading(false);
         }
     };

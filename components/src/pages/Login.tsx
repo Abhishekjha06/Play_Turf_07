@@ -11,6 +11,7 @@ import { safeAuthReturn } from "@/lib/email-otp";
 import { getAdminReturn, saveOAuthReturn } from "@/lib/admin-auth-return";
 import { getSupabase } from "@/lib/supabase";
 import { refreshUser } from "@/lib/auth";
+import { signInWithGoogle } from "@/services/authService";
 import { prepareSignInProfile } from "@/lib/session-profile";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -174,18 +175,8 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }
     submittingRef.current = true;
     setGooglePending(true);
     try {
-      const supabase = await getSupabase();
-      saveOAuthReturn(returnTo);
-
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: `${window.location.origin}/auth/callback/`, skipBrowserRedirect: true },
-      });
-      if (error || !data?.url) throw error || new Error("Google sign-in is currently unavailable.");
-      trackEvent("Login", { method: "google" });
-      window.location.assign(data.url);
+      await signInWithGoogle(returnTo);
     } catch (e: any) {
-      saveOAuthReturn();
       setGooglePending(false);
       submittingRef.current = false;
       toast.error(e.message || "Could not start Google sign-in.");
