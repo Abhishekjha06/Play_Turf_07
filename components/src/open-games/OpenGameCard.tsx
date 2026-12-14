@@ -262,8 +262,6 @@ export const OpenGameCard = memo(function OpenGameCard({
           />
         </div>
 
-        {/* Token-driven overlay — identical in every theme */}
-        <div className="absolute inset-0 bg-gradient-overlay" />
 
         {/* Status badge top-left - dim style */}
         <span

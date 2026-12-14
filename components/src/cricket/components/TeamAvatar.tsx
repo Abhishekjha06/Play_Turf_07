@@ -1,5 +1,6 @@
 import { Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getTeamLogoImage } from "../teamLogos";
 import type { Team } from "../types";
 
 // Supported Mascots: Lion, Tiger, Panther, Eagle, Falcon, Wolf, Dragon, Cobra, Rhino, Bull, Shark, Phoenix, Spartan, Knight, Viking
@@ -35,29 +36,6 @@ export function getMascotForTeam(name: string): string {
   }
   const idx = Math.abs(hash) % MASCOTS.length;
   return MASCOTS[idx];
-}
-
-// Map team names to high-fidelity generated logo assets for all 16 default teams
-function getTeamLogoImage(name: string): string | null {
-  if (!name) return null;
-  const lower = name.toLowerCase();
-  if (lower.includes("thunder striker")) return "/assets/thunder_strikers.png";
-  if (lower.includes("royal blazer")) return "/assets/royal_blazers.png";
-  if (lower.includes("power hitter")) return "/assets/power_hitters.png";
-  if (lower.includes("shadow warrior")) return "/assets/shadow_warriors.png";
-  if (lower.includes("cricket titan")) return "/assets/cricket_titans.png";
-  if (lower.includes("pitch predator")) return "/assets/pitch_predators.png";
-  if (lower.includes("firestorm")) return "/assets/firestorm_xi.png";
-  if (lower.includes("boundary breaker")) return "/assets/boundary_breakers.png";
-  if (lower.includes("iron grip")) return "/assets/iron_grip.png";
-  if (lower.includes("night rider")) return "/assets/night_riders.png";
-  if (lower.includes("elite challenger")) return "/assets/elite_challengers.png";
-  if (lower.includes("storm blade")) return "/assets/storm_blades.png";
-  if (lower.includes("victory viper")) return "/assets/victory_vipers.png";
-  if (lower.includes("blue flame")) return "/assets/blue_flame.png";
-  if (lower.includes("rising legend")) return "/assets/rising_legends.png";
-  if (lower.includes("cricket commander")) return "/assets/cricket_commanders.png";
-  return null;
 }
 
 // Generate distinct badge shapes for teams (classic football, cricket, and athletic club crests)
@@ -291,7 +269,8 @@ export function TeamAvatar({
               style={{ background: brandPrimary }}
             />
             <img 
-              src={`${logoImage}?v=1.3`} 
+              src={logoImage}
+              decoding="async"
               alt={`${name} Mascot`} 
               className="w-[80%] h-[80%] md:w-[85%] md:h-[85%] lg:w-[90%] lg:h-[90%] max-w-[90%] max-h-[90%] object-contain bg-transparent relative z-10 transition-all duration-300 drop-shadow-[0_0_25px_rgba(255,255,255,0.15)] drop-shadow-[0_0_40px_rgba(16,185,129,0.25)]"
               style={{ filter: "url(#removeWhiteBg)", mixBlendMode: "screen" }}
@@ -372,7 +351,8 @@ export function TeamAvatar({
             {/* Inner silver lining */}
             <div className="w-full h-full rounded-[20px] border border-slate-700/40 p-1 flex items-center justify-center relative">
               <img 
-                src={`${logoImage}?v=1.3`} 
+                src={logoImage}
+                decoding="async"
                 alt={`${name} Mascot`} 
                 className="w-[95%] h-[95%] object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.75)] transform hover:scale-[1.06] transition-transform duration-300 relative z-10"
                 style={{ filter: "url(#removeWhiteBg)" }}

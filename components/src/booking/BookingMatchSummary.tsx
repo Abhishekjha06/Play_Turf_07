@@ -1,6 +1,6 @@
 import React from "react";
 import { Calendar, Clock, MapPin, ShieldCheck, Trophy, Sparkles, Crown } from "lucide-react";
-import { MeteorImpactBorder } from "@/app/component2/proui/meteor-impact-border";
+import { MeteorImpactBorder } from "@/ui/meteor-impact-border";
 import { VsBadge } from "@/cricket/components/VsBadge";
 import { TeamSelectorCard } from "./components/TeamSelectorCard";
 

@@ -12,6 +12,7 @@
     "preview": "npm --prefix components run preview",
     "test": "npm --prefix components run test",
     "test:watch": "npm --prefix components run test:watch",
+    "cleanup:review": "node components/scripts/review-cleanup.mjs",
     "install:app": "npm --prefix components install",
     "build:cloudflare": "node components/scripts/build-cloudflare.mjs && npm run cloudflare:preflight",
     "cloudflare:preflight": "node components/scripts/check-cloudflare-assets.mjs",

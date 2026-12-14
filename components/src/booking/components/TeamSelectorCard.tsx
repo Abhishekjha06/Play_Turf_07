@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, ChevronDown, Search, Users, X } from "lucide-react";
-import { MeteorImpactBorder } from "@/app/component2/proui/meteor-impact-border";
+import { MeteorImpactBorder } from "@/ui/meteor-impact-border";
 import { TeamAvatar } from "@/cricket/components/TeamAvatar";
 import { cn } from "@/lib/utils";
 

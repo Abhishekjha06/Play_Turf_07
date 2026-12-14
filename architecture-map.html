@@ -623,18 +623,18 @@
             // ---- Frontend Layer ----
             {
                 id: 'app-wrapper', cluster: 'frontend', x: 100, y: 100,
-                role: 'Root React component that manages splash screen lifecycle and conditionally renders the main App component after a 3.5s timeout.',
-                plain: 'The starting screen that shows a splash animation when you first open the app, then loads the main app after a few seconds.',
-                path: 'components/src/components/AppWrapper.tsx',
-                notes: ['Splash screen timeout: 3500ms', 'Conditional rendering pattern', 'No loading state for splash assets', 'Tight coupling to SplashScreen component'],
+                role: 'Root React component that mounts the app and renders global feedback and offline controls.',
+                plain: 'Starts the app and displays feedback and offline controls on every page.',
+                path: 'components/src/app/AppWrapper.tsx',
+                notes: ['Mounts App immediately', 'Shows the service worker update banner', 'Owns feedback dialog state'],
                 tag: 'entry', critical: false
             },
             {
                 id: 'app', cluster: 'frontend', x: 100, y: 170,
-                role: 'Main App component with React Router route definitions, lazy-loaded pages, QueryClientProvider, TooltipProvider, and Sonner toast integration. Defines all frontend routes including admin and client panels.',
+                role: 'Main App component with React Router, query and theme providers, and Sonner toast integration. Loads pages through AppRoutes.',
                 plain: 'The main app that sets up all the pages you can visit, like Home, Booking, Login, Admin panel, and Client dashboard.',
-                path: 'components/App.tsx',
-                notes: ['Lazy loading via React.lazy() for all pages', 'TanStack Query client initialized', 'AdminRoute/ClientRoute guard components', 'Profiler wrapper in DEV mode for ClientDashboard'],
+                path: 'components/src/app/App.tsx',
+                notes: ['Route definitions in AppRoutes.tsx', 'Query defaults in queryClient.ts', 'Admin and client route guards', 'Loading fallback for lazy pages'],
                 tag: 'router', critical: true
             },
             {

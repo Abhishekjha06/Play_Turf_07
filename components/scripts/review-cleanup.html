@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PlayTurf cleanup checklist</title>
+  <style>
+    :root { color-scheme: light; font: 100%/1.55 system-ui, sans-serif; color: #1a2823; background: #f2f5ef; }
+    body { margin: 0; }
+    main { max-width: 56rem; margin: auto; padding: clamp(1rem, 5vw, 3rem); }
+    h1 { margin: 0; font-size: clamp(1.85rem, 5vw, 3rem); letter-spacing: -.04em; line-height: 1.15; }
+    h2 { margin: 1.75rem 0 .5rem; font-size: 1.15rem; }
+    p { margin: .45rem 0; }
+    ol { padding-left: 1.35rem; margin: .5rem 0 1.5rem; }
+    li + li { margin-top: .2rem; }
+    article { margin: .6rem 0; padding: .8rem 1rem; border: 1px solid #cad5cb; border-radius: .65rem; background: #fff; }
+    article:has(input:checked) { border-color: #286646; background: #f3faf4; }
+    label { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: .65rem; font-weight: 700; cursor: pointer; }
+    input { width: 1.15rem; height: 1.15rem; margin: 0; align-self: center; accent-color: #17593c; }
+    label output { font-size: .85rem; white-space: nowrap; }
+    article p, article details { margin-left: 1.8rem; }
+    article details { font-size: .9rem; }
+    summary { width: fit-content; cursor: pointer; color: #17593c; }
+    code { overflow-wrap: anywhere; }
+    details ul { padding-left: 1.15rem; }
+    .action { position: sticky; bottom: 0; background: #f2f5ef; border-top: 1px solid #cad5cb; margin-top: 1rem; padding: .8rem 0; display: flex; align-items: center; gap: .5rem 1rem; flex-wrap: wrap; }
+    button { font: inherit; font-weight: 700; padding: .55rem .95rem; background: #17593c; color: #fff; border: 0; border-radius: .45rem; cursor: pointer; }
+    button:disabled { background: #5b6b60; cursor: default; }
+    .message, .note { padding: .65rem .85rem; border-radius: .45rem; background: #e5efe3; }
+    .error { background: #fbe8e3; color: #7c261e; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>PlayTurf cleanup checklist</h1>
+    <ol>
+      <li>Review the sizes and file lists. Start with unused files. The public coin images give the largest reduction in build size on this checklist.</li>
+      <li>Check the items you want removed and click <strong>Apply selected cleanup</strong>. This edits your local Git working tree.</li>
+      <li>Review <code>git diff</code> and run <code>npm run build</code>. If you chose the gradient overlays, check text contrast on the home, offers, open-games, and tournament cards before deploying.</li>
+    </ol>
+    {{MESSAGE}}
+    <form method="post">
+      <input type="hidden" name="token" value="{{TOKEN}}">
+      {{CARDS}}
+      <div class="action">
+        <button type="submit">Apply selected cleanup</button>
+        <output id="selection" aria-live="polite"></output>
+      </div>
+    </form>
+    <h2>Keep the cricket team logos</h2>
+    <p>The app uses 16 team PNGs totaling about 6.2 MiB in the build. For a larger build reduction, convert these to smaller WebP files and update the team logo paths.</p>
+  </main>
+  <script>
+    const form = document.querySelector("form");
+    const button = form.querySelector("button");
+    const selection = document.querySelector("#selection");
+    const format = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+    const size = (bytes) => `${format.format(bytes / 1024)} KiB`;
+
+    function updateSelection() {
+      const checked = [...form.querySelectorAll('input[name="item"]:checked:not(:disabled)')];
+      const total = checked.reduce((sum, item) => sum + Number(item.dataset.bytes), 0);
+      const build = checked.reduce((sum, item) => sum + Number(item.dataset.build), 0);
+      button.disabled = checked.length === 0;
+      selection.value = checked.length ? `${size(total)} from workspace · ${size(build)} from copied build assets` : "Choose items to see estimated savings.";
+    }
+    form.addEventListener("change", updateSelection);
+    window.addEventListener("pageshow", updateSelection);
+    updateSelection();
+  </script>
+</body>
+</html>

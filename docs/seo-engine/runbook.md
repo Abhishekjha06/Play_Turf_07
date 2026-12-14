@@ -14,9 +14,9 @@ on the production project.
 
 | Order | File | Status |
 |---|---|---|
-| 0 | `supabase_admin_rbac.sql` | prerequisite (`is_playturf_admin()`, `site_settings`) |
-| 1 | `supabase_seo_001_foundation.sql` (+ `_down.sql`) | engine tables, outbox trigger, views, flags — **default OFF** |
-| 2 | `supabase_seo_002_rls_tightening.sql` (+ `_down.sql`) | ⚠️ **PREPARED, DO NOT APPLY without explicit owner confirmation** — tightens turfs anon read to `status='published'` (owner/booking-holder/admin access kept) |
+| 0 | [Admin RBAC](../../supabase/sql/access/supabase_admin_rbac.sql) | prerequisite (`is_playturf_admin()`, `site_settings`) |
+| 1 | [SEO foundation](../../supabase/sql/seo/supabase_seo_001_foundation.sql) ([rollback](../../supabase/sql/seo/supabase_seo_001_foundation_down.sql)) | engine tables, outbox trigger, views, flags — **default OFF** |
+| 2 | [SEO RLS tightening](../../supabase/sql/seo/supabase_seo_002_rls_tightening.sql) ([rollback](../../supabase/sql/seo/supabase_seo_002_rls_tightening_down.sql)) | ⚠️ **PREPARED, DO NOT APPLY without explicit owner confirmation** — tightens turfs anon read to `status='published'` (owner/booking-holder/admin access kept) |
 | 3 | backfill slugs (§3) | one-time |
 
 Code-side safeguards (listTurfs published filter, generators) degrade

@@ -205,8 +205,6 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
                   animate={{ scale: idx === selected ? 1.04 : 1 }}
                   transition={{ duration: 4.5, ease: "linear" }}
                 />
-                {/* Token-driven scrim — adapts to the active theme */}
-                <div className="absolute inset-0 bg-gradient-overlay" />
 
                 {/* Badge */}
                 <motion.span

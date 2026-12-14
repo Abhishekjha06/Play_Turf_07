@@ -20,7 +20,7 @@ Date: 2026-11-21 · Branch: `feat/seo-engine` · Status: **audit complete, desig
 
 ## 1. Architecture
 
-- App code: `components/` (Vite root). Repo root holds SQL migrations applied manually via Supabase dashboard.
+- The Vite app lives in `components/`. SQL scripts for the Supabase dashboard are in [the SQL library](../../supabase/sql/README.md).
 - Routing: react-router SPA (`components/App.tsx`), lazy routes, `/turf/:slug` resolves via `matchTurfParam` (accepts legacy raw id OR `{name}-{id}` slug).
 - Public page serving: `vercel.json` rewrites all non-static paths to `/api/serve` (`api/serve.js`): browsers get the SPA shell; bots (50+ UAs) get static no-JS HTML from `api/agent-content.json` (build artifact: per-route title/description/h1/robots/sections/links); `Accept: text/markdown` gets markdown; unknown paths get real 404; private prefixes get `X-Robots-Tag: noindex`.
 - This bot-HTML layer is the only place "server-rendered metadata" can exist today — the SEO engine must feed it **per-entity, DB-backed** data (currently it only knows build-time snapshots).

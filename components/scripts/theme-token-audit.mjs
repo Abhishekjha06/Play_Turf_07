@@ -37,8 +37,6 @@ const CONVERTED = [
   "pages/Admin.tsx",
   "pages/ClientBookingManagement.tsx",
   "booking/BookingTicket.tsx",
-  "booking/JoinGameReceipt.tsx",
-  "booking/HostBookingReceipt.tsx",
   "pages/client-dashboard/DashboardCalendar.tsx",
   "ui/CoolThemeToggle.tsx",
 ];
@@ -70,8 +68,6 @@ const FILE_ALLOWLIST = {
   "booking/BookingTicket.tsx": { reason: "QR white plate (scan reliability) + black-alpha elevation shadow", allow: [/#ffffff/, /rgba\(0,\s*0,\s*0/] },
   // Receipt: SVG team-emblem artwork (shield gradient/initials) + over-scrim modal furniture.
   "pages/Receipt.tsx": { reason: "SVG team-emblem artwork + black scrims/shadows", allow: [/rgba\(0,\s*0,\s*0/, /#000000/, /#FFFFFF/, /text-white/, /bg-black/] },
-  "booking/JoinGameReceipt.tsx": { reason: "over-scrim modal furniture (white on black backdrop)", allow: [/bg-black/, /text-white/, /bg-white/] },
-  "booking/HostBookingReceipt.tsx": { reason: "over-scrim modal furniture (white on black backdrop)", allow: [/bg-black/, /text-white/, /bg-white/] },
   // Admin: the X button sits on top of an image preview (over-image constant).
   "pages/Admin.tsx": { reason: "close button over image preview", allow: [/bg-black/] },
   // TossModal keeps its deliberate dark coin-panel look (brand artwork):

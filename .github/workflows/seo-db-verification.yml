@@ -15,7 +15,14 @@ name: seo-db-verification
 on:
   push:
     branches: [feat/seo-engine]
-    paths: ["supabase_seo_*.sql", "components/scripts/seo-worker.mjs", ".github/workflows/seo-db-verification.yml", "docs/seo-engine/**"]
+    paths:
+      - "supabase/sql/seo/**"
+      - "supabase/sql/access/supabase_admin_rbac.sql"
+      - "supabase/sql/schema/supabase_schema_v1_0.sql"
+      - "supabase/sql/verification/rls-verification.sql"
+      - "components/scripts/seo-worker.mjs"
+      - ".github/workflows/seo-db-verification.yml"
+      - "docs/seo-engine/**"
   workflow_dispatch: {}
 
 jobs:
@@ -49,11 +56,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           PSQL="psql -h localhost -p 54322 -U postgres -d postgres -v ON_ERROR_STOP=1"
-          $PSQL -f supabase_admin_rbac.sql
-          $PSQL -f supabase_schema_v1_0.sql
-          $PSQL -f supabase_seo_001_foundation.sql
-          $PSQL -f supabase_seo_003_admin_write_tightening.sql
-          $PSQL -f supabase_seo_004_slug_rpc.sql
+          $PSQL -f supabase/sql/access/supabase_admin_rbac.sql
+          $PSQL -f supabase/sql/schema/supabase_schema_v1_0.sql
+          $PSQL -f supabase/sql/seo/supabase_seo_001_foundation.sql
+          $PSQL -f supabase/sql/seo/supabase_seo_003_admin_write_tightening.sql
+          $PSQL -f supabase/sql/seo/supabase_seo_004_slug_rpc.sql
           echo "migrations applied OK"
 
       - name: Seed synthetic rows (no real listing data)
@@ -126,7 +133,7 @@ jobs:
           SELECT 'anon base DENIED — this line must FAIL above' FROM seo_metadata LIMIT 1;
           SQL
           cat rls-probes.txt
-          psql -h localhost -p 54322 -U postgres -d postgres -f docs/seo-engine/rls-verification.sql > rls-verification-out.txt 2>&1 || true
+          psql -h localhost -p 54322 -U postgres -d postgres -f supabase/sql/verification/rls-verification.sql > rls-verification-out.txt 2>&1 || true
           grep -E "PASS|FAIL|ERROR|permission denied" rls-verification-out.txt | head -20
 
       - name: Slug RPC tests (atomic: snapshot + lock + 301 + collapse; auth denial)

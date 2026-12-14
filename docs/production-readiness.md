@@ -1,6 +1,6 @@
 # PlayTurf — Production Readiness Runbook
 
-Generated 2026-11-13. Companion files: `supabase_security_fixes.sql`, `supabase_admin_rbac.sql`, `supabase_rls_tests.sql` (repo root). This document is the owner's execution checklist for everything that requires credentials, business decisions or legal review — the code-side work is complete.
+Generated 2026-11-13. This checklist covers steps that require credentials, business decisions or legal review. It accompanies the [security fixes](../supabase/sql/access/supabase_security_fixes.sql), [admin RBAC](../supabase/sql/access/supabase_admin_rbac.sql), and [RLS verification](../supabase/sql/verification/supabase_rls_tests.sql) scripts.
 
 ---
 

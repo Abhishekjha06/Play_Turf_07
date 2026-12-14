@@ -2,6 +2,8 @@
 
 Welcome to the **PlayTurf** codebase documentation. This document provides a comprehensive technical overview of the PlayTurf system architecture, database design, Role-Based Access Control (RBAC), Row-Level Security (RLS) policies, security model, frontend/backend modules, and deployment workflows.
 
+See the [documentation index](docs/README.md), the [frontend folder guide](components/README.md), and the [SQL script index](supabase/sql/README.md).
+
 ---
 
 ## 1. System Architecture
@@ -626,7 +628,7 @@ The Admin Panel (`/admin/*`) is the central portal for global platform operators
 
 Administrators sign in at `/login` and start on the homepage. **More → Admin Panel** verifies their active Supabase session, confirmed email, and assigned `profiles.role`. If the account has an authenticator enrolled, opening the panel prompts for its code.
 
-Apply [the unified admin access migration](supabase/migrations/20261205000100_unified_admin_access.sql) before deploying the frontend. On projects that still use the manual SQL setup, apply `supabase_admin_setup.sql`, any optional banner and SEO setup, then `supabase_admin_hardening.sql`. Apply `supabase_booking_reliability.sql` after hardening to install demo checkout confirmation. Unified admin access installs the admin booking summary itself. If email OTP is enabled, apply the two preceding timestamped email migrations before unified admin access. Accounts that only have the legacy `profiles.is_admin` flag need an explicit admin role.
+Apply [the unified admin access migration](supabase/migrations/20261205000100_unified_admin_access.sql) before deploying the frontend. On projects that still use the manual SQL setup, apply [admin setup](supabase/sql/access/supabase_admin_setup.sql), any optional banner and SEO setup, then [admin hardening](supabase/sql/access/supabase_admin_hardening.sql). Apply [the booking reliability script](supabase/sql/bookings/supabase_booking_reliability.sql) after hardening to install demo checkout confirmation. Unified admin access installs the admin booking summary itself. If email OTP is enabled, apply the two preceding timestamped email migrations before unified admin access. Accounts that only have the legacy `profiles.is_admin` flag need an explicit admin role.
 
 ### 8.1 Dashboard
 * **Purpose**: High-level platform health reporting.
@@ -875,7 +877,7 @@ PlayTurf is designed for rapid delivery using automated CI/CD pipelines.
 ### Steps for Deployment
 
 1. **Supabase Database Configuration**:
-   - Apply the `supabase_schema.sql` file in your Supabase SQL editor.
+   - Apply [the base schema](supabase/sql/schema/supabase_schema.sql) in your Supabase SQL editor.
    - Configure **Google OAuth** keys in the Supabase Authentication dashboard under Providers.
    - Create the `turf-images` bucket in Supabase Storage with public access enabled.
 
@@ -888,9 +890,9 @@ PlayTurf is designed for rapid delivery using automated CI/CD pipelines.
      VITE_SITE_ORIGIN=https://play-turf.in
      ```
    - Assign `play-turf.in` as the Production domain in Vercel. The production build rejects a `vercel.app` value for `VITE_SITE_ORIGIN`.
-   - Apply `supabase_admin_rbac.sql` and then `supabase_seo_001_foundation.sql` to the Supabase project configured in Vercel if those migrations are pending. The SEO build reads published venues using `public.turfs.status` even when the database-backed engine is disabled.
+   - Apply [admin RBAC](supabase/sql/access/supabase_admin_rbac.sql) and then [the SEO foundation](supabase/sql/seo/supabase_seo_001_foundation.sql) to the Supabase project configured in Vercel if those migrations are pending. The SEO build reads published venues using `public.turfs.status` even when the database-backed engine is disabled.
    - To enable the database-backed engine and sitemap, finish applying the remaining SEO migrations and set `VITE_SEO_ENGINE_ENABLED=1` and `VITE_SEO_SITEMAP_ENABLED=1` before deploying.
-   - Apply `supabase_booking_reliability.sql` after the admin hardening migration and before deploying the demo booking and admin dashboard changes.
+   - Apply [the booking reliability script](supabase/sql/bookings/supabase_booking_reliability.sql) after the admin hardening migration and before deploying the demo booking and admin dashboard changes.
 
 3. **Frontend Deployment on Cloudflare Pages**:
    - Set the project root to `components`, the build command to `npm run build`, and the output directory to `dist`.

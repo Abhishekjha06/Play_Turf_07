@@ -6,7 +6,7 @@ import { resolve } from "node:path";
  * Owner review round 2, item 3 (static half).
  *
  * Live-DB behaviour of the RLS setup is asserted on staging via
- * docs/seo-engine/rls-verification.sql. Here we pin the STRUCTURE of the
+ * supabase/sql/verification/rls-verification.sql. Here we pin the STRUCTURE of the
  * migration so the RLS guarantees cannot silently regress:
  *   - base seo_* tables get NO public/anon read policy
  *   - every public surface is a view with a published-only WHERE clause
@@ -16,7 +16,7 @@ import { resolve } from "node:path";
  *   - the trigger is column-scoped and GUC-gated
  */
 
-const sql = readFileSync(resolve(__dirname, "../../../supabase_seo_001_foundation.sql"), "utf8");
+const sql = readFileSync(resolve(__dirname, "../../../supabase/sql/seo/supabase_seo_001_foundation.sql"), "utf8");
 const vercel = JSON.parse(readFileSync(resolve(__dirname, "../../../vercel.json"), "utf8"));
 
 const adminOnlyTables = [

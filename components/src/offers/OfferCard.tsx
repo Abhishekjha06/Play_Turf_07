@@ -44,7 +44,6 @@ export function OfferCard({ offer, index = 0 }: { offer: Offer; index?: number }
           whileHover={{ scale: 1.05 }}
           transition={{ duration: 0.55, ease: [0.25, 1, 0.5, 1] }}
         />
-        <div className="absolute inset-0 bg-gradient-overlay" />
         <div className="absolute inset-0 p-3 flex flex-col justify-between">
           <span
             className="self-start inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider"

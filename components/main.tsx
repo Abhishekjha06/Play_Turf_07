@@ -1,5 +1,5 @@
 import { createRoot, hydrateRoot } from "react-dom/client";
-import AppWrapper from "./src/components/AppWrapper";
+import AppWrapper from "@/app/AppWrapper";
 import "./index.css";
 
 // ── Performance Optimizations ─────────────────────────────────

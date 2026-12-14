@@ -283,7 +283,6 @@ function TournamentCard({
             draggable={false}
             className="absolute inset-0 h-full w-full object-cover select-none pointer-events-none"
           />
-          <div className="absolute inset-0 bg-gradient-overlay" />
 
           {/* Prize pill */}
           <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary text-primary-foreground text-[11px] font-bold shadow-neon">

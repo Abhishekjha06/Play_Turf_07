@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
 import headsImg from "@/assets/heads.webp";
 import tailsImg from "@/assets/tails.webp";
-import { MeteorImpactBorder } from "@/app/component2/proui/meteor-impact-border";
+import { MeteorImpactBorder } from "@/ui/meteor-impact-border";
 
 /* ───────────────────────────────────────────────
    Toss Time — Clean & Minimal Coin Toss

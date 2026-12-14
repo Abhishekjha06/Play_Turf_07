@@ -70,7 +70,7 @@ const handlers = new Map([
   ["/api/welcome-email", (req, res, env) => handleWelcomeEmail(req, res, env, () => welcomeTemplate)],
 ]);
 
-// Browser-only routes in components/App.tsx. Unknown child routes can 404.
+// Browser-only routes in components/src/app/AppRoutes.tsx. Unknown child routes can 404.
 const privateSpaRoutes = [
   /^\/(?:login(?:\/password)?|signup|forgot-password|bookings|avatar|theme|luxury\/theme|more)$/,
   /^\/auth\/(?:callback|email\/(?:login|register)|phone\/login|reset-password)$/,
