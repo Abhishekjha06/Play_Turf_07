@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { getSupabase } from "@/lib/supabase";
+import { getRecoveryAccessToken, getSupabase, withTimeout } from "@/lib/supabase";
 import { getUser, refreshUser } from "@/lib/auth";
 import { getAdminReturn, takeOAuthReturn } from "@/lib/admin-auth-return";
 import { prepareSignInProfile } from "@/lib/session-profile";
@@ -24,11 +24,15 @@ export default function AuthCallbackRoute() {
           if (current.searchParams.has("error") || current.searchParams.has("error_code") ||
               fragment.has("error") || fragment.has("error_code")) throw new Error("OAuth sign-in failed");
           const supabase = await getSupabase();
-          const { error: initializationError } = await supabase.auth.initialize();
+          const { error: initializationError } = await withTimeout(supabase.auth.initialize());
           if (initializationError) throw initializationError;
           // getSession waits for the client's built-in PKCE exchange to finish.
-          const { data, error } = await supabase.auth.getSession();
+          const { data, error } = await withTimeout(supabase.auth.getSession());
           if (error || !data.session) throw new Error("No callback session");
+          if (getRecoveryAccessToken() === data.session.access_token) {
+            navigate("/auth/reset-password", { replace: true });
+            return;
+          }
           if (!adminReturn && data.session.user.email_confirmed_at) {
             const profile = await prepareSignInProfile(supabase, data.session.user).catch(() => ({ error: true }));
             if (profile.error) toast.error("Signed in, but your PlayTurf profile could not be prepared.");

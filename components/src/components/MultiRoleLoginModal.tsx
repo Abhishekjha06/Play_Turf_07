@@ -71,8 +71,6 @@ export const MultiRoleLoginModal: React.FC = () => {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent
         className="w-full max-w-md rounded-3xl border border-white/10 bg-panel-2/95 p-6 shadow-2xl backdrop-blur-xl gap-0"
-        onPointerDownOutside={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => e.preventDefault()}
       >
         {/* Neon accent line */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-cyan-400 to-indigo-500" />

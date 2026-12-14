@@ -169,7 +169,7 @@ export function BookingConfirmPay({
 
             {/* Privacy Policy Modal */}
             <Dialog open={showPolicyModal} onOpenChange={setShowPolicyModal}>
-                <DialogContent className="card-panel relative flex flex-col gap-4 overflow-hidden rounded-3xl p-6 shadow-2xl bg-panel-2 border-0 w-full max-w-lg max-h-[85vh]">
+                <DialogContent className="card-panel flex flex-col gap-4 overflow-hidden rounded-3xl p-6 shadow-2xl bg-panel-2 border-0 w-full max-w-lg max-h-[85vh]">
                     <DialogTitle className="text-lg font-bold font-display">Privacy Policy & Terms</DialogTitle>
                     <DialogDescription className="sr-only">
                         Review the demo booking and cancellation terms.

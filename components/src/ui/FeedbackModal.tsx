@@ -163,7 +163,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="card-panel relative flex flex-col gap-4 overflow-hidden rounded-3xl p-6 shadow-2xl bg-panel-2 border-0 max-w-lg max-h-[90dvh]">
+      <DialogContent className="card-panel flex flex-col gap-4 overflow-hidden rounded-3xl p-6 shadow-2xl bg-panel-2 border-0 max-w-lg max-h-[90dvh]">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-primary">
             <MessageSquarePlus className="h-5 w-5" />

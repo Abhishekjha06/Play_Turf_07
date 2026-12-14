@@ -5,7 +5,12 @@ import "./index.css";
 // ── Performance Optimizations ─────────────────────────────────
 import { initPerformanceOptimizations } from "@/lib/performance";
 
-// Initialize preconnects, DNS prefetch, and deferred work
+// Some OAuth redirects return to the site root. Let the callback route finish
+// the exchange before mounting the home page or its post-login dialogs.
+const { pathname, search, hash } = window.location;
+if (pathname === "/" && new URLSearchParams(search).get("code")) {
+  window.history.replaceState(window.history.state, "", `/auth/callback/${search}${hash}`);
+}
 initPerformanceOptimizations();
 
 // ── Core Web Vitals Tracking ──────────────────────────────────

@@ -77,4 +77,12 @@ describe("post-login role chooser", () => {
     expect(sessionStorage.getItem("selected_mode")).toBe("client");
     expect(document.body.style.pointerEvents).not.toBe("none");
   });
+
+  it("lets a venue client dismiss the chooser with Escape", async () => {
+    await mount("/");
+    expect(document.querySelector('[role="dialog"]')).toBeTruthy();
+    await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.body.style.pointerEvents).not.toBe("none");
+  });
 });

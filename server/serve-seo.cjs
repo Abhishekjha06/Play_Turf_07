@@ -336,6 +336,15 @@ module.exports = function createSeoHandler({
     const requestUrl = new URL(req.url || "/", ORIGIN);
     const path_ = normalizePath(requestUrl.pathname.replace(/\/+$/, "") || "/");
 
+    // Finish sign-in on the origin that holds the PKCE verifier.
+    if (path_ === "/" && requestUrl.searchParams.get("code")) {
+      res.statusCode = 307;
+      res.setHeader("Location", `/auth/callback/${requestUrl.search}`);
+      res.setHeader("Cache-Control", "no-store");
+      res.end();
+      return;
+    }
+
     // Only page requests reach this handler. Static assets and auth APIs stay
     // on the same host as the admin and login pages that load them.
     const host = req.headers.host?.toLowerCase();

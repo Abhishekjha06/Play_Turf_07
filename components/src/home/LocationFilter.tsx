@@ -36,7 +36,6 @@ export function LocationPill({
         <SheetTrigger asChild>
           {/* ── Pill button ── */}
           <button
-            onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-label="Open location filter"
             className="pressable flex flex-col items-center w-full bg-transparent border-none outline-none cursor-pointer"

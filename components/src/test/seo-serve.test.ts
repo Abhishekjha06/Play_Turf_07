@@ -119,6 +119,13 @@ describe("edge fallback: no 500s when Supabase env is missing (owner round-2 ite
     expect(r.headers.location).toBe("https://play-turf.in/turfs/?city=Delhi");
   });
 
+  it("keeps a home-page sign-in callback on the Vercel alias", async () => {
+    const r = await serve("/?code=test&next=%2Fbookings", BROWSER_UA, NO_ENV, "play-turf-abhishekjha06s-projects.vercel.app");
+    expect(r.status).toBe(307);
+    expect(r.headers.location).toBe("/auth/callback/?code=test&next=%2Fbookings");
+    expect(r.headers["cache-control"]).toBe("no-store");
+  });
+
   it.each(["/admin/", "/admin/bookings/", "/login/?next=%2Fadmin", "/auth/callback/?code=test"])("serves %s on the Vercel alias", async path => {
     const r = await serve(path, BROWSER_UA, NO_ENV, "play-turf-abhishekjha06s-projects.vercel.app");
     expect(r.status).toBe(200);

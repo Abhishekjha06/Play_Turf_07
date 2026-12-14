@@ -1,6 +1,7 @@
 import { useSeo } from "@/hooks/use-seo";
-import { SITE_NAME } from "@/lib/seo";
+import { SITE_NAME, turfPath } from "@/lib/seo";
 import { useEffect, useMemo, useState, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { MobileShell } from "@/layout/MobileShell";
@@ -14,10 +15,9 @@ import { CompactTurfCard } from "@/turf/CompactTurfCard";
 import { OfferCard } from "@/offers/OfferCard";
 import { BookingRow } from "@/booking/BookingRow";
 import { TurfCardSkeleton, BookingRowSkeleton } from "@/ui/Shimmer";
-import { getPopularTurfs, getNearbyTurfs, getAllTurfs } from "@/services/turfService";
 import { getOffers } from "@/services/offerService";
 import { api } from "@/lib/api";
-import { banners as seedBanners, turfs as seedTurfs, offers as seedOffers, type Banner, type Booking, type Turf, type Offer } from "@/data/seed";
+import type { Booking, Turf } from "@/data/seed";
 import { toast } from "sonner";
 import { pageEnter, sectionReveal, staggerContainer, fadeSlideUp } from "@/lib/motion";
 import { trackEvent } from "@/lib/analytics";
@@ -41,12 +41,21 @@ function closestCity(lat: number, lon: number, cities: string[]) {
   ).city;
 }
 
-function CompactTurfCardLike({ item }: { item: { id: string; name: string; image: string; slug: string } }) {
+function CompactTurfCardLike({ item }: { item: Turf }) {
   return (
-    <Link to={`/turf/${item.slug}`} className="pressable block w-40 shrink-0 rounded-2xl border border-[hsl(var(--color-border-default))] overflow-hidden bg-panel">
+    <Link to={turfPath(item)} className="pressable block w-40 shrink-0 rounded-2xl border border-[hsl(var(--color-border-default))] overflow-hidden bg-panel">
       <img src={item.image} alt={item.name} loading="lazy" className="h-24 w-full object-cover" />
       <p className="truncate px-2.5 py-2 text-[11px] font-bold text-foreground">{item.name}</p>
     </Link>
+  );
+}
+
+function LoadError({ message, retry }: { message: string; retry: () => void }) {
+  return (
+    <div className="col-span-full px-4 py-4 text-sm text-muted2">
+      <p role="alert">{message}</p>
+      <button type="button" onClick={retry} className="mt-2 text-primary underline">Try again</button>
+    </div>
   );
 }
 
@@ -91,56 +100,34 @@ const Home = () => {
     }
   }, [params, navigate]);
 
-  // ── Section data via service layer (mock → Supabase ready) ────────
-  const [banners, setBanners] = useState<Banner[]>([]);
-  const [allTurfs, setAllTurfs] = useState<Turf[]>([]);
-  const [popular, setPopular] = useState<Turf[]>([]);
-  const [near, setNear] = useState<Turf[]>([]);
-  const [results, setResults] = useState<Turf[] | null>(null);
-  const [offers, setOffers] = useState<Offer[]>([]);
+  const venuesQuery = useQuery({ queryKey: ["home", "venues"], queryFn: () => api.listTurfs(), retry: false });
+  const bannersQuery = useQuery({ queryKey: ["home", "banners"], queryFn: api.listBanners, retry: false });
+  const offersQuery = useQuery({ queryKey: ["home", "offers"], queryFn: () => getOffers(10), retry: false });
+  const allTurfs = venuesQuery.data ?? [];
+  const popular = allTurfs.filter((turf) => turf.is_popular).sort((a, b) => b.rating - a.rating).slice(0, 4);
+  const near = allTurfs.filter((turf) => turf.is_nearby).slice(0, 10);
   const [upcoming, setUpcoming] = useState<Booking[]>([]);
   const [locating, setLocating] = useState(false);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [recentlyViewed, setRecentlyViewed] = useState<{ id: string; name: string; image: string; slug: string }[]>([]);
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+  const recentlyViewed = recentIds.flatMap((id) => {
+    const turf = allTurfs.find((venue) => venue.id === id);
+    return turf ? [turf] : [];
+  });
 
   useEffect(() => {
     try {
-      setRecentlyViewed(JSON.parse(localStorage.getItem("playturf:recently-viewed") || "[]"));
+      const history = JSON.parse(localStorage.getItem("playturf:recently-viewed") || "[]");
+      if (Array.isArray(history)) {
+        setRecentIds(history.flatMap((entry) => typeof entry?.id === "string" ? [entry.id] : []));
+      }
     } catch { /* storage unavailable */ }
   }, []);
 
   useEffect(() => {
     trackEvent("Landing Page Viewed");
-    
-    // Banners & bookings still use the legacy api
-    api.listBanners().then(setBanners).catch(err => {
-      console.warn("Banners fetch failed, using fallback:", err);
-      setBanners(seedBanners);
-    });
-
     api.upcomingBookings().then(setUpcoming).catch(err => {
       console.warn("Upcoming bookings fetch failed:", err);
-    });
-
-    // Turf & offer data via the service layer
-    getAllTurfs().then(setAllTurfs).catch(err => {
-      console.warn("All turfs fetch failed, using fallback:", err);
-      setAllTurfs(seedTurfs);
-    });
-
-    getPopularTurfs(10).then(setPopular).catch(err => {
-      console.warn("Popular turfs fetch failed, using fallback:", err);
-      setPopular(seedTurfs.filter(t => t.is_popular));
-    });
-
-    getNearbyTurfs(null, 10).then(setNear).catch(err => {
-      console.warn("Nearby turfs fetch failed, using fallback:", err);
-      setNear(seedTurfs.filter(t => t.is_nearby));
-    });
-
-    getOffers(10).then(setOffers).catch(err => {
-      console.warn("Offers fetch failed, using fallback:", err);
-      setOffers(seedOffers);
     });
   }, []);
 
@@ -160,13 +147,14 @@ const Home = () => {
   const hasActiveFilter = !!(q || selectedCity || selectedArea || selectedSport || selectedAmenity || maxPrice || minRating || openNow);
 
   // ── Search / filter logic ─────────────────────────────────────────
-  useEffect(() => {
-    if (hasActiveFilter)
-      api.listTurfs(filterOpts).then(setResults);
-    else if (nearby)
-      api.listTurfs({ nearby: true, userLocation: userLocation || undefined }).then(setResults);
-    else setResults(null);
-  }, [hasActiveFilter, nearby, filterOpts, userLocation]);
+  const searching = hasActiveFilter || nearby;
+  const searchFilters = hasActiveFilter ? filterOpts : { nearby: true, userLocation: userLocation || undefined };
+  const searchQuery = useQuery({
+    queryKey: ["home", "search", searchFilters],
+    queryFn: () => api.listTurfs(searchFilters),
+    enabled: searching,
+    retry: false,
+  });
 
 
   const updateLocation = useCallback((city: string, area = "") => {
@@ -249,7 +237,7 @@ const Home = () => {
       />
 
       <AnimatePresence mode="wait">
-        {results ? (
+        {searching ? (
           <motion.div
             key="results"
             variants={pageEnter}
@@ -264,8 +252,10 @@ const Home = () => {
               initial="hidden"
               animate="visible"
             >
-              {results.map((t, i) => (<TurfCard key={t.id} turf={t} index={i} userLocation={userLocation} />))}
-              {results.length === 0 && (
+              {searchQuery.isPending && <p role="status" className="col-span-full py-8 text-center text-sm text-muted2">Loading turfs…</p>}
+              {searchQuery.isError && <LoadError message="Could not load search results from the server." retry={() => void searchQuery.refetch()} />}
+              {searchQuery.data?.map((t, i) => (<TurfCard key={t.id} turf={t} index={i} userLocation={userLocation} />))}
+              {searchQuery.isSuccess && searchQuery.data.length === 0 && (
                 <motion.p
                   variants={fadeSlideUp}
                   className="col-span-full text-sm text-muted2 text-center py-8"
@@ -283,7 +273,8 @@ const Home = () => {
             animate="visible"
             exit="exit"
           >
-            <HeroCarousel banners={banners} />
+            {bannersQuery.isError && <LoadError message="Could not load featured banners." retry={() => void bannersQuery.refetch()} />}
+            {(bannersQuery.isPending || !!bannersQuery.data?.length) && <HeroCarousel banners={bannersQuery.data ?? []} />}
 
             {/* ── Popular Turfs ── */}
             {/* ── Recently Viewed ── */}
@@ -311,28 +302,31 @@ const Home = () => {
             >
               <SectionHeader title="Popular Turfs" to="/turfs" action="See all" />
               <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 px-4">
-                {popular.length === 0
-                  ? [0, 1, 2, 3].map((k) => <TurfCardSkeleton key={k} />)
-                  : popular.slice(0, 4).map((t, i) => (
-                    <TurfCard key={t.id} turf={t} index={i} userLocation={userLocation} />
-                  ))}
+                {venuesQuery.isPending && [0, 1, 2, 3].map((k) => <TurfCardSkeleton key={k} />)}
+                {venuesQuery.isError && <LoadError message="Could not load turfs from the server." retry={() => void venuesQuery.refetch()} />}
+                {venuesQuery.isSuccess && popular.length === 0 && (
+                  <p className="col-span-full text-sm text-muted2">No popular turfs are listed right now.</p>
+                )}
+                {popular.map((t, i) => <TurfCard key={t.id} turf={t} index={i} userLocation={userLocation} />)}
               </div>
             </motion.section>
 
             {/* ── Top Picks Near You ── */}
-            <motion.section
-              variants={sectionReveal}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.05 }}
-            >
-              <SectionHeader title="Top Picks Near You" to="/?nearby=1" action="See all" />
-              <div className="flex gap-3 overflow-x-auto no-scrollbar px-4 pb-1">
-                {near.map((t) => (
-                  <CompactTurfCard key={t.id} turf={t} userLocation={userLocation} />
-                ))}
-              </div>
-            </motion.section>
+            {near.length > 0 && (
+              <motion.section
+                variants={sectionReveal}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, amount: 0.05 }}
+              >
+                <SectionHeader title="Top Picks Near You" to="/?nearby=1" action="See all" />
+                <div className="flex gap-3 overflow-x-auto no-scrollbar px-4 pb-1">
+                  {near.map((t) => (
+                    <CompactTurfCard key={t.id} turf={t} userLocation={userLocation} />
+                  ))}
+                </div>
+              </motion.section>
+            )}
 
             {/* ── Offers & Deals ── */}
             <motion.section
@@ -343,7 +337,10 @@ const Home = () => {
             >
               <SectionHeader title="Offers & Deals" to="/offers" action="See all" />
               <div className="flex gap-3 overflow-x-auto no-scrollbar px-4 pb-1">
-                {offers.map((o, i) => (
+                {offersQuery.isPending && <p role="status" className="text-sm text-muted2">Loading offers…</p>}
+                {offersQuery.isError && <LoadError message="Could not load offers from the server." retry={() => void offersQuery.refetch()} />}
+                {offersQuery.isSuccess && offersQuery.data.length === 0 && <p className="text-sm text-muted2">No active offers.</p>}
+                {offersQuery.data?.map((o, i) => (
                   <OfferCard key={o.id} offer={o} index={i} />
                 ))}
               </div>

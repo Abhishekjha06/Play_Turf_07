@@ -2,7 +2,7 @@ import {
   type Turf,
   type Review,
 } from "@/data/seed";
-import { getSupabase } from "../supabase";
+import { getSupabase, withTimeout } from "../supabase";
 import { uid } from "./core";
 import {
   type RecommendationCandidate,
@@ -89,7 +89,7 @@ export async function listTurfs(opts: {
     query = query.or(`name.ilike.${q},city.ilike.${q},address.ilike.${q}`);
   }
 
-  const { data, error } = await query;
+  const { data, error } = await withTimeout(query);
   if (error) throw error;
 
   let result = (data || []) as Turf[];
