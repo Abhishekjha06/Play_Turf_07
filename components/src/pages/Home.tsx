@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MobileShell } from "@/layout/MobileShell";
 import { AppHeader } from "@/layout/AppHeader";
 import { BottomNav } from "@/layout/BottomNav";
+import { LegalLinks } from "@/components/LegalLinks";
 import { HeroCarousel } from "@/home/HeroCarousel";
 import { CategoryPills } from "@/home/CategoryPills";
 import { SectionHeader } from "@/home/SectionHeader";
@@ -376,6 +377,9 @@ const Home = () => {
         )}
       </AnimatePresence>
 
+      <footer className="border-t border-border px-5 pb-28 pt-6">
+        <LegalLinks />
+      </footer>
       <BottomNav />
     </MobileShell>
   );

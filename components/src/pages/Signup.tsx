@@ -16,6 +16,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { signupSchema, type SignupFormValues } from "@/lib/validations";
 import { checkRateLimit, recordRateLimitAttempt } from "@/lib/rate-limit";
 import { trackEvent, identifyUser } from "@/lib/analytics";
+import { TermsAcceptance } from "@/components/TermsAcceptance";
+import { termsAcceptance } from "@/lib/terms-acceptance";
 
 const Signup = () => {
   useSeo({ title: "Create Account", description: "Create a PlayTurf account.", path: "/signup", noindex: true });
@@ -25,6 +27,7 @@ const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const submittingRef = useRef(false);
 
   useEffect(() => {
@@ -41,7 +44,7 @@ const Signup = () => {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const onSubmit = async (data: SignupFormValues) => {
-    if (submittingRef.current || (captcha.required && !captcha.token)) return; // synchronous guard — a same-tick double-click must not fire two signUps
+    if (!acceptedTerms || submittingRef.current || (captcha.required && !captcha.token)) return;
     submittingRef.current = true;
     setLoading(true);
     try {
@@ -63,6 +66,7 @@ const Signup = () => {
           data: {
             full_name: data.fullName,
             phone: data.phone,
+            ...termsAcceptance(),
           },
           emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
@@ -236,9 +240,10 @@ const Signup = () => {
                 {errors.confirmPassword && <p id="signup-confirmPassword-error" className="text-destructive text-xs mt-1 ml-1">{errors.confirmPassword.message}</p>}
               </div>
               
+              <TermsAcceptance checked={acceptedTerms} onChange={setAcceptedTerms} />
               <button
                 type="submit"
-                disabled={loading || (captcha.required && !captcha.token)}
+                disabled={!acceptedTerms || loading || (captcha.required && !captcha.token)}
                 className="mt-4 w-full bg-primary text-primary-foreground font-semibold rounded-full py-3 text-sm pressable disabled:opacity-50"
               >
                 {loading ? "Signing up..." : "Sign Up"}

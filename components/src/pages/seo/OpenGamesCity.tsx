@@ -95,8 +95,8 @@ export function OpenGamesCity() {
       ? null
       : exists
         ? {
-            title: `${label} in ${cityParam} — Join & Split Court Costs | ${SITE_NAME}`,
-            description: `${filtered.length} open ${sportParam ? `${sportParam.toLowerCase()} ` : ""}game${filtered.length === 1 ? "" : "s"} in ${cityParam}. Join a slot, meet players and pay your share of the court instead of the full fee.`,
+            title: `${label} in ${cityParam} | ${SITE_NAME}`,
+            description: `${filtered.length} open ${sportParam ? `${sportParam.toLowerCase()} ` : ""}game${filtered.length === 1 ? "" : "s"} in ${cityParam}. Find a game and join other players.`,
             path,
             jsonLd: [
               breadcrumbJsonLd([
@@ -163,8 +163,7 @@ export function OpenGamesCity() {
         {label} in {cityParam}
       </h1>
       <p className="px-4 mt-2 text-sm text-soft max-w-xl">
-        {filtered.length} open {filtered.length === 1 ? "game" : "games"} — hosts open a slot, players join,
-        and everyone pays their share of the court fee instead of the full booking.
+        {filtered.length} open {filtered.length === 1 ? "game" : "games"}. Join a public game or ask the host for a private invitation.
       </p>
 
       <div className="px-4 mt-5 space-y-4">

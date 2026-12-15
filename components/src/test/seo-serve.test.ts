@@ -79,6 +79,35 @@ describe("edge fallback: no 500s when Supabase env is missing (owner round-2 ite
     delete (requireCjs.cache as Record<string, unknown>)[servePath];
   });
 
+  it.each(["terms", "privacy-policy", "cancellation-policy", "refund-policy", "contact", "grievance-redressal", "owner-terms"])(
+    "serves /%s to visitors and crawlers and lists it in the sitemap", async path => {
+      const browser = await serve(`/${path}`, BROWSER_UA, NO_ENV);
+      const bot = await serve(`/${path}`, BOT_UA, NO_ENV);
+      const sitemap = await serve("/sitemap.xml", BOT_UA, NO_ENV);
+      const canonical = `<link rel="canonical" href="https://play-turf.in/${path}/">`;
+      for (const response of [browser, bot]) {
+        expect(response.status).toBe(200);
+        expect(response.body).toContain(canonical);
+        expect(response.body).toContain("Last updated");
+        expect(response.body).toContain("<h1>");
+        expect(response.body).not.toContain("JavaScript Required");
+        expect(response.headers["x-robots-tag"]).toMatch(/^index/);
+      }
+      expect(sitemap.body).toContain(`<loc>https://play-turf.in/${path}/</loc>`);
+    },
+  );
+
+  it("redirects the old privacy page and keeps legal previews out of search results", async () => {
+    const legacy = await serve("/privacy", BROWSER_UA, NO_ENV);
+    expect(legacy.status).toBe(301);
+    expect(legacy.headers.location).toBe("/privacy-policy/");
+
+    const preview = await serve("/terms", BOT_UA, { ...NO_ENV, VERCEL_ENV: "preview" });
+    expect(preview.headers["x-robots-tag"]).toBe("noindex, nofollow");
+    expect(preview.body).toContain('<meta name="robots" content="noindex, nofollow">');
+    expect(preview.body).toContain('href="https://play-turf.in/terms/"');
+  });
+
   it("/sitemap.xml → 200 application/xml with the prebuild static routes (no 500)", async () => {
     const r = await serve("/sitemap.xml", BROWSER_UA, NO_ENV);
     expect(r.status).toBe(200);

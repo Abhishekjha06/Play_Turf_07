@@ -5,6 +5,7 @@ import {
 import { getSupabase } from "../supabase";
 import { uid } from "./core";
 import { addNotification } from "../notifications";
+import { cancellationTimeRemaining } from "../booking-policy.shared.mjs";
 
 
 
@@ -789,18 +790,9 @@ export async function cancelBooking(
     booking.payment_id
   ) {
 
-    const createdAtTime =
-      new Date(
-        booking.created_at
-      ).getTime();
-
-    if (
-      Date.now() -
-        createdAtTime >
-      15 * 60 * 1000
-    ) {
+    if (cancellationTimeRemaining(booking.created_at) <= 0) {
       throw new Error(
-        "This booking has been confirmed and can no longer be cancelled."
+        "The self-service cancellation window has ended. Contact PlayTurf for assistance."
       );
     }
   }

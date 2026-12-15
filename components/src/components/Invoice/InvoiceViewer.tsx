@@ -118,7 +118,7 @@ export function InvoiceViewer({ data, fileName, onDownload, onPrint, onShare }: 
       {/* Action Buttons */}
       <div className="flex flex-wrap gap-3 justify-center">
         <ActionBtn
-          label="View Invoice"
+          label={data.demo ? "View booking record" : "View Invoice"}
           icon={<Eye className="w-4 h-4" />}
           onClick={handleView}
           disabled={isWorking}
@@ -151,7 +151,7 @@ export function InvoiceViewer({ data, fileName, onDownload, onPrint, onShare }: 
             {/* Modal Header */}
             <div className="flex items-center justify-between px-5 py-3 border-b border-gray-800 bg-[#0F1115]">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                Invoice Preview — {invoiceData.invoiceNumber}
+                {data.demo ? "Booking record" : "Invoice preview"} — {invoiceData.invoiceNumber}
               </h3>
               <button
                 onClick={() => setShowPreview(false)}

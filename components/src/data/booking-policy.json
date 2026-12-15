@@ -1,0 +1,9 @@
+{
+  "selfServiceCancellationMinutes": 15,
+  "demoAmountCollected": 0,
+  "demoCustomerFees": 0,
+  "paymentNotice": "PlayTurf’s demo checkout collects no money. The displayed booking value is a reference amount. No online payment, tax or convenience fee is collected by this checkout.",
+  "openGamePaymentNotice": "Open Game amounts are for reference. PlayTurf does not collect participant payments or issue Open Game refunds through the platform.",
+  "privateGamePaymentNotice": "The host approved your request. Online payment and final confirmation after approval are unavailable in this flow. Contact PlayTurf support for help.",
+  "refundNotice": "There is no online payment to reverse through PlayTurf demo checkout. If you were charged or paid a venue directly, report it so the actual transaction can be checked. Your statutory remedies still apply."
+}

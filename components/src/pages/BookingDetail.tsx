@@ -28,10 +28,12 @@ import { useRealtimeBookingStatus } from "@/lib/realtime";
 import { useAuth } from "@/hooks/use-auth";
 import { BookingTicket } from "@/booking/BookingTicket";
 import { useBookingTicket } from "@/hooks/useBookingTicket";
+import { TermsAcceptance } from "@/components/TermsAcceptance";
+import { bookingCancellationNotice, bookingPolicy, cancellationTimeRemaining } from "@/lib/booking-policy.shared.mjs";
 
 const statusConfig: Record<string, { icon: typeof CheckCircle2; color: string; bg: string; label: string }> = {
     confirmed: { icon: CheckCircle2, color: "text-[#4ade80]", bg: "bg-[#0d2e1a] border-[#0d2e1a]", label: "Booked" },
-    pending: { icon: AlertCircle, color: "text-[#f5b942]", bg: "bg-[#2d1e00] border-[#2d1e00]", label: "Pending Payment" },
+    pending: { icon: AlertCircle, color: "text-[#f5b942]", bg: "bg-[#2d1e00] border-[#2d1e00]", label: "Awaiting confirmation" },
     cancelled: { icon: XCircle, color: "text-[#f87171]", bg: "bg-[#3d1a1a] border-[#3d1a1a]", label: "Cancelled" },
     completed: { icon: CheckCircle2, color: "text-soft", bg: "bg-white/10 border-white/15", label: "Completed" },
 };
@@ -46,6 +48,7 @@ const BookingDetail = () => {
     const [error, setError] = useState<string | null>(null);
     const [cancelling, setCancelling] = useState(false);
     const [paying, setPaying] = useState(false);
+    const [acceptedBookingId, setAcceptedBookingId] = useState<string | null>(null);
     const [showCancelConfirm, setShowCancelConfirm] = useState(false);
     const [showTicket, setShowTicket] = useState(false);
     const [timeLeftStr, setTimeLeftStr] = useState<string | null>(null);
@@ -82,7 +85,7 @@ const BookingDetail = () => {
             .finally(() => setLoading(false));
     }, [id]);
 
-    // Track 15-minute cancellation window
+    // Use the same reservation clock as the cancellation action.
     useEffect(() => {
         if (!booking || booking.status !== "confirmed") {
             setTimeLeftStr(null);
@@ -91,10 +94,7 @@ const BookingDetail = () => {
         }
 
         const updateCountdown = () => {
-            const createdAtTime = new Date(booking.created_at).getTime();
-            const deadlineTime = createdAtTime + 15 * 60 * 1000;
-            const now = Date.now();
-            const diff = deadlineTime - now;
+            const diff = cancellationTimeRemaining(booking.created_at);
 
             if (diff <= 0) {
                 setTimeLeftStr(null);
@@ -165,7 +165,7 @@ const BookingDetail = () => {
     };
 
     const handlePay = async () => {
-        if (!booking) return;
+        if (!booking || booking.id !== acceptedBookingId || paying) return;
         setPaying(true);
         try {
             const updated = await api.payMock(booking.id);
@@ -229,6 +229,7 @@ const BookingDetail = () => {
     const StatusIcon = cfg.icon;
     const canCancel = booking.status === "pending" || (booking.status === "confirmed" && !cancellationExpired);
     const canPay = booking.status === "pending";
+    const isDemoBooking = canPay || Boolean(game || booking.payment_id?.startsWith("demo_"));
 
     return (
         <MobileShell>
@@ -257,8 +258,8 @@ const BookingDetail = () => {
                             <p className="text-xs text-muted2 mt-0.5">
                                 {booking.status === "confirmed" && (
                                     cancellationExpired
-                                    ? "This booking has been confirmed and can no longer be cancelled."
-                                    : `Free cancellation available for: ${timeLeftStr || "15:00"}`
+                                    ? "The self-service cancellation window has ended. Contact PlayTurf for assistance."
+                                    : `Self-service cancellation available for ${timeLeftStr ?? "a limited time"}`
                                 )}
                                 {booking.status === "pending" && "Confirm the demo booking. No payment will be collected."}
                                 {booking.status === "cancelled" && "This booking has been cancelled."}
@@ -327,23 +328,15 @@ const BookingDetail = () => {
                         transition={{ delay: 0.15 }}
                         className="card-panel rounded-2xl p-4 space-y-3"
                     >
-                        <h3 className="text-sm font-semibold text-muted2 uppercase tracking-wider">Price Breakdown</h3>
+                        <h3 className="text-sm font-semibold text-muted2 uppercase tracking-wider">Booking value</h3>
                         <div className="flex justify-between text-sm">
-                            <span className="text-muted2">Turf charges ({booking.hours}h)</span>
+                            <span className="text-muted2">Turf reference value ({booking.hours}h)</span>
                             <span>₹{booking.amount}</span>
                         </div>
-                        <div className="flex justify-between text-sm">
-                            <span className="text-muted2">Platform fee</span>
-                            <span>₹0</span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                            <span className="text-muted2">GST</span>
-                            <span>₹0</span>
-                        </div>
-                        <div className="border-t border-white/10 pt-2 flex justify-between text-sm font-bold">
-                            <span>Total</span>
-                            <span className="neon-text">₹{booking.amount}</span>
-                        </div>
+                        {isDemoBooking && <div className="border-t border-white/10 pt-2 flex justify-between text-sm font-bold">
+                            <span>{canPay ? "Total payable online" : "Collected online"}</span>
+                            <span className="neon-text">₹{bookingPolicy.demoAmountCollected}</span>
+                        </div>}
                     </motion.div>
 
                     {/* Action Buttons */}
@@ -353,10 +346,13 @@ const BookingDetail = () => {
                         transition={{ delay: 0.2 }}
                         className="space-y-3"
                     >
-                        {canPay && (
+                        {canPay && <>
+                            <p className="text-sm text-muted-foreground">{bookingPolicy.paymentNotice}</p>
+                            <p className="text-sm text-muted-foreground">{bookingCancellationNotice}</p>
+                            <TermsAcceptance checked={acceptedBookingId === booking.id} onChange={checked => setAcceptedBookingId(checked ? booking.id : null)} booking />
                             <button
                                 onClick={handlePay}
-                                disabled={paying}
+                                disabled={paying || acceptedBookingId !== booking.id}
                                 className="w-full rounded-2xl bg-primary py-3.5 text-sm font-bold pressable disabled:opacity-50 flex items-center justify-center gap-2"
                             >
                                 {paying ? (
@@ -371,7 +367,7 @@ const BookingDetail = () => {
                                     </>
                                 )}
                             </button>
-                        )}
+                        </>}
 
                         {booking.status === "confirmed" && (
                             <button

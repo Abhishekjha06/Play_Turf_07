@@ -6,6 +6,8 @@ import { Eye, EyeOff, Mail, Smartphone } from "lucide-react";
 import { MobileShell } from "@/layout/MobileShell";
 import { BackButton } from "@/layout/BackButton";
 import { EmailOtpForm } from "@/pages/EmailOtp";
+import { LegalLinks } from "@/components/LegalLinks";
+import { hasCurrentTerms, termsAcceptancePath } from "@/lib/terms-acceptance";
 import { PhoneForm } from "@/pages/PhoneOtp";
 import { safeAuthReturn } from "@/lib/email-otp";
 import { getAdminReturn, saveOAuthReturn } from "@/lib/admin-auth-return";
@@ -126,7 +128,7 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }
       identifyUser(data.user.id, { email });
       trackEvent("Login", { method: "supabase" });
       
-      navigate(returnTo, { replace: true });
+      navigate(adminReturn || hasCurrentTerms(data.user) ? returnTo : termsAcceptancePath(returnTo), { replace: true });
     } catch (err: any) {
       // Rate-limit accuracy: record ONLY genuine rejections from the Supabase
       // auth API (they carry an HTTP status). Network failures/timeouts carry
@@ -334,7 +336,7 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }
                 Sign Up
               </Link>
             </p>
-
+            <div className="mt-5"><LegalLinks /></div>
           </div>
         </motion.div>
       </div>

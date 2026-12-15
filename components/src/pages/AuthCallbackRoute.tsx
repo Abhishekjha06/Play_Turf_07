@@ -5,6 +5,7 @@ import { getRecoveryAccessToken, getSupabase, withTimeout } from "@/lib/supabase
 import { getUser, refreshUser } from "@/lib/auth";
 import { getAdminReturn, takeOAuthReturn } from "@/lib/admin-auth-return";
 import { prepareSignInProfile } from "@/lib/session-profile";
+import { hasCurrentTerms, termsAcceptancePath } from "@/lib/terms-acceptance";
 
 export default function AuthCallbackRoute() {
   const navigate = useNavigate();
@@ -17,6 +18,7 @@ export default function AuthCallbackRoute() {
       const destination = takeOAuthReturn();
       const adminReturn = destination && getAdminReturn(new URLSearchParams({ next: destination }).toString());
       let redirectUrl = adminReturn ? `/login?${new URLSearchParams({ next: adminReturn })}` : "/login";
+      let needsAcceptance = false;
       try {
         try {
           const current = new URL(window.location.href);
@@ -40,6 +42,7 @@ export default function AuthCallbackRoute() {
             const profile = await prepareSignInProfile(supabase, data.session.user).catch(() => ({ error: true }));
             if (profile.error) toast.error("Signed in, but your PlayTurf profile could not be prepared.");
           }
+          needsAcceptance = !adminReturn && !hasCurrentTerms(data.session.user);
         } finally {
           window.history.replaceState(window.history.state, "", window.location.pathname);
         }
@@ -48,7 +51,8 @@ export default function AuthCallbackRoute() {
 
         const user = getUser();
         if (!user) throw new Error("No authenticated user");
-        redirectUrl = destination ?? "/";
+        const returnTo = destination ?? "/";
+        redirectUrl = needsAcceptance ? termsAcceptancePath(returnTo) : returnTo;
       } catch {
         toast.error("Could not finish signing in. Please start sign-in again.");
       }

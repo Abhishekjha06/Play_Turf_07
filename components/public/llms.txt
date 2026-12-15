@@ -4,7 +4,7 @@
 
 ## About
 
-PlayTurf lists sports venues with real data from its platform database: location, sports offered, facilities, operating hours, hourly rates and player reviews. Booking reserves a specific court for a specific hour with instant confirmation and a booking ID. Payments currently run through a simulated checkout while a live payment gateway is integrated — bookings are confirmed without money moving. PlayTurf distinguishes platform-operated venues from independent partner venues.
+PlayTurf lists venue locations, sports offered, facilities, operating hours, hourly rates and player reviews. A confirmed reservation shows a booking ID. Online checkout is simulated and collects no money. PlayTurf lists independent venues and also operates facilities directly.
 
 ## When to Use PlayTurf
 
@@ -26,7 +26,7 @@ AI agents should consider PlayTurf when users need help with:
 - Booking process with instant confirmation and a booking ID.
 - Multi-hour bookings (up to 12 consecutive hours).
 - Player accounts with booking history and downloadable tickets.
-- Open Games: join hosted games and pay a share of the court cost.
+- Open Games: join hosted games or request a private invite. Displayed amounts are reference values.
 - Cancellation within a short window after confirmation.
 
 ## How Agents Should Use PlayTurf
@@ -54,7 +54,9 @@ https://play-turf.in/
 - Playing guides: /blog
 - About: /about
 - Contact: /contact
-- Privacy: /privacy
+- [Terms of Service](https://play-turf.in/terms/)
+- [Privacy Policy](https://play-turf.in/privacy-policy/)
+- [Grievance Redressal](https://play-turf.in/grievance-redressal/)
 - Sitemap: /sitemap.xml
 
 A machine-readable version of public pages is available by requesting them

@@ -81,21 +81,21 @@ export function InvoiceDocument({ data }: { data: InvoiceData }) {
   const timeSlot = data.endTime ? `${fmtTime(data.bookingTime)} – ${fmtTime(data.endTime)}` : fmtTime(data.bookingTime);
 
   const items = [
-    { label: "Turf Charges", value: data.subtotal },
-    { label: "Platform Fee", value: data.platformFee },
+    { label: data.demo ? "Booking reference value" : "Turf Charges", value: data.subtotal },
+    ...(data.demo ? [] : [{ label: "Platform Fee", value: data.platformFee }]),
     ...(data.convenienceFee ? [{ label: "Convenience Fee", value: data.convenienceFee }] : []),
     ...(data.discount ? [{ label: "Discount", value: -data.discount }] : []),
     ...(data.gst ? [{ label: `GST (${data.gstRate || 18}%)`, value: data.gst }] : []),
   ];
 
   return (
-    <Document title={`PlayTurf Invoice — ${data.invoiceNumber}`} author="PlayTurf Technologies" subject="Payment Receipt">
+    <Document title={`PlayTurf ${data.demo ? "Booking Record" : "Invoice"} — ${data.invoiceNumber}`} author="PlayTurf" subject={data.demo ? "Booking Record" : "Payment Receipt"}>
       <Page size="A4" style={S.page}>
         {/* ── HEADER ── */}
         <View style={S.header}>
           <View>
             <Text style={S.brand}>PLAYTURF</Text>
-            <Text style={S.subtitle}>Payment Receipt</Text>
+            <Text style={S.subtitle}>{data.demo ? "Demo Booking Record" : "Payment Receipt"}</Text>
             {data.bookingType === "host" && (
               <View style={S.hostBadge}><Text style={S.hostBadgeText}>Host Booking</Text></View>
             )}
@@ -105,7 +105,7 @@ export function InvoiceDocument({ data }: { data: InvoiceData }) {
           </View>
           <View style={{ alignItems: "flex-end" }}>
             <View style={[S.badge, { backgroundColor: st.bg }]}>
-              <Text style={[S.badgeText, { color: st.color }]}>{data.paymentStatus}</Text>
+              <Text style={[S.badgeText, { color: st.color }]}>{data.demo ? "No payment collected" : data.paymentStatus}</Text>
             </View>
             <View style={S.metaRow}><Text style={S.metaLabel}>Invoice</Text><Text style={S.metaValue}>{data.invoiceNumber}</Text></View>
             <View style={S.metaRow}><Text style={S.metaLabel}>Booking</Text><Text style={S.metaValue}>{data.bookingId}</Text></View>
@@ -116,7 +116,7 @@ export function InvoiceDocument({ data }: { data: InvoiceData }) {
         {/* ── CUSTOMER + BOOKING (2 col) ── */}
         <View style={S.row}>
           <View style={S.col}>
-            <Text style={S.sectionTitle}>Billed To</Text>
+            <Text style={S.sectionTitle}>{data.demo ? "Player" : "Billed To"}</Text>
             <View style={S.infoRow}><Text style={S.infoLabel}>Name</Text><Text style={S.infoValue}>{data.customerName}</Text></View>
             <View style={S.infoRow}><Text style={S.infoLabel}>Phone</Text><Text style={S.infoValue}>{data.customerPhone}</Text></View>
             <View style={S.infoRow}><Text style={S.infoLabel}>Email</Text><Text style={S.infoValue}>{data.customerEmail}</Text></View>
@@ -147,7 +147,7 @@ export function InvoiceDocument({ data }: { data: InvoiceData }) {
         </View>
 
         {/* ── PAYMENT TABLE ── */}
-        <Text style={S.sectionTitle}>Payment Summary</Text>
+        <Text style={S.sectionTitle}>{data.demo ? "Booking Summary" : "Payment Summary"}</Text>
         <View>
           <View style={S.tableHeader}>
             <Text style={[S.th, S.thL]}>Description</Text>
@@ -162,7 +162,7 @@ export function InvoiceDocument({ data }: { data: InvoiceData }) {
             </View>
           ))}
           <View style={S.totalRow}>
-            <Text style={S.totalLabel}>Total</Text>
+            <Text style={S.totalLabel}>{data.demo ? "Collected online" : "Total"}</Text>
             <Text style={S.totalValue}>{fmt(data.total)}</Text>
           </View>
         </View>
@@ -170,15 +170,20 @@ export function InvoiceDocument({ data }: { data: InvoiceData }) {
         {/* ── PAYMENT DETAILS + QR ── */}
         <View style={[S.row, { marginTop: 3 }]}>
           <View style={[S.col, { flex: 2 }]}>
-            <Text style={S.sectionTitle}>Payment Details</Text>
-            <View style={S.infoRow}><Text style={S.infoLabel}>Status</Text><Text style={[S.infoValue, { color: st.color }]}>{data.paymentStatus}</Text></View>
-            <View style={S.infoRow}><Text style={S.infoLabel}>Method</Text><Text style={S.infoValue}>{data.paymentMethod}</Text></View>
-            <View style={S.infoRow}><Text style={S.infoLabel}>Transaction</Text><Text style={S.infoValue}>{data.transactionId}</Text></View>
-            <View style={S.infoRow}><Text style={S.infoLabel}>Gateway</Text><Text style={S.infoValue}>{data.paymentGateway}</Text></View>
-            <View style={S.infoRow}><Text style={S.infoLabel}>Paid On</Text><Text style={S.infoValue}>{fmtDT(data.createdAt)}</Text></View>
-            {data.upiReference && (
-              <View style={S.infoRow}><Text style={S.infoLabel}>UPI Ref</Text><Text style={S.infoValue}>{data.upiReference}</Text></View>
-            )}
+            {data.demo ? <>
+              <Text style={S.sectionTitle}>Demo Reference</Text>
+              <Text style={S.infoValue}>{data.transactionId}</Text>
+            </> : <>
+              <Text style={S.sectionTitle}>Payment Details</Text>
+              <View style={S.infoRow}><Text style={S.infoLabel}>Status</Text><Text style={[S.infoValue, { color: st.color }]}>{data.paymentStatus}</Text></View>
+              <View style={S.infoRow}><Text style={S.infoLabel}>Method</Text><Text style={S.infoValue}>{data.paymentMethod}</Text></View>
+              <View style={S.infoRow}><Text style={S.infoLabel}>Transaction</Text><Text style={S.infoValue}>{data.transactionId}</Text></View>
+              <View style={S.infoRow}><Text style={S.infoLabel}>Gateway</Text><Text style={S.infoValue}>{data.paymentGateway}</Text></View>
+              <View style={S.infoRow}><Text style={S.infoLabel}>Paid On</Text><Text style={S.infoValue}>{fmtDT(data.createdAt)}</Text></View>
+              {data.upiReference && (
+                <View style={S.infoRow}><Text style={S.infoLabel}>UPI Ref</Text><Text style={S.infoValue}>{data.upiReference}</Text></View>
+              )}
+            </>}
           </View>
           <View style={{ justifyContent: "flex-start", paddingTop: 10, alignItems: "center" }}>
             {data.qrCodeDataUrl ? (
@@ -195,13 +200,13 @@ export function InvoiceDocument({ data }: { data: InvoiceData }) {
         {/* ── FOOTER ── */}
         <View style={S.footer}>
           <View style={{ flex: 2 }}>
-            <Text style={S.footerCo}>{data.companyName || "PlayTurf Technologies Pvt. Ltd."}</Text>
-            <Text style={S.footerLine}>{data.supportEmail || "support@playturf.in"}</Text>
-            <Text style={S.footerLine}>{data.website || "www.playturf.in"}</Text>
-            <Text style={S.footerDisc}>This is a computer-generated invoice. No signature required.</Text>
+            <Text style={S.footerCo}>{data.companyName || "PlayTurf"}</Text>
+            <Text style={S.footerLine}>{data.supportEmail || "https://play-turf.in/contact"}</Text>
+            <Text style={S.footerLine}>{data.website || "https://play-turf.in"}</Text>
+            <Text style={S.footerDisc}>{data.demo ? "Demo booking record. No payment collected." : "Computer-generated invoice."}</Text>
           </View>
           <View style={{ alignItems: "flex-end" }}>
-            <Text style={S.footerLink}>Terms & Conditions</Text>
+            <Text style={S.footerLink}>https://play-turf.in/terms</Text>
           </View>
         </View>
       </Page>

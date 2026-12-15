@@ -24,7 +24,7 @@
   "/": {
    "robots": "index",
    "title": "PlayTurf – Online Cricket & Sports Turf Booking Platform",
-   "description": "PlayTurf is an online sports turf booking platform: discover cricket, football, futsal and box-cricket turfs near you, check live slot availability, and book courts by the hour — plus open games to join and split costs.",
+   "description": "PlayTurf is an online sports turf booking platform: discover cricket, football, futsal and box-cricket turfs, check slot availability, reserve courts and join Open Games.",
    "h1": "PlayTurf – Discover and Book Sports Turfs Online",
    "sections": [
     {
@@ -45,11 +45,11 @@
     },
     {
      "h2": "Manage Your Sports Bookings",
-     "body": "Player accounts keep your booking history: upcoming and past sessions, cancellations, and downloadable tickets. Open Games let you join games hosted by other players and pay your share of the court instead of the full slot price."
+     "body": "Player accounts show upcoming and past reservations and downloadable tickets. You can also join games organised by other players."
     },
     {
-     "h2": "Why Use PlayTurf?",
-     "body": "Live availability instead of phone calls, transparent hourly pricing set by venues, instant confirmation with a booking ID, and open games for solo players. PlayTurf distinguishes platform-operated venues from independent partner venues — partner facilities are never presented as PlayTurf-owned."
+     "h2": "Facilities and payments",
+     "body": "PlayTurf provides booking tools for independent venues and operates facilities directly. PlayTurf’s demo checkout collects no money. The displayed booking value is a reference amount. No online payment, tax or convenience fee is collected by this checkout."
     },
     {
      "h2": "Frequently Asked Questions",
@@ -89,8 +89,16 @@
      "/contact"
     ],
     [
-     "Privacy",
-     "/privacy"
+     "Privacy Policy",
+     "/privacy-policy"
+    ],
+    [
+     "Terms of Service",
+     "/terms"
+    ],
+    [
+     "Grievance Redressal",
+     "/grievance-redressal"
     ],
     [
      "Sitemap",
@@ -114,7 +122,7 @@
     },
     {
      "h2": "What problem does PlayTurf solve?",
-     "body": "Booking a turf slot traditionally means calling venues, waiting for confirmation and hoping nobody else took the hour. PlayTurf replaces that with live availability: every venue shows which slots are free for a chosen date, and a confirmed booking reserves that exact court and hour. Multi-hour bookings reserve consecutive slots in one transaction, and Open Games let individual players join hosted games and split the court cost instead of paying for a full slot alone."
+     "body": "Players can browse slot availability and confirm the venue, court and time shown in their booking. Multi-hour bookings reserve consecutive slots. Open Games let players join games hosted by other players."
     },
     {
      "h2": "Who uses PlayTurf?",
@@ -126,11 +134,11 @@
     },
     {
      "h2": "How booking works",
-     "body": "Pick a venue, choose a date, pick a free start slot, choose the court where the venue has several, set the duration (one to twelve hours) and confirm. Consecutive slots are reserved together so nobody can take the hour in between. Bookings can be cancelled within a short window after confirmation, and every booking gets a downloadable ticket with a unique booking ID."
+     "body": "Pick a venue, date, start slot and court where applicable. Select a duration and confirm. You can see the booking status and ticket from My Bookings. The Cancellation Policy explains the self-service window."
     },
     {
      "h2": "Platform notes",
-     "body": "Payments on the platform currently run through a simulated checkout — bookings are confirmed without money moving while a live payment gateway is being integrated. Supported sports depend on the venues listed; common ones include football, cricket, futsal and basketball. PlayTurf does not claim venue ownership of partner facilities: each venue's ownership is shown as either PlayTurf-operated or an independent partner."
+     "body": "PlayTurf works with independent venue operators and also operates facilities directly. Online checkout is simulated. No money moves through the platform when confirming a demo booking."
     }
    ],
    "links": [
@@ -149,98 +157,49 @@
    ]
   },
   "/contact": {
+   "legal": true,
    "robots": "index",
    "title": "Contact PlayTurf | PlayTurf",
-   "description": "How to reach PlayTurf: in-app support and feedback for players, venue-owner inquiries, and platform contact channels.",
+   "description": "Contact PlayTurf about a booking, facility listing, unexpected payment, account request or privacy question.",
    "h1": "Contact PlayTurf",
+   "effectiveDate": "On publication of this version",
+   "lastUpdated": "15 December 2026",
+   "lastmod": "2026-12-15",
    "sections": [
     {
-     "h2": "Player support",
-     "body": "The fastest way to reach PlayTurf support is inside the app: use the Provide Feedback option (found under More → Support and in venue-owner settings) to report a bug, a booking problem or a question. Messages go straight to the support team with your device context attached, and you can attach a screenshot."
+     "id": "booking-support",
+     "h2": "Booking and account support",
+     "body": [
+      "Use the support form and choose the category that best fits your request. For a reservation or Open Game, include the booking or game reference, the venue and the date. Include what happened and how we can reach you. Keep your passwords, OTPs, payment credentials and sensitive documents private."
+     ]
     },
     {
-     "h2": "Booking-related assistance",
-     "body": "For booking disputes or questions about a specific booking, open the booking from My Bookings — the booking detail page shows the venue, slot, payment record and ticket. Cancellations inside the allowed window can be done directly from the booking page. Anything else, send it through the feedback form and mention the booking ID."
+     "id": "venue-inquiries",
+     "h2": "Venue and partner inquiries",
+     "body": [
+      "Independent venue operators can use the support form for listing inquiries or owner dashboard issues. Include the venue name and location. Venue operators with a PlayTurf account can also access the owner sign-in from this site."
+     ]
     },
     {
-     "h2": "Venue owners and facility inquiries",
-     "body": "Turf owners and facility managers can request a listing through the venue-owner (client) sign-in; the owner dashboard manages courts, slots and bookings for their venue. For listing inquiries or partnership questions, use the same feedback channel and select the appropriate category."
-    },
-    {
-     "h2": "Direct contact details",
-     "body": "A published support email address and telephone line are being finalised and will be listed here once verified — PlayTurf does not publish contact details it cannot verify. Until then, the in-app feedback channel is the official support route and every message reaches the team."
+     "id": "privacy-inquiries",
+     "h2": "Privacy and consumer grievances",
+     "body": [
+      "Use Grievance Redressal for a service complaint or a privacy request, including account closure or deletion. If you already contacted us, include the date and details of your previous message."
+     ]
     }
    ],
    "links": [
     [
-     "Homepage",
-     "/"
+     "Grievance Redressal",
+     "/grievance-redressal"
     ],
     [
-     "Sitemap",
-     "/sitemap.xml"
+     "Terms of Service",
+     "/terms"
     ],
     [
-     "Agent documentation",
-     "/llms.txt"
-    ]
-   ]
-  },
-  "/privacy": {
-   "robots": "index",
-   "title": "Privacy Policy — PlayTurf | PlayTurf",
-   "description": "How PlayTurf handles your data: account registration, booking details, authentication, storage with Supabase, notifications, and your choices.",
-   "h1": "Privacy Policy — PlayTurf",
-   "sections": [
-    {
-     "h2": "What PlayTurf stores",
-     "body": "An account on PlayTurf consists of an authentication record (email or phone number, managed by Supabase Auth) and a profile row with your display name, phone number and chosen avatar. Bookings you create store the venue, date, time slots, duration, court, a booking ID and a payment reference. Open game participation stores your player name, avatar and join record. Feedback you submit stores the message you write plus technical context (device type, browser, operating system, screen size and the page you were on) to help reproduce issues."
-    },
-    {
-     "h2": "Authentication and sessions",
-     "body": "Sign-in is handled by Supabase Authentication. PlayTurf supports email/password, Google sign-in and phone OTP. Sessions are stored locally in your browser (localStorage) and refreshed automatically; signing out removes them. Administrators can additionally enroll a second authentication factor (authenticator app), which Supabase verifies before granting admin access."
-    },
-    {
-     "h2": "Payments",
-     "body": "The platform checkout is currently simulated: bookings are confirmed without payment details being collected and no money moves. When a live payment gateway is integrated, this policy will be updated to describe exactly which payment data the gateway processes — payment card data is expected to be handled by the payment provider, not by PlayTurf servers."
-    },
-    {
-     "h2": "Analytics and error monitoring (third-party processors)",
-     "body": "When configured, PlayTurf uses two third-party services. PostHog (hosted at app.posthog.com) records product analytics events and may record sessions to help improve usability — form inputs are masked during recording. Sentry captures error reports and, on some sessions, replays the technical state of the app when something breaks. Both services receive technical data such as your IP address, device and browser characteristics. Analytics and monitoring are switched off unless the operator has configured them for the deployment you are using."
-    },
-    {
-     "h2": "Hosting and data storage",
-     "body": "PlayTurf data is stored in Supabase (PostgreSQL database, authentication and file storage). Static assets and the site itself are served through Vercel. These providers process data on behalf of PlayTurf as part of operating the service."
-    },
-    {
-     "h2": "Cookies and local storage",
-     "body": "PlayTurf does not use advertising cookies. It uses browser localStorage for your session, your selected theme, notification records and booking reminders. A service worker caches static assets so the app works offline; that cache lives on your device only."
-    },
-    {
-     "h2": "Who can see your data",
-     "body": "Your profile and bookings are protected by row-level security: database rules restrict each account to its own records, and administrative access is role-restricted with privileged actions recorded in an append-only audit log. Aggregate, non-identifying statistics (for example total booking counts) may be shown in platform dashboards. Feedback messages are visible to the support team."
-    },
-    {
-     "h2": "Your rights and grievance channel",
-     "body": "You can sign out and clear locally stored data at any time via your browser. Under India’s Digital Personal Data Protection Act, 2023 you can expect to be able to request access, correction and erasure of your personal data and to withdraw consent for future processing. While self-service tooling is being built, send such requests (and any privacy grievances) through the in-app feedback channel and they will be actioned. Booking and feedback records are retained for operational history; the platform does not claim a specific backup-deletion period."
-    },
-    {
-     "h2": "Status of this policy",
-     "body": "This policy describes the platform’s actual behaviour at the time of writing and will be updated as features change (in particular when live payments are introduced). It has not yet been reviewed by legal counsel and does not constitute legal advice; a formal legal review is required before it is treated as the platform’s final privacy policy. A named grievance officer will be published here once appointed."
-    }
-   ],
-   "links": [
-    [
-     "Homepage",
-     "/"
-    ],
-    [
-     "Sitemap",
-     "/sitemap.xml"
-    ],
-    [
-     "Agent documentation",
-     "/llms.txt"
+     "Privacy Policy",
+     "/privacy-policy"
     ]
    ]
   },
@@ -485,13 +444,13 @@
   },
   "/open-games": {
    "robots": "index",
-   "title": "Open Games — Join & Split Court Costs | PlayTurf",
-   "description": "Join open games hosted by other players — football, cricket and more. Pay your share of the court instead of the full booking.",
+   "title": "Open Games — Find and Join Local Games | PlayTurf",
+   "description": "Find Open Games hosted by other players on PlayTurf, including football, cricket and more.",
    "h1": "Open Games",
    "sections": [
     {
      "h2": "How Open Games work",
-     "body": "A host opens a slot at a venue, players join, and everyone pays their share of the court fee. Private games require host approval. Live listings update in real time."
+     "body": "A host opens a slot at a venue. Players can join public games or request access to private games. Open Game amounts are for reference. PlayTurf does not collect participant payments or issue Open Game refunds through the platform."
     }
    ],
    "links": [
@@ -6125,6 +6084,563 @@
      "/"
     ]
    ]
+  },
+  "/terms": {
+   "legal": true,
+   "robots": "index",
+   "title": "Terms of Service | PlayTurf",
+   "description": "Terms for using PlayTurf in India, including turf reservations, demo checkout, Open Games, venue responsibilities and consumer remedies.",
+   "h1": "Terms of Service",
+   "effectiveDate": "On publication of this version",
+   "lastUpdated": "15 December 2026",
+   "lastmod": "2026-12-15",
+   "sections": [
+    {
+     "id": "acceptance",
+     "h2": "Agreement and acceptance",
+     "body": [
+      "These Terms govern your use of PlayTurf’s website, accounts, turf reservations and Open Games. Where asked to accept them, review the Terms before confirming your choice. The terms disclosed for a particular reservation apply alongside these Terms. Applicable law prevails if a provision conflicts with a right that cannot be waived."
+     ]
+    },
+    {
+     "id": "roles",
+     "h2": "Definitions and who provides the service",
+     "body": [
+      "PlayTurf means the operator of this platform. A facility is a venue or court available through PlayTurf. A turf owner is the independent business or operator responsible for a partner venue. A customer is the person who makes a reservation or uses the service. An Open Game host creates and coordinates a game, and an Open Game participant joins or requests to join one.",
+      "For an independent facility, PlayTurf provides discovery, booking tools and platform support, and the turf owner provides the facility and on-site service. At a PlayTurf-operated facility, PlayTurf is also responsible for its facility and on-site service. These roles do not remove PlayTurf’s responsibility for its own actions, representations, systems, facilities or duties under law. A host is responsible for organising their game and does not become a facility operator merely by hosting."
+     ]
+    },
+    {
+     "id": "accounts",
+     "h2": "Eligibility, registration and security",
+     "body": [
+      "You must be at least 18 and have legal capacity to enter into this agreement, create an account or make a reservation. If a player is under 18, an adult with authority to act for them should make the booking and check the venue’s age and supervision rules before arrival. Adults who book for a group should share the venue rules with their players.",
+      "Provide accurate account and booking details and keep your credentials and verification codes secure. Do not use someone else’s account without authorisation. Report suspected unauthorised activity through PlayTurf support promptly."
+     ]
+    },
+    {
+     "id": "google",
+     "h2": "Google Sign-In and other authentication",
+     "body": [
+      "If you choose Google Sign-In, Google authenticates your Google account and Supabase Auth manages the PlayTurf sign-in session. PlayTurf uses the basic identity information returned through sign-in, such as your email address, name and profile image if provided, to sign you in and prepare your account. You can also use the email or phone methods shown to you. Keep access to your chosen sign-in method and review our Privacy Policy for details."
+     ]
+    },
+    {
+     "id": "listings",
+     "h2": "Discovery, listing accuracy and ranking",
+     "body": [
+      "Check the venue, court, location, sport, hours, amenities, operator details shown and any requirements for your visit before you book. Independent owners are responsible for the accuracy and upkeep of their listings and availability. PlayTurf is responsible for information it publishes about its own facilities and for correcting its own errors. Report a missing or inaccurate listing detail through support.",
+      "You can browse by location and sport and use the filters and sort options shown. If a placement is paid or sponsored, it must be identifiable as advertising or sponsorship. A placement or recommendation does not guarantee availability, quality or safety."
+     ]
+    },
+    {
+     "id": "booking",
+     "h2": "Reservations, availability and booking conflicts",
+     "body": [
+      "Select a venue, court where applicable, date, start time and duration. Check the selection and the booking value before confirming. Treat a booking as confirmed when PlayTurf shows confirmed status and a booking reference. A selection, pending reservation or reference amount alone is not confirmation. Selected slots can become unavailable before confirmation.",
+      "For a double booking, incorrect availability or a venue that cannot honour a confirmed slot, contact PlayTurf with the booking ID. PlayTurf is responsible for reviewing issues in its booking system and for resolving service failures at its own facilities. An independent owner remains responsible for the venue’s availability and delivery. PlayTurf is responsible for its role in any remedy, and you may pursue the party responsible as permitted by law."
+     ]
+    },
+    {
+     "id": "price-and-fees",
+     "h2": "Pricing, taxes, fees and owner commissions",
+     "body": [
+      "PlayTurf’s demo checkout collects no money. The displayed booking value is a reference amount. No online payment, tax or convenience fee is collected by this checkout.",
+      "A venue should disclose any separate amount payable directly to it, including applicable taxes and mandatory charges, before you commit. If an amount is unclear, contact support before proceeding. An owner commission under a separate commercial agreement is distinct from a customer-facing charge. An admin configuration or dashboard estimate does not create a charge or payment obligation."
+     ]
+    },
+    {
+     "id": "payments",
+     "h2": "Payment failures, duplicate debits and refunds",
+     "body": [
+      "There is no online payment to reverse through PlayTurf demo checkout. If you were charged or paid a venue directly, report it so the actual transaction can be checked. Your statutory remedies still apply.",
+      "Check the booking status and the actual bank or payment-provider record before retrying. If there is an unexpected debit, duplicate charge or payment without confirmation, contact PlayTurf with the booking reference if available, the date, amount, payment channel and transaction reference. If a venue collected money, contact the venue as well. Your bank or payment provider can investigate a debit or reversal. Do not send passwords, PINs, OTPs or full card numbers.",
+      "Any refund owed depends on who received payment, what happened, the terms disclosed before booking and applicable law. A booking cancellation changes the reservation status and does not itself prove that funds moved. The party responsible for an amount owed must deal with it within applicable time limits. See the Refund Policy for how to report a charge."
+     ]
+    },
+    {
+     "id": "customer-cancellations",
+     "h2": "Customer cancellations",
+     "body": [
+      "You can cancel a pending reservation from My Bookings. For a confirmed turf booking, the self-service window runs for 15 minutes from when the reservation was created. If self-service is unavailable, or the venue cannot honour the booking, contact PlayTurf support. This window does not limit statutory remedies.",
+      "Demo checkout collects no cancellation fee. Any charge on a separate paid transaction must be disclosed before you accept it and must comply with applicable law, including the applicable restriction on charging consumers when the e-commerce entity does not bear similar charges when it cancels unilaterally. Keep your booking and cancellation references if you need assistance."
+     ]
+    },
+    {
+     "id": "operator-cancellations",
+     "h2": "Owner cancellations, closures and weather",
+     "body": [
+      "The facility operator is responsible for deciding when to close or suspend play for unsafe conditions, severe weather, maintenance or other restrictions and for promptly communicating a disruption it knows about. At a PlayTurf-operated venue, that responsibility belongs to PlayTurf. Independent owners should keep availability current and promptly notify PlayTurf and affected customers when they cannot honour a confirmed booking.",
+      "Confirm the status with the venue or PlayTurf if you are unsure about a closure. An alternative slot needs your agreement. Any payment or compensation claim depends on the circumstances and applicable law, including your remedies where a service was unavailable or materially different from the booking."
+     ]
+    },
+    {
+     "id": "changes-and-arrival",
+     "h2": "Changes, late arrival and missed slots",
+     "body": [
+      "Contact PlayTurf support or the facility operator to request a change. A request does not change a booking. Check the confirmed record before relying on a replacement court, date or time. If you expect to be late, tell the venue. Follow any arrival, check-in, end-time and no-show rules disclosed for your booking. Extra time and replacement slots are subject to availability and agreement. Statutory rights still apply."
+     ]
+    },
+    {
+     "id": "open-games",
+     "h2": "Open Game hosting and participation",
+     "body": [
+      "Hosts give accurate information about the game, slot, entry conditions and player capacity, handle private join requests and communicate changes or cancellation promptly. Participants should check the venue, time and format, follow disclosed game and venue rules, and use the available leave option or notify the host if their plans change. Open Games may be changed or cancelled when the host, venue or platform cannot proceed.",
+      "Open Game amounts are for reference. PlayTurf does not collect participant payments or issue Open Game refunds through the platform.",
+      "Public participation and requests to join private games depend on the status and capacity shown. For a private game, host approval alone does not complete the post-approval flow. Report an issue to PlayTurf with the game ID or link, and identify any payment actually made outside the platform. The Terms do not remove any remedy for a paid service that was misrepresented or not supplied."
+     ]
+    },
+    {
+     "id": "conduct",
+     "h2": "Conduct, safety, injuries and damage",
+     "body": [
+      "Use facilities for the permitted activity. Follow reasonable venue and safety instructions, wear suitable gear, supervise children where required and stop play if the surface, weather or equipment becomes unsafe. Do not harass, discriminate, threaten, damage property, enter restricted areas or endanger others. Report hazards, incidents and damage to the facility operator and contact emergency services if needed.",
+      "Facility operators are responsible for the condition, reasonable maintenance and safe operation of their facilities and the equipment they supply. PlayTurf has these duties at facilities it operates. Sports carry inherent risks such as falls, collisions and strains. By choosing to play, you accept the ordinary risks of the sport, subject to your rights concerning negligence, unsafe premises, defective equipment and other liability under law.",
+      "A person who causes damage or loss through misconduct may be responsible for proven loss to the extent permitted by law. Report any disputed charge or safety incident through the grievance route."
+     ]
+    },
+    {
+     "id": "owner-duties",
+     "h2": "Independent turf owner responsibilities",
+     "body": [
+      "Owners must provide accurate business, facility, price and contact information, keep schedules and closures current, honour confirmed bookings, disclose venue rules and mandatory charges before booking, and respond to service failures and complaints. Owners must keep any permissions required to operate their facility and handle customer information only for legitimate service purposes and as required by law. See the Owner Terms for operating duties."
+     ]
+    },
+    {
+     "id": "reviews",
+     "h2": "Reviews, ratings and other content",
+     "body": [
+      "Post honest comments based on your own experience. Do not post fake or incentivised reviews presented as independent, private information about others, unlawful material or material you have no right to share. You keep your rights in material you submit and give PlayTurf permission to host and display it as needed to operate and moderate the service. PlayTurf may restrict or remove unlawful, misleading or abusive content and handle disputes through support."
+     ]
+    },
+    {
+     "id": "promotions",
+     "h2": "Offers, coupons and advertising",
+     "body": [
+      "Check the offer’s eligibility, venue, dates and other conditions before relying on it. Treat a discount as part of a reservation only when it is reflected in the displayed booking value. Mandatory charges and any applicable offer restrictions should be visible before you commit. Misleading discounts, sponsored placements or other promotions can be reported through the grievance route."
+     ]
+    },
+    {
+     "id": "misuse",
+     "h2": "Prohibited activity, suspension and termination",
+     "body": [
+      "Do not misrepresent your identity, create fake reservations, manipulate ratings or discounts, evade restrictions, interfere with the service or access other users’ data without authority. PlayTurf may restrict access, suspend an account or remove content where reasonably necessary for safety, fraud prevention, material breach or legal obligations. You may ask support to review a restriction.",
+      "Contact PlayTurf to request account closure or deletion. Account closure does not by itself cancel a reservation, erase records that must reasonably or legally be kept, or end any existing statutory claim."
+     ]
+    },
+    {
+     "id": "ip-and-integrations",
+     "h2": "Intellectual property and third-party services",
+     "body": [
+      "PlayTurf and its licensors retain their rights in the platform, branding and materials. You may use the service for its intended purpose. Other uses require permission or an applicable legal right. Third-party names and materials belong to their respective owners.",
+      "Authentication, maps and other integrations may have their own terms. PlayTurf remains responsible for its obligations when it uses a third-party service."
+     ]
+    },
+    {
+     "id": "privacy",
+     "h2": "Privacy and personal data",
+     "body": [
+      "The Privacy Policy describes account, Google Sign-In, booking, reviews, feedback and technical data, including how to request access, correction or deletion where applicable. Processing needed for an account or reservation is explained there. Optional marketing consent is separate from accepting these Terms."
+     ]
+    },
+    {
+     "id": "interruptions",
+     "h2": "Service interruptions and events beyond control",
+     "body": [
+      "The website, availability displays and notices may be interrupted by maintenance, network or system problems. If a disruption affects a booking, check the booking record and contact support with the details. Severe weather, government restrictions, emergencies and other events outside the responsible party’s reasonable control can affect performance. The responsible party should take reasonable steps to notify affected customers and reduce disruption. These events do not cancel statutory obligations or remedies."
+     ]
+    },
+    {
+     "id": "liability",
+     "h2": "Responsibility and reasonable limits",
+     "body": [
+      "Each party is responsible for loss it causes as determined under applicable law. To the extent permitted by law, PlayTurf’s responsibility is limited to loss reasonably foreseeable from its breach or fault. Nothing in these Terms excludes or limits liability or remedies that the law protects, including liability for fraud, negligence, death or personal injury where it cannot be excluded, service deficiencies, unfair trade practices or PlayTurf’s duties as operator of its own facilities."
+     ]
+    },
+    {
+     "id": "grievances",
+     "h2": "Support and grievance redressal",
+     "body": [
+      "Use the Contact or Grievance Redressal page to report a problem. Include the booking or game reference, venue, dates, what happened and the outcome you are seeking. Where the E-Commerce Rules apply, the grievance officer must acknowledge a consumer complaint within 48 hours and redress it within one month of receipt. The grievance page gives the current support channel and consumer escalation information."
+     ]
+    },
+    {
+     "id": "law",
+     "h2": "Indian law and consumer rights",
+     "body": [
+      "Indian law governs these Terms. You may seek relief from a competent consumer commission, court or authority with jurisdiction under applicable law. Contacting PlayTurf first is optional and does not prevent you from filing a complaint, seeking urgent relief or exercising statutory rights. These Terms do not impose a waiver of statutory rights, a mandatory arbitration process or an exclusive venue for consumer claims."
+     ]
+    },
+    {
+     "id": "changes",
+     "h2": "Changes and effective date",
+     "body": [
+      "PlayTurf will publish changes with an updated date and seek fresh acceptance where a material change requires it. Changes do not retroactively reduce rights for reservations made before they took effect. The dates at the top identify this version."
+     ]
+    },
+    {
+     "id": "contact",
+     "h2": "Business identity and contact",
+     "body": [
+      "PlayTurf is the brand for the platform at play-turf.in. The Contact and Grievance Redressal pages provide the current support channel. For a booking at an independent venue, ask for the facility operator’s details if you need them to resolve a dispute."
+     ]
+    }
+   ],
+   "links": [
+    [
+     "Cancellation Policy",
+     "/cancellation-policy"
+    ],
+    [
+     "Refund Policy",
+     "/refund-policy"
+    ],
+    [
+     "Privacy Policy",
+     "/privacy-policy"
+    ],
+    [
+     "Turf Owner Terms",
+     "/owner-terms"
+    ],
+    [
+     "Contact PlayTurf",
+     "/contact"
+    ],
+    [
+     "Grievance Redressal",
+     "/grievance-redressal"
+    ]
+   ]
+  },
+  "/privacy-policy": {
+   "legal": true,
+   "robots": "index",
+   "title": "Privacy Policy | PlayTurf",
+   "description": "How PlayTurf handles account and Google Sign-In data, reservations, Open Games, feedback, analytics and privacy requests.",
+   "h1": "Privacy Policy",
+   "effectiveDate": "On publication of this version",
+   "lastUpdated": "15 December 2026",
+   "lastmod": "2026-12-15",
+   "sections": [
+    {
+     "id": "scope",
+     "h2": "Who and what this policy covers",
+     "body": [
+      "This policy describes how the operator of PlayTurf at play-turf.in handles personal data for accounts, reservations, Open Games, reviews and support. An independent venue may also process information for check-in and delivery of its own services. Ask the venue about its handling of information it collects directly."
+     ]
+    },
+    {
+     "id": "accounts",
+     "h2": "Accounts, Google Sign-In and Terms acceptance",
+     "body": [
+      "We handle account identifiers, name, email address, phone number where provided, avatar and authentication information needed to manage accounts. If you sign in with Google, Google and Supabase Auth return basic profile information such as your email address, name and profile picture if provided. PlayTurf uses this information to authenticate you, associate your sign-in with your account and display your profile. The sign-in flow does not request access to Gmail messages, Drive files or Google contacts. We store the accepted version and acceptance timestamp for account flows that record acceptance. The service uses browser storage for authentication and session refresh."
+     ]
+    },
+    {
+     "id": "reservations",
+     "h2": "Reservations, Open Games and reviews",
+     "body": [
+      "Records may include the venue, court, date, duration, status, booking value, booking or demo reference, and the account linked to the reservation. Open Game records may include your join or request status, display name and avatar. Other users may see game participation information and reviews or ratings you choose to publish. Venue accounts can access booking information for their own facilities, and authorised staff may access operational records for their assigned duties.",
+      "PlayTurf’s demo checkout collects no money. The displayed booking value is a reference amount. No online payment, tax or convenience fee is collected by this checkout. PlayTurf may retain a booking or demo reference even when no payment is collected."
+     ]
+    },
+    {
+     "id": "support",
+     "h2": "Support, feedback and service messages",
+     "body": [
+      "We use the contact details and message you send to handle your request. The feedback form can also send device type, browser, operating system, screen size and the page address. Screenshots are optional and may be stored at a link accessible to anyone who has it, so avoid sensitive details. We use account and booking details for service communications such as verification, booking updates and requested notifications. Optional marketing consent is separate from Terms acceptance."
+     ]
+    },
+    {
+     "id": "providers",
+     "h2": "Providers and technical data",
+     "body": [
+      "Supabase provides authentication, database and storage services. Cloudflare provides web hosting and infrastructure and, where configured, the Turnstile verification check. Email providers such as Resend may deliver service email. Google processes Google Sign-In requests when you choose it. When enabled, Google Analytics and PostHog may receive usage and technical data, and Sentry may receive error and technical information. Configured analytics or error monitoring may also record masked session activity. Providers may process identifiers, IP addresses and browser or device information as needed for these functions."
+     ]
+    },
+    {
+     "id": "storage",
+     "h2": "Browser storage, safeguards and retention",
+     "body": [
+      "Browser storage and service workers support sign-in, preferences, notifications, reminders and cached site assets. If configured, analytics providers can also use browser storage or cookies. You can clear local browser data or sign out. Access controls help limit database and admin access. We retain records as needed to operate the service, handle disputes, protect the service and meet applicable legal obligations. Different records and backups can have different retention periods."
+     ]
+    },
+    {
+     "id": "choices",
+     "h2": "Your choices, children and privacy requests",
+     "body": [
+      "Use Contact or Grievance Redressal to request account closure, access, correction or deletion of data, or to withdraw consent for processing based on consent. We may need to verify that the request relates to your account. Rights and obligations under India’s Digital Personal Data Protection Act and related rules apply as their provisions commence. Applicable legal and recordkeeping duties can affect what can be deleted.",
+      "An adult with authority should arrange bookings for minors. Avoid submitting a child’s personal information through a listing, review, screenshot or feedback message unless it is necessary and you are authorised to do so."
+     ]
+    },
+    {
+     "id": "updates",
+     "h2": "Updates and contact",
+     "body": [
+      "We publish the update date when this policy changes. For questions about this notice, sign-in information or a privacy grievance, use the contact options on this site."
+     ]
+    }
+   ],
+   "links": [
+    [
+     "Terms of Service",
+     "/terms"
+    ],
+    [
+     "Contact PlayTurf",
+     "/contact"
+    ],
+    [
+     "Grievance Redressal",
+     "/grievance-redressal"
+    ]
+   ]
+  },
+  "/cancellation-policy": {
+   "legal": true,
+   "robots": "index",
+   "title": "Cancellation Policy | PlayTurf",
+   "description": "How to cancel a PlayTurf reservation and report venue cancellations, closures or changes.",
+   "h1": "Cancellation Policy",
+   "effectiveDate": "On publication of this version",
+   "lastUpdated": "15 December 2026",
+   "lastmod": "2026-12-15",
+   "sections": [
+    {
+     "id": "cancel-booking",
+     "h2": "Cancel a turf booking",
+     "body": [
+      "You can cancel a pending reservation from My Bookings. For a confirmed turf booking, the self-service window runs for 15 minutes from when the reservation was created. If self-service is unavailable, or the venue cannot honour the booking, contact PlayTurf support. This window does not limit statutory remedies.",
+      "Open the reservation in My Bookings and use Cancel Booking when available. Check that its status changes to Cancelled. If the status is unclear or the booking still blocks a slot, send the booking ID to PlayTurf support."
+     ]
+    },
+    {
+     "id": "facility-issues",
+     "h2": "Venue cancellations, weather and changes",
+     "body": [
+      "If the facility closes, the operator cannot honour the slot, or conditions are unsafe, contact the facility operator and PlayTurf. PlayTurf is the facility operator at venues it operates. A change or replacement is subject to availability and your agreement. A closure or service issue can still be reported after the self-service window."
+     ]
+    },
+    {
+     "id": "open-games",
+     "h2": "Leave or cancel an Open Game",
+     "body": [
+      "Use the leave or cancel action if available. Hosts should tell affected participants promptly. Open Game amounts are for reference. PlayTurf does not collect participant payments or issue Open Game refunds through the platform. Contact support if an action is unavailable or a game status looks wrong."
+     ]
+    },
+    {
+     "id": "charges",
+     "h2": "Cancellation charges and remedies",
+     "body": [
+      "Demo checkout collects no cancellation fee. For a separate paid transaction, applicable cancellation terms must be disclosed before you commit and are subject to consumer law. See the Refund Policy if anyone actually collected money. Your statutory rights continue to apply."
+     ]
+    }
+   ],
+   "links": [
+    [
+     "Terms of Service",
+     "/terms"
+    ],
+    [
+     "Refund Policy",
+     "/refund-policy"
+    ],
+    [
+     "Contact PlayTurf",
+     "/contact"
+    ],
+    [
+     "Grievance Redressal",
+     "/grievance-redressal"
+    ]
+   ]
+  },
+  "/refund-policy": {
+   "legal": true,
+   "robots": "index",
+   "title": "Refund Policy | PlayTurf",
+   "description": "How to report an unexpected charge, duplicate debit, failed payment or refund dispute for a PlayTurf reservation.",
+   "h1": "Refund Policy",
+   "effectiveDate": "On publication of this version",
+   "lastUpdated": "15 December 2026",
+   "lastmod": "2026-12-15",
+   "sections": [
+    {
+     "id": "demo",
+     "h2": "Demo reservations and Open Games",
+     "body": [
+      "PlayTurf’s demo checkout collects no money. The displayed booking value is a reference amount. No online payment, tax or convenience fee is collected by this checkout. There is no online payment to reverse through PlayTurf demo checkout. If you were charged or paid a venue directly, report it so the actual transaction can be checked. Your statutory remedies still apply.",
+      "Open Game amounts are for reference. PlayTurf does not collect participant payments or issue Open Game refunds through the platform."
+     ]
+    },
+    {
+     "id": "eligibility",
+     "h2": "Where money was collected",
+     "body": [
+      "If a facility or other party received actual payment, refund eligibility depends on who collected it, the terms disclosed before booking, the service supplied and applicable law. Refund or other remedies may be due for a cancelled, unavailable, misrepresented or deficient service, or for a duplicate charge. The responsible party must honour any remedy due. The online self-service cancellation window does not limit a statutory right."
+     ]
+    },
+    {
+     "id": "report",
+     "h2": "Report failed, duplicate or disputed payments",
+     "body": [
+      "Check your booking status and your bank or payment-provider record before retrying. Send PlayTurf the booking or game reference, venue, date, amount and transaction reference if available. If you paid the venue directly, contact that venue as well and keep its receipt. You may ask your bank or payment provider to investigate a debit, reversal or dispute. Share only the details needed to identify the transaction. Keep OTPs, PINs and full card or UPI credentials private.",
+      "Bank or payment-provider reversals, merchant refunds and complaint handling follow different procedures and applicable time limits. Use Grievance Redressal if you need to escalate a dispute."
+     ]
+    }
+   ],
+   "links": [
+    [
+     "Terms of Service",
+     "/terms"
+    ],
+    [
+     "Cancellation Policy",
+     "/cancellation-policy"
+    ],
+    [
+     "Contact PlayTurf",
+     "/contact"
+    ],
+    [
+     "Grievance Redressal",
+     "/grievance-redressal"
+    ]
+   ]
+  },
+  "/grievance-redressal": {
+   "legal": true,
+   "robots": "index",
+   "title": "Grievance Redressal | PlayTurf",
+   "description": "Submit a PlayTurf consumer complaint or privacy grievance and find independent consumer escalation options in India.",
+   "h1": "Grievance Redressal",
+   "effectiveDate": "On publication of this version",
+   "lastUpdated": "15 December 2026",
+   "lastmod": "2026-12-15",
+   "sections": [
+    {
+     "id": "complaint",
+     "h2": "Submit a complaint",
+     "body": [
+      "Use the support form for booking, facility, account, payment and privacy complaints. Include your contact email, booking or game reference if available, a description and the remedy you are seeking. Keep a copy and the date of submission so you can refer to it when following up. If you paid someone, keep your payment record and share only the information needed to identify it."
+     ]
+    },
+    {
+     "id": "timeframes",
+     "h2": "Consumer grievance timeframes",
+     "body": [
+      "Where the E-Commerce Rules apply, a grievance officer must acknowledge your consumer complaint within 48 hours and redress it within one month of receipt. These timeframes concern grievance handling. A payment reversal or refund follows the applicable payment or merchant process."
+     ]
+    },
+    {
+     "id": "escalation",
+     "h2": "Independent consumer assistance",
+     "body": [
+      "You can contact the National Consumer Helpline or seek relief through the competent consumer commission or other authority. You can exercise your legal rights independently of the PlayTurf support process."
+     ]
+    }
+   ],
+   "links": [
+    [
+     "Contact PlayTurf",
+     "/contact"
+    ],
+    [
+     "Refund Policy",
+     "/refund-policy"
+    ],
+    [
+     "Privacy Policy",
+     "/privacy-policy"
+    ],
+    [
+     "Terms of Service",
+     "/terms"
+    ]
+   ],
+   "externalLinks": [
+    [
+     "National Consumer Helpline",
+     "https://consumerhelpline.gov.in/public/"
+    ]
+   ]
+  },
+  "/owner-terms": {
+   "legal": true,
+   "robots": "index",
+   "title": "Turf Owner Terms | PlayTurf",
+   "description": "Operating responsibilities for independent facilities listed on PlayTurf and use of the venue-owner dashboard.",
+   "h1": "Turf Owner Terms",
+   "effectiveDate": "On publication of this version",
+   "lastUpdated": "15 December 2026",
+   "lastmod": "2026-12-15",
+   "sections": [
+    {
+     "id": "roles",
+     "h2": "Scope and operating role",
+     "body": [
+      "These provisions supplement the Terms of Service when you list or manage an independent venue. You are responsible for your facility and the service you provide to your customers. PlayTurf is responsible for its platform services and for on-site responsibilities at venues it operates. Commercial terms, if agreed separately with PlayTurf, apply alongside these operating provisions and applicable law."
+     ]
+    },
+    {
+     "id": "listing",
+     "h2": "Listings, availability and prices",
+     "body": [
+      "Provide accurate business identity, location, contact details, amenities, court information, rates, applicable taxes and mandatory charges. Disclose material use restrictions, cancellation terms and venue rules before booking. Keep availability accurate, including reservations made outside PlayTurf, maintenance and closures. Identify an authorised contact for booking issues."
+     ]
+    },
+    {
+     "id": "performance",
+     "h2": "Bookings, interruptions and customer remedies",
+     "body": [
+      "Honour confirmed bookings and contact PlayTurf and affected customers promptly about a conflict or closure. Explain any proposed replacement and get the customer’s agreement. Handle complaints and refunds for amounts you received where required. Cooperate with PlayTurf in identifying double bookings, correcting records and resolving payment or customer disputes. Do not apply an undisclosed or unlawful charge."
+     ]
+    },
+    {
+     "id": "safety",
+     "h2": "Safety, equipment and conduct",
+     "body": [
+      "Maintain safe facilities and equipment, provide reasonable safety instructions, and restrict or suspend play when conditions are unsafe. Maintain permissions required to operate. Document significant incidents and handle misconduct fairly, consistently and in accordance with applicable law."
+     ]
+    },
+    {
+     "id": "finance",
+     "h2": "Dashboard values, commission and settlements",
+     "body": [
+      "Dashboard booking values and administrative settings are informational. The demo checkout does not collect customer funds or run owner settlements. Owner commission, gateway charges, settlement timing and tax treatment for any future live payment service require verified implementation, disclosed customer terms where applicable and an agreed commercial arrangement."
+     ]
+    },
+    {
+     "id": "account",
+     "h2": "Owner access, customer data and complaints",
+     "body": [
+      "Limit dashboard access to authorised users. Use booking information for legitimate reservation and facility purposes, keep it secure and cooperate with applicable privacy requests. Do not post misleading reviews or offers, or use customer contact details for unrelated marketing without a valid basis. Contact PlayTurf promptly if you find a data, booking or safety issue."
+     ]
+    }
+   ],
+   "links": [
+    [
+     "Terms of Service",
+     "/terms"
+    ],
+    [
+     "Contact PlayTurf",
+     "/contact"
+    ],
+    [
+     "Grievance Redressal",
+     "/grievance-redressal"
+    ],
+    [
+     "Cancellation Policy",
+     "/cancellation-policy"
+    ],
+    [
+     "Refund Policy",
+     "/refund-policy"
+    ]
+   ]
   }
  },
  "knownSpaPaths": [
@@ -6138,6 +6654,8 @@
   "/tournaments",
   "/offers",
   "/auth/callback",
+  "/auth/accept-terms",
+  "/client",
   "/client/login",
   "/admin/login"
  ],

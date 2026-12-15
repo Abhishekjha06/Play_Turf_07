@@ -1,3 +1,4 @@
+import { bookingPolicy } from "@/lib/booking-policy.shared.mjs";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { MobileShell } from "@/layout/MobileShell";
@@ -7,7 +8,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useModalFocus } from "@/hooks/useModalFocus";
 import type { Turf } from "@/data/seed";
 import type { Review } from "@/data/seed";
-import type { OpenGame } from "@/types/openGames";
+import { gameParticipationStatus, type OpenGame } from "@/types/openGames";
 import { trackEvent } from "@/lib/analytics";
 import { useRealtimeOpenGames } from "@/lib/realtime";
 import { useSeo } from "@/hooks/use-seo";
@@ -17,7 +18,7 @@ import {
   turfJsonLd, turfPath,
 } from "@/lib/seo";
 import {
-  Star, MapPin, Clock, Heart, Share2, Users, Calendar, Lock, X, AlertCircle, CreditCard, Smartphone, Wallet, Trophy, ChevronDown, Loader2,
+  Star, MapPin, Clock, Heart, Share2, Users, Calendar, Lock, X, AlertCircle, Trophy, ChevronDown, Loader2,
   CircleParking, GlassWater, Toilet, Shirt, Lightbulb, Cctv, Coffee, Snowflake, Wifi, CircleCheck, Camera, Play, IndianRupee, Navigation,
   type LucideIcon,
 } from "lucide-react";
@@ -164,8 +165,8 @@ const TurfDetail = () => {
   const [showAllOpenGames, setShowAllOpenGames] = useState(false);
   const [loadingMoreGames, setLoadingMoreGames] = useState(false);
   const [selectedJoinGame, setSelectedJoinGame] = useState<OpenGame | null>(null);
+  const joinStatus = gameParticipationStatus(user && selectedJoinGame?.players.find(player => player.user_id === user.user_id));
   const [joiningGame, setJoiningGame] = useState(false);
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("UPI");
   const joinGameRef = useRef<HTMLDivElement>(null);
 
   //sport pop up
@@ -272,10 +273,9 @@ const TurfDetail = () => {
         toast.success("Request sent to host! You'll be notified on approval.");
         setSelectedJoinGame(null);
       } else {
-        const { game: updated, booking } = await api.joinOpenGame(gameId, selectedPaymentMethod);
-        // Payment capture for public games is handled server-side by the join
-        // RPC — the client only confirms the join here.
-        toast.success("You're in! Redirecting to your booking...");
+        const { booking, waitlisted } = await api.joinOpenGame(gameId);
+        if (waitlisted) toast.info("You joined the waitlist.");
+        else toast.success("Joined the game.");
         setSelectedJoinGame(null);
         if (booking) {
           navigate(`/booking/${booking.id}`);
@@ -1245,7 +1245,7 @@ const TurfDetail = () => {
                 style={{ backgroundColor: "#121212", border: "1px solid rgba(255,255,255,0.05)" }}
               >
                 <div className="flex justify-between items-center">
-                  <span>total slot price</span>
+                  <span>slot reference value</span>
                   <span className="font-black text-foreground text-sm">₹{selectedJoinGame.total_amount}</span>
                 </div>
 
@@ -1260,70 +1260,31 @@ const TurfDetail = () => {
                 <div className="h-[1px] border-t border-white/5 my-2" />
 
                 <div className="flex justify-between items-center text-sm font-black text-foreground">
-                  <span className="text-base text-white">your share</span>
+                  <span className="text-base text-white">reference share</span>
                   <span className="text-xl text-white font-display">₹{selectedJoinGame.price_per_slot}</span>
                 </div>
               </div>
 
-              {/* Payment Methods */}
-              <div className="space-y-2 text-left">
-                <span className="text-xs font-black uppercase text-muted-foreground tracking-widest block">
-                  Select Payment Method
-                </span>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { value: "UPI", label: "Fake UPI", icon: Smartphone },
-                    { value: "Card", label: "Card", icon: CreditCard },
-                    { value: "Wallet", label: "Wallet", icon: Wallet },
-                  ].map((m) => {
-                    const Icon = m.icon;
-                    const isSelected = selectedPaymentMethod === m.value;
-                    return (
-                      <button
-                        key={m.value}
-                        type="button"
-                        onClick={() => setSelectedPaymentMethod(m.value)}
-                        aria-pressed={isSelected}
-                        className={`flex flex-col items-center justify-center p-3 rounded-2xl border transition-all cursor-pointer bg-transparent ${isSelected
-                            ? "border-primary text-primary bg-primary/5"
-                            : "border-white/5 text-muted2 hover:text-foreground"
-                          }`}
-                      >
-                        <Icon className="h-5 w-5 mb-1" />
-                        <span className="text-xs font-bold">{m.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
               <div className="space-y-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground justify-center">
-                  <Lock className="h-4.5 w-4.5 text-primary shrink-0" />
-                  <span>secure payment via UPI / card</span>
-                </div>
-
-                <button
-                  disabled={joiningGame}
-                  onClick={() => handleJoinOpenGame(selectedJoinGame.id)}
-                  className="w-full py-4 rounded-2xl text-sm font-black text-slate-900 flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer border-none"
-                  style={{
-                    background: "linear-gradient(90deg, #7da6df, #9dc4f8)",
-                    boxShadow: "0 4px 15px rgba(125,166,223,0.3)"
-                  }}
-                >
-                  {joiningGame ? (
-                    <div className="w-5 h-5 rounded-full border-2 border-t-transparent animate-spin border-slate-900" />
-                  ) : selectedJoinGame.is_private ? (
-                    "Send join request ↗"
-                  ) : (
-                    `Pay ₹${selectedJoinGame.price_per_slot} and join ↗`
-                  )}
-                </button>
-
-                <p className="text-xs text-muted-foreground text-center font-bold">
-                  free cancellation up to 6 hours before
-                </p>
+                <p className="text-sm text-foreground">{bookingPolicy.openGamePaymentNotice}</p>
+                {joinStatus === "approved" ? <>
+                  <p className="text-sm text-foreground">{bookingPolicy.privateGamePaymentNotice}</p>
+                  <a href="/contact" className="text-sm text-foreground underline">Contact PlayTurf</a>
+                </> : joinStatus === "requested" || joinStatus === "joined" ? (
+                  <p role="status" className="text-sm text-foreground">{joinStatus === "requested" ? "Waiting for host approval" : "You joined this game."}</p>
+                ) : (
+                  <button
+                    disabled={joiningGame}
+                    onClick={() => handleJoinOpenGame(selectedJoinGame.id)}
+                    className="w-full py-4 rounded-2xl text-sm font-black text-slate-900 flex items-center justify-center gap-1.5 transition active:scale-[0.98] cursor-pointer border-none"
+                    style={{
+                      background: "linear-gradient(90deg, #7da6df, #9dc4f8)",
+                      boxShadow: "0 4px 15px rgba(125,166,223,0.3)"
+                    }}
+                  >
+                    {joiningGame ? "Please wait…" : selectedJoinGame.is_private ? "Send join request" : "Join game"}
+                  </button>
+                )}
               </div>
             </motion.div>
           </>

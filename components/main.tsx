@@ -8,6 +8,7 @@ import { initPerformanceOptimizations } from "@/lib/performance";
 // Some OAuth redirects return to the site root. Let the callback route finish
 // the exchange before mounting the home page or its post-login dialogs.
 const { pathname, search, hash } = window.location;
+const hasLegalFallback = document.getElementById("root")?.hasAttribute("data-static-legal") ?? false;
 if (pathname === "/" && new URLSearchParams(search).get("code")) {
   window.history.replaceState(window.history.state, "", `/auth/callback/${search}${hash}`);
 }
@@ -24,7 +25,7 @@ function sendToAnalytics(metric: { name: string; value: number; id: string; delt
   }
 
   // Send to analytics in production (configure your endpoint)
-  if (import.meta.env.PROD && "sendBeacon" in navigator) {
+  if (!hasLegalFallback && import.meta.env.PROD && "sendBeacon" in navigator) {
     try {
       navigator.sendBeacon(
         "/api/vitals",
@@ -63,7 +64,9 @@ if (!import.meta.env.VITE_SUPABASE_ANON_KEY) MISSING_ENVS.push("VITE_SUPABASE_AN
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Root element not found");
 
-if (MISSING_ENVS.length > 0) {
+if (hasLegalFallback && (MISSING_ENVS.length > 0 || !import.meta.env.VITE_SUPABASE_ANON_KEY?.startsWith("eyJ"))) {
+  // The edge already supplied the full policy and its support links.
+} else if (MISSING_ENVS.length > 0) {
   rootElement.innerHTML = `
     <div style="padding:2rem;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
       <h1 style="color:#ef4444;font-size:1.5rem;margin-bottom:1rem">⚠️ Missing Environment Variables</h1>
@@ -112,7 +115,7 @@ if (MISSING_ENVS.length > 0) {
   } else {
     // ── React 18 Concurrent Features ──────────────────────────────
     try {
-      if (rootElement.hasChildNodes()) {
+      if (rootElement.hasChildNodes() && !hasLegalFallback) {
         hydrateRoot(rootElement, <AppWrapper />);
       } else {
         createRoot(rootElement).render(<AppWrapper />);

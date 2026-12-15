@@ -60,8 +60,8 @@ const ClientProfileSettings = lazy(() => import("@/pages/ClientProfileSettings")
 const ClientPlaceholder = lazy(() => import("@/pages/ClientPlaceholder"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 const AboutPage = lazy(() => import("@/pages/AboutPage"));
-const ContactPage = lazy(() => import("@/pages/ContactPage"));
-const PrivacyPage = lazy(() => import("@/pages/PrivacyPage"));
+const LegalPage = lazy(() => import("@/pages/LegalPage"));
+const AcceptTerms = lazy(() => import("@/pages/AcceptTerms"));
 
 /* SEO landing pages (public, crawlable) */
 const TurfsIndex = lazy(() => import("@/pages/seo/TurfsIndex").then((m) => ({ default: m.TurfsIndex })));
@@ -163,8 +163,14 @@ export default function App() {
                       <Route path="/blog" element={<BlogIndex />} />
                       <Route path="/blog/:slug" element={<BlogPostPage />} />
                       <Route path="/about" element={<AboutPage />} />
-                      <Route path="/contact" element={<ContactPage />} />
-                      <Route path="/privacy" element={<PrivacyPage />} />
+                      <Route path="/terms" element={<LegalPage key="terms" path="/terms" />} />
+                      <Route path="/privacy-policy" element={<LegalPage key="privacy" path="/privacy-policy" />} />
+                      <Route path="/privacy" element={<Navigate to="/privacy-policy" replace />} />
+                      <Route path="/cancellation-policy" element={<LegalPage key="cancellation" path="/cancellation-policy" />} />
+                      <Route path="/refund-policy" element={<LegalPage key="refund" path="/refund-policy" />} />
+                      <Route path="/owner-terms" element={<LegalPage key="owner" path="/owner-terms" />} />
+                      <Route path="/contact" element={<LegalPage key="contact" path="/contact" />} />
+                      <Route path="/grievance-redressal" element={<LegalPage key="grievance" path="/grievance-redressal" />} />
                       <Route path="/offers" element={<Offers />} />
                       <Route path="/login" element={<Login />} />
                       <Route path="/login/password" element={<Login method="password" />} />
@@ -177,6 +183,7 @@ export default function App() {
                       <Route path="/account/phone" element={<PhoneOtp />} />
                       <Route path="/forgot-password" element={<ForgotPassword />} />
                       <Route path="/auth/callback" element={<AuthCallbackRoute />} />
+                      <Route path="/auth/accept-terms" element={<AcceptTerms />} />
                       <Route path="/more" element={<More />} />
                       <Route path="/avatar" element={<ChooseAvatar />} />
                       <Route path="/theme" element={<ThemeSelect />} />

@@ -12,6 +12,7 @@ import { safeAuthReturn } from "@/lib/email-otp";
 import { normalizeLoginPhone, phoneCodeError, sendPhoneCode, verifyPhoneCode } from "@/lib/phone-otp";
 import { prepareSignInProfile } from "@/lib/session-profile";
 import { getSupabase, withTimeout } from "@/lib/supabase";
+import { hasCurrentTerms, termsAcceptancePath } from "@/lib/terms-acceptance";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
@@ -128,7 +129,8 @@ export function PhoneForm({ accountId }: { accountId?: string }) {
           await refreshUser();
           if (getUser()?.user_id !== verified.id) throw new Error("Could not finish signing in. Please try again.");
           toast.success("Signed in successfully");
-          navigate(next ?? safeAuthReturn(location.state?.from), { replace: true });
+          const destination = next ?? safeAuthReturn(location.state?.from);
+          navigate(next || hasCurrentTerms(verified) ? destination : termsAcceptancePath(destination), { replace: true });
         }
       }
     } catch (failure) {

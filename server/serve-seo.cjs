@@ -162,6 +162,7 @@ module.exports = function createSeoHandler({
     lines.push(`# ${route.h1 || route.title}`);
     lines.push("");
     if (route.description) lines.push(route.description, "");
+    if (route.legal) lines.push(`Effective date: ${route.effectiveDate}`, `Last updated: ${route.lastUpdated}`, "");
     for (const s of route.sections || []) {
       lines.push(`## ${s.h2}`, "");
       if (Array.isArray(s.body)) {
@@ -171,10 +172,11 @@ module.exports = function createSeoHandler({
         lines.push(s.body, "");
       }
     }
-    if (route.links && route.links.length) {
+    const links = [...(route.links || []), ...(route.externalLinks || [])];
+    if (links.length) {
       lines.push("## Related pages", "");
-      for (const [label, href] of route.links) {
-        lines.push(`- [${label}](${ORIGIN}${href})`);
+      for (const [label, href] of links) {
+        lines.push(`- [${label}](${new URL(href, ORIGIN).href})`);
       }
       lines.push("");
     }
@@ -191,20 +193,52 @@ module.exports = function createSeoHandler({
       .replace(/"/g, "&quot;");
   }
 
-  function toHtml(route, path_, { status = 200 } = {}) {
-    const robots = route.robots === "noindex" || isPrivate(path_) ? "noindex, follow" : "index, follow, max-image-preview:large";
+  function routeBody(route) {
     const sections = (route.sections || [])
       .map((s) => {
         const body = Array.isArray(s.body)
-          ? `<ul>${s.body.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
+          ? route.legal
+            ? s.body.map((b) => `<p>${escapeHtml(b)}</p>`).join("")
+            : `<ul>${s.body.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>`
           : `<p>${escapeHtml(s.body)}</p>`;
         const heading = s.h2 || s.heading;
-        return `<section>${heading ? `<h2>${escapeHtml(heading)}</h2>` : ""}${body}</section>`;
+        const id = s.id ? ` id="${escapeHtml(s.id)}"` : "";
+        return `<section${id}>${heading ? `<h2>${escapeHtml(heading)}</h2>` : ""}${body}</section>`;
       })
       .join("\n");
-    const links = (route.links || [])
+    const links = [...(route.links || []), ...(route.externalLinks || [])]
       .map(([label, href]) => `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`)
       .join("");
+    return `<main>
+  <a class="brand" href="/"><span>PlayTurf</span></a>
+  <h1>${escapeHtml(route.h1 || route.title)}</h1>
+  ${route.legal ? `<p>${escapeHtml(route.description)}</p><p>Effective date: ${escapeHtml(route.effectiveDate)}. Last updated: ${escapeHtml(route.lastUpdated)}.</p>` : ""}
+  ${sections}
+  <nav aria-label="Related pages"><ul>${links}</ul></nav>
+  </main>`;
+  }
+
+  function legalSpaHtml(html, route, path_, robots) {
+    const canonical = `${ORIGIN}${path_}/`;
+    const head = [
+      `<title>${escapeHtml(route.title)}</title>`,
+      `<meta name="description" content="${escapeHtml(route.description)}">`,
+      `<meta name="robots" content="${escapeHtml(robots)}">`,
+      `<link rel="canonical" href="${escapeHtml(canonical)}">`,
+      ...Object.entries({ "og:title": route.title, "og:description": route.description, "og:url": canonical })
+        .map(([property, value]) => `<meta property="${property}" content="${escapeHtml(value)}">`),
+      `<meta name="twitter:title" content="${escapeHtml(route.title)}">`,
+      `<meta name="twitter:description" content="${escapeHtml(route.description)}">`,
+    ].join("\n  ");
+    return html.replace(/<title>[\s\S]*?<\/title>/i, "")
+      .replace(/<(?:meta|link)\b[^>]*(?:name|property|rel)="(?:description|robots|canonical|og:title|og:description|og:url|twitter:title|twitter:description)"[^>]*>/gi, "")
+      .replace(/<noscript>(?:(?!<\/noscript>)[\s\S])*?JavaScript Required[\s\S]*?<\/noscript>/i, "")
+      .replace("</head>", () => `${head}\n</head>`)
+      .replace('<div id="root"></div>', () => `<div id="root" data-static-legal><div class="mx-auto max-w-3xl space-y-4 p-6">${routeBody(route)}</div></div>`);
+  }
+
+  function toHtml(route, path_, { status = 200 } = {}) {
+    const robots = IS_PREVIEW ? "noindex, nofollow" : route.robots === "noindex" || isPrivate(path_) ? "noindex, follow" : "index, follow, max-image-preview:large";
     // Phase 2: per-route canonical (from seo_metadata) overrides ORIGIN+path;
     // per-route JSON-LD (built at build time from the shared builder) joins the
     // Organization block. `</` is escaped so JSON can never close the script tag.
@@ -243,13 +277,7 @@ module.exports = function createSeoHandler({
   </style>
   </head>
   <body>
-  <main>
-  <a class="brand" href="/"><span>PlayTurf</span></a>
-  <h1>${escapeHtml(route.h1 || route.title)}</h1>
-  ${sections}
-  <nav><ul>${links}</ul></nav>
-  <footer>PlayTurf — online sports turf discovery and booking. <a href="/">Open the full app</a>.</footer>
-  </main>
+  ${routeBody(route)}
   </body>
   </html>`;
   }
@@ -360,6 +388,12 @@ module.exports = function createSeoHandler({
     const ua = req.headers["user-agent"] || "";
     const accept = req.headers.accept || "";
     const wantsMarkdown = prefersMarkdown(accept);
+
+    if (path_ === "/privacy") {
+      res.statusCode = 301;
+      res.setHeader("Location", `/privacy-policy/${requestUrl.search}`);
+      return res.end();
+    }
 
     // Native ServerResponse API only — Vercel's Node functions do NOT provide
     // Express-style res.set(...)/res.status(...) chaining.
@@ -532,7 +566,7 @@ module.exports = function createSeoHandler({
       if (BOT_UA.test(ua)) return sendHtml(200, toHtml(route, path_), robotsTag);
       try {
         const html = await getIndexHtml();
-        return sendHtml(200, html, robotsTag);
+        return sendHtml(200, route.legal ? legalSpaHtml(html, route, path_, robotsTag) : html, robotsTag);
       } catch (err) {
         return sendHtml(200, toHtml(route, path_), robotsTag);
       }

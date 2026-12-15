@@ -45,16 +45,6 @@
 
   </url>
   <url>
-    <loc>https://play-turf.in/contact/</loc>
-    <lastmod>2026-11-27</lastmod>
-
-  </url>
-  <url>
-    <loc>https://play-turf.in/privacy/</loc>
-    <lastmod>2026-11-27</lastmod>
-
-  </url>
-  <url>
     <loc>https://play-turf.in/turf/futsal-hub-turf-4/</loc>
     <lastmod>2026-11-27</lastmod>
 
@@ -296,5 +286,40 @@
       <image:loc>https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&amp;fit=crop&amp;q=80&amp;w=1200</image:loc>
       <image:title>Suvidha Astroturf — sports turf in Palghar</image:title>
     </image:image>
+  </url>
+  <url>
+    <loc>https://play-turf.in/terms/</loc>
+    <lastmod>2026-12-15</lastmod>
+
+  </url>
+  <url>
+    <loc>https://play-turf.in/privacy-policy/</loc>
+    <lastmod>2026-12-15</lastmod>
+
+  </url>
+  <url>
+    <loc>https://play-turf.in/cancellation-policy/</loc>
+    <lastmod>2026-12-15</lastmod>
+
+  </url>
+  <url>
+    <loc>https://play-turf.in/refund-policy/</loc>
+    <lastmod>2026-12-15</lastmod>
+
+  </url>
+  <url>
+    <loc>https://play-turf.in/contact/</loc>
+    <lastmod>2026-12-15</lastmod>
+
+  </url>
+  <url>
+    <loc>https://play-turf.in/grievance-redressal/</loc>
+    <lastmod>2026-12-15</lastmod>
+
+  </url>
+  <url>
+    <loc>https://play-turf.in/owner-terms/</loc>
+    <lastmod>2026-12-15</lastmod>
+
   </url>
 </urlset>

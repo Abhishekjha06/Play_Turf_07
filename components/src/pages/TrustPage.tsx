@@ -1,5 +1,5 @@
 /**
- * Shared renderer for the trust anchor pages (/about, /contact, /privacy).
+ * Renderer for the public About page.
  * Copy comes from trust-content.json — the same source the build-time agent
  * content generator uses, so crawlers without JS see identical wording.
  */
@@ -11,24 +11,16 @@ import trustContent from "@/data/trust-content.json";
 import { SITE_ORIGIN, SITE_NAME, breadcrumbJsonLd, type Crumb } from "@/lib/seo";
 
 type Section = { h2: string; body: string };
-type PageKey = "about" | "contact" | "privacy";
-
-const PAGE_PATH: Record<PageKey, string> = {
-  about: "/about",
-  contact: "/contact",
-  privacy: "/privacy",
-};
-
-export function TrustPage({ page }: { page: PageKey }) {
-  const data = trustContent[page];
+export default function AboutPage() {
+  const data = trustContent.about;
   useSeo({
     title: `${data.title} | ${SITE_NAME}`,
     description: data.description,
-    path: PAGE_PATH[page],
+    path: "/about",
     jsonLd: [
       breadcrumbJsonLd([
         { name: "Home", path: "/" },
-        { name: data.title, path: PAGE_PATH[page] },
+        { name: data.title, path: "/about" },
       ] as Crumb[]),
     ],
   });
@@ -61,8 +53,4 @@ export function TrustPage({ page }: { page: PageKey }) {
       </article>
     </MobileShell>
   );
-}
-
-export default function AboutPage() {
-  return <TrustPage page="about" />;
 }

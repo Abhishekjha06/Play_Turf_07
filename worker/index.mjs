@@ -73,7 +73,7 @@ const handlers = new Map([
 // Browser-only routes in components/App.tsx. Unknown child routes can 404.
 const privateSpaRoutes = [
   /^\/(?:login(?:\/password)?|signup|forgot-password|bookings|avatar|theme|luxury\/theme|more)$/,
-  /^\/auth\/(?:callback|email\/(?:login|register)|phone\/login|reset-password)$/,
+  /^\/auth\/(?:callback|accept-terms|email\/(?:login|register)|phone\/login|reset-password)$/,
   /^\/account\/(?:email|phone)$/,
   /^\/booking\/(?:new\/)?[^/]+$/,
   /^\/admin(?:\/(?:login|users|venues|bookings|open-games|finance|seo|cms|tournaments|offers|support|analytics|security|settings))?$/,

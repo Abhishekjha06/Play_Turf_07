@@ -14,6 +14,7 @@ import { getSiteSettings, isMissingSchemaError, updateSiteSetting } from "../adm
 import { reauthenticateAdmin } from "../admin-mfa";
 import { SystemHealthDashboard } from "@/pages/admin/SystemHealthDashboard";
 import { BetaTestingDashboard } from "@/pages/admin/BetaTestingDashboard";
+import { bookingPolicy } from "@/lib/booking-policy.shared.mjs";
 
 type Tab = "platform" | "health" | "beta";
 
@@ -28,7 +29,7 @@ const SETTING_FIELDS: { key: string; label: string; hint?: string; highRisk?: bo
   { key: "support_email", label: "Support email" },
   { key: "seo_canonical_domain", label: "Canonical domain" },
   { key: "max_booking_hours", label: "Max booking hours", type: "number", highRisk: true, hint: "Displayed limits also exist in validations.ts — applying needs a code release." },
-  { key: "cancellation_window_minutes", label: "Cancellation window (minutes)", type: "number", highRisk: true, hint: "Current enforced window: 15 minutes, server trigger." },
+  { key: "cancellation_window_minutes", label: "Cancellation window (minutes)", type: "number", highRisk: true, hint: `The current self-service flow uses ${bookingPolicy.selfServiceCancellationMinutes} minutes from reservation creation. Changing this setting does not change that flow.` },
   { key: "venue_approval_required", label: "Venue approval required (true/false)", highRisk: true },
   { key: "maintenance_mode", label: "Maintenance mode (true/false)", highRisk: true, hint: "Flag is stored and audit-logged; the app-wide switch ships with the next release." },
 ];

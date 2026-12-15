@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 interface FeedbackModalProps {
   isOpen: boolean;
   onClose: () => void;
+  purpose?: "support" | "grievance";
 }
 
 const CATEGORIES = [
@@ -15,6 +16,8 @@ const CATEGORIES = [
   "Feature Request",
   "Booking Issue",
   "Payment Issue",
+  "Consumer Grievance",
+  "Privacy Request",
   "UI Issue",
   "Performance Issue",
   "General Feedback"
@@ -89,11 +92,13 @@ function compressImage(file: File): Promise<File> {
   });
 }
 
-export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose }) => {
+export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose, purpose }) => {
+  const initialCategory = purpose === "grievance" ? "Consumer Grievance" : purpose === "support" ? "General Feedback" : CATEGORIES[0];
+  const title = purpose === "grievance" ? "Submit a complaint" : purpose === "support" ? "Contact PlayTurf support" : "Send Feedback";
   const [form, setForm] = useState({
     name: '',
     email: '',
-    category: CATEGORIES[0],
+    category: initialCategory,
     message: ''
   });
   const [file, setFile] = useState<File | null>(null);
@@ -148,7 +153,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
-        setForm({ name: '', email: '', category: CATEGORIES[0], message: '' });
+        setForm({ name: '', email: '', category: initialCategory, message: '' });
         setFile(null);
         onClose();
       }, 2000);
@@ -163,14 +168,14 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="card-panel flex flex-col gap-4 overflow-hidden rounded-3xl p-6 shadow-2xl bg-panel-2 border-0 max-w-lg max-h-[90dvh]">
+      <DialogContent className="card-panel flex flex-col gap-4 overflow-y-auto rounded-3xl p-6 shadow-2xl bg-panel-2 border-0 max-w-lg max-h-[90dvh]">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-primary">
             <MessageSquarePlus className="h-5 w-5" />
           </div>
           <div>
-            <DialogTitle className="text-lg font-bold font-display">Send Feedback</DialogTitle>
-            <DialogDescription className="text-xs text-muted2">Help us improve your experience</DialogDescription>
+            <DialogTitle className="text-lg font-bold font-display">{title}</DialogTitle>
+            <DialogDescription className="text-sm text-foreground">{purpose ? "Include the booking or game reference if you have one." : "Tell us what happened or describe your suggestion."}</DialogDescription>
           </div>
         </div>
 

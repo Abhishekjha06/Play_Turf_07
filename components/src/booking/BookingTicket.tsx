@@ -1,9 +1,10 @@
+import { bookingCancellationNotice, bookingPolicy } from "@/lib/booking-policy.shared.mjs";
 import React from "react";
 import QRCode from "qrcode";
 import {
   MapPin, Calendar, Clock, Timer, Users, CreditCard, Shield,
   User, Phone, Mail, CheckCircle, AlertCircle, XCircle, Receipt,
-  Info, FileText, HelpCircle, Share2, Download, QrCode, ChevronRight,
+  Info, FileText, Share2, Download, QrCode,
 } from "lucide-react";
 import type { Booking } from "@/data/seed";
 import type { OpenGame } from "@/types/openGames";
@@ -174,13 +175,7 @@ export const BookingTicket = React.forwardRef<HTMLDivElement, BookingTicketProps
     const sport = turf?.sport_types?.[0] || game?.sport || "Football";
     const address = turf?.address || game?.venue || turf?.city || "Bangalore";
     const baseAmount = booking.amount;
-    const isDemo = booking.payment_id?.startsWith("demo_");
-    // The charge is the booking amount only — no platform fee or GST is
-    // collected anywhere in the flow.
-    const platformFee = 0;
-    const gst = 0;
-    const totalPaid = isDemo ? 0 : baseAmount;
-    const paymentMethod = game?.players?.find((p) => p.user_id === user?.name)?.payment_method || "UPI";
+    const isDemo = Boolean(game || booking.payment_id?.startsWith("demo_"));
 
     return (
       <div
@@ -312,27 +307,13 @@ export const BookingTicket = React.forwardRef<HTMLDivElement, BookingTicketProps
         </SectionCard>
 
         {/* ═══════════════════ PAYMENT DETAILS ═══════════════════ */}
-        <SectionCard title={isDemo ? "Demo Booking" : "Payment Details"} icon={CreditCard} accent="var(--l-gold)">
-          <DetailRow icon={Receipt} label="Turf Charges" value={`₹${baseAmount.toLocaleString("en-IN")}`} />
-          <DetailRow icon={Receipt} label="Platform Fee" value={`₹${platformFee}`} />
-          <DetailRow icon={Receipt} label="GST (18%)" value={`₹${gst.toLocaleString("en-IN")}`} />
-          <div
-            className="flex items-center justify-between gap-3 py-3 mt-1"
-            style={{
-              borderTop: "2px solid hsl(var(--primary) / 0.3)",
-              borderBottom: "1px solid hsl(var(--border) / 0.5)",
-            }}
-          >
-            <span className="text-sm font-bold" style={{ color: "hsl(var(--primary))" }}>Total Paid</span>
-            <span className="text-lg font-black" style={{ color: "hsl(var(--primary))" }}>
-              ₹{totalPaid.toLocaleString("en-IN")}
-            </span>
-          </div>
-          {!isDemo && <DetailRow icon={CreditCard} label="Payment Method" value={paymentMethod} />}
+        <SectionCard title={isDemo ? "Demo Booking" : "Booking Record"} icon={CreditCard} accent="var(--l-gold)">
+          <DetailRow icon={Receipt} label="Booking Value" value={`₹${baseAmount.toLocaleString("en-IN")}`} />
+          {isDemo && <DetailRow icon={Receipt} label="Collected online" value={`₹${bookingPolicy.demoAmountCollected}`} />}
           {booking.payment_id && (
-            <DetailRow icon={Receipt} label={isDemo ? "Demo Reference" : "Transaction ID"} value={booking.payment_id} />
+            <DetailRow icon={Receipt} label={isDemo ? "Demo Reference" : "Recorded Reference"} value={booking.payment_id} />
           )}
-          <DetailRow icon={Shield} label="Payment Status" value={isDemo ? "No payment collected" : booking.status} valueColor={status.color} />
+          <DetailRow icon={Shield} label="Booking Status" value={booking.status} valueColor={status.color} />
         </SectionCard>
 
         {/* ═══════════════════ ADDITIONAL INFO ═══════════════════ */}
@@ -344,30 +325,9 @@ export const BookingTicket = React.forwardRef<HTMLDivElement, BookingTicketProps
           <DetailRow
             icon={FileText}
             label="Cancellation Policy"
-            value={game?.cancellation_policy || "Refundable up to 2 hours before start time."}
+            value={game ? bookingPolicy.openGamePaymentNotice : bookingCancellationNotice}
           />
-          <div className="py-2">
-            <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: "hsl(var(--muted-foreground))" }}>
-              Important Instructions
-            </p>
-            <ul className="space-y-1.5">
-              {[
-                "Arrive at least 15 minutes before your slot time.",
-                "Carry valid ID proof for verification.",
-                "Wear appropriate sports gear and non-marking shoes.",
-                "Cancellations within 2 hours of slot are non-refundable.",
-              ].map((tip, i) => (
-                <li key={i} className="flex items-start gap-2 text-[11px]" style={{ color: "hsl(var(--foreground-soft))" }}>
-                  <ChevronRight className="w-3 h-3 mt-0.5 shrink-0" style={{ color: "hsl(var(--primary))" }} />
-                  {tip}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="pt-2" style={{ borderTop: "1px solid hsl(var(--border) / 0.5)" }}>
-            <DetailRow icon={HelpCircle} label="Customer Support" value="support@playturf.in" valueColor="hsl(var(--primary))" />
-            <DetailRow icon={FileText} label="Terms & Conditions" value="playturf.in/terms" />
-          </div>
+          <p className="py-2 text-xs text-muted-foreground">Check the venue’s arrival and equipment rules before you play.</p>
         </SectionCard>
 
         {/* ═══════════════════ FOOTER ═══════════════════ */}
@@ -398,14 +358,12 @@ export const BookingTicket = React.forwardRef<HTMLDivElement, BookingTicketProps
             Book • Play • Win — Near Me
           </p>
           <div className="flex items-center justify-center gap-4 text-[10px] font-medium" style={{ color: "hsl(var(--muted-foreground))" }}>
-            <span>support@playturf.in</span>
-            <span>•</span>
-            <span>playturf.in</span>
+            <a href="/contact">play-turf.in/contact</a>
           </div>
           <div className="flex items-center justify-center gap-3 mt-3 text-[9px] font-bold uppercase tracking-wider" style={{ color: "hsl(var(--muted-foreground) / 0.7)" }}>
-            <span>Terms</span>
-            <span>Privacy</span>
-            <span>Support</span>
+            <a href="/terms">Terms</a>
+            <a href="/privacy-policy">Privacy</a>
+            <a href="/contact">Support</a>
           </div>
         </div>
 

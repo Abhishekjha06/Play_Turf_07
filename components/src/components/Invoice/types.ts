@@ -8,6 +8,7 @@ export type BookingStatus = "confirmed" | "pending" | "cancelled" | "completed";
 export type BookingType = "standard" | "host" | "join";
 
 export interface InvoiceData {
+  demo?: boolean;
   bookingId: string;
   invoiceNumber: string;
   transactionId: string;

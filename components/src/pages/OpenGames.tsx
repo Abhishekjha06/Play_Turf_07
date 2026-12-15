@@ -1,14 +1,16 @@
 import { useSeo } from "@/hooks/use-seo";
 import { SITE_NAME } from "@/lib/seo";
+import { bookingPolicy } from "@/lib/booking-policy.shared.mjs";
+import { TermsAcceptance } from "@/components/TermsAcceptance";
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { MobileShell } from "@/layout/MobileShell";
 import { AppHeader } from "@/layout/AppHeader";
 import { BottomNav } from "@/layout/BottomNav";
 import { api } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
-import type { OpenGame } from "@/types/openGames";
+import { gameParticipationStatus, type OpenGame } from "@/types/openGames";
 import type { Turf } from "@/data/seed";
 import {
   Users,
@@ -20,9 +22,6 @@ import {
   CheckCircle,
   Clock,
   ChevronRight,
-  CreditCard,
-  Smartphone,
-  Wallet,
   UserMinus,
   LogOut,
   UserCheck,
@@ -47,8 +46,8 @@ const HOST_STEP_LABELS = ["Details", "Schedule", "Cost"];
 
 const OpenGames = () => {
   useSeo({
-    title: `Open Games — Join & Split Court Costs | ${SITE_NAME}`,
-    description: "Join open games hosted by other players — football, cricket and more. Pay your share of the court instead of the full booking, with host approval for private games.",
+    title: `Open Games | ${SITE_NAME}`,
+    description: "Find Open Games hosted by other players, join public games or request to join private games.",
     path: "/open-games",
   });
 
@@ -62,7 +61,6 @@ const OpenGames = () => {
   const [selectedSport, setSelectedSport] = useState("All");
   const [selectedDistance, setSelectedDistance] = useState(5); // max 5 km default
   const [selectedDate, setSelectedDate] = useState("");
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("UPI");
   const [turfs, setTurfs] = useState<Turf[]>([]);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
 
@@ -90,6 +88,7 @@ const OpenGames = () => {
   const [hostSlots, setHostSlots] = useState(10);
   const [hostIsPrivate, setHostIsPrivate] = useState(false);
   const [hosting, setHosting] = useState(false);
+  const [acceptedHostTerms, setAcceptedHostTerms] = useState(false);
   const [hostStep, setHostStep] = useState(1);
   const [hostDir, setHostDir] = useState(1); // 1 = forward slide, -1 = back slide
 
@@ -98,7 +97,7 @@ const OpenGames = () => {
     if (!user || !activeJoinGame) return null;
     return activeJoinGame.players.find((p) => p.user_id === user.user_id || p.name === user.name);
   }, [user, activeJoinGame]);
-  const activePlayerStatus = activePlayerRecord?.payment_status || null;
+  const activePlayerStatus = gameParticipationStatus(activePlayerRecord);
   const isApprovedForPrivate = activePlayerStatus === "approved";
 
   // Request user location on mount for distance sorting/filtering
@@ -155,6 +154,7 @@ const OpenGames = () => {
     setHostSlots(10);
     setHostIsPrivate(false);
     setHostStep(1);
+    setAcceptedHostTerms(false);
     setHostDir(1);
   }, [hostModalOpen]);
 
@@ -300,7 +300,7 @@ const OpenGames = () => {
     setActiveJoinGame(g);
   };
 
-  // Handle Join (public game) — pays the share.
+  // Join a public game.
   const handleJoin = async (gameId: string) => {
     if (!user) {
       toast.error("Please sign in to join games.");
@@ -309,7 +309,13 @@ const OpenGames = () => {
     }
     setJoining(true);
     try {
-      const { game: updated, booking } = await api.joinOpenGame(gameId, selectedPaymentMethod);
+      const { game: updated, booking, waitlisted } = await api.joinOpenGame(gameId);
+      if (waitlisted) {
+        toast.info("You joined the waitlist.");
+        setActiveJoinGame(null);
+        await fetchGames();
+        return;
+      }
       trackEvent("open_game_joined", { game_id: gameId, private: !!updated.is_private });
 
       // REAL notification via the notifications module (not the beta-user hack).
@@ -360,39 +366,6 @@ const OpenGames = () => {
     }
   };
 
-  // Handle Pay Share (private game after host approval)
-  const handlePayShare = async (gameId: string) => {
-    if (!user) {
-      toast.error("Please sign in to complete payment.");
-      navigate("/login", { state: { from: location.pathname + location.search } });
-      return;
-    }
-    setJoining(true);
-    try {
-      const { game: updated, booking } = await api.payPrivateGameShare(gameId, selectedPaymentMethod);
-      trackEvent("open_game_private_paid", { game_id: gameId });
-
-      addNotification({
-        type: "booking_confirmed",
-        title: "Payment successful! 💳",
-        body: `You are confirmed for ${updated.sport} at ${updated.venue}.`,
-        booking_id: booking?.id,
-        deepLink: booking ? `/booking/${booking.id}` : undefined,
-      });
-
-      setActiveJoinGame(null);
-      if (booking) {
-        navigate(`/booking/${booking.id}`);
-      } else {
-        await fetchGames();
-      }
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setJoining(false);
-    }
-  };
-
   // Leave a game (player self-service)
   const handleLeave = async (gameId: string) => {
     try {
@@ -400,7 +373,7 @@ const OpenGames = () => {
       addNotification({
         type: "booking_cancelled",
         title: "Left game",
-        body: "You left the open game. Your share was refunded.",
+        body: "You left the open game.",
       });
       setManageGame(null);
       await fetchGames();
@@ -413,11 +386,11 @@ const OpenGames = () => {
   const handleCancelGame = async (gameId: string) => {
     try {
       await api.cancelOpenGame(gameId);
-      toast.success("Game cancelled. All players will be refunded.");
+      toast.success("Game cancelled.");
       addNotification({
         type: "booking_cancelled",
         title: "Game cancelled",
-        body: "Your open game was cancelled and all players were refunded.",
+        body: "Your open game was cancelled.",
       });
       setManageGame(null);
       await fetchGames();
@@ -453,6 +426,7 @@ const OpenGames = () => {
 
   // Handle Host Game submit (fired by the wizard's Publish button)
   const handleHostSubmit = async () => {
+    if (!acceptedHostTerms || hosting) return;
     if (!user) {
       toast.error("Please sign in to host a game.");
       navigate("/login", { state: { from: location.pathname + location.search } });
@@ -476,7 +450,7 @@ const OpenGames = () => {
         duration_hours: hostDuration,
         slots_total: hostSlots,
         total_amount: hostAmount,
-        cancellation_policy: "Refundable up to 2 hours before game start.",
+        cancellation_policy: bookingPolicy.openGamePaymentNotice,
         is_private: hostIsPrivate,
         lat: matchedTurf?.lat,
         lng: matchedTurf?.lng,
@@ -630,12 +604,12 @@ const OpenGames = () => {
             const myPlayerRecord = user
               ? g.players.find((p) => p.user_id === user.user_id || p.name === user.name)
               : null;
-            const myStatus = myPlayerRecord?.payment_status || null;
+            const myStatus = gameParticipationStatus(myPlayerRecord);
             const youAreHost = !!user && g.host_user_id === user.user_id;
-            const youAreIn = youAreHost || myStatus === "paid";
+            const youAreIn = youAreHost || myStatus === "joined";
             const youArePending = myStatus === "requested";
             const youAreApproved = myStatus === "approved";
-            const pendingRequests = g.players.filter((p) => p.payment_status === "requested");
+            const pendingRequests = g.players.filter((p) => gameParticipationStatus(p) === "requested");
 
             // Resolve cover image
             const coverImage =
@@ -673,7 +647,7 @@ const OpenGames = () => {
 
       <div className="h-6" />
 
-      {/* ── Join Payment Drawer ── */}
+      {/* ── Join Game Drawer ── */}
       <AnimatePresence>
         {activeJoinGame && (
           <>
@@ -712,7 +686,7 @@ const OpenGames = () => {
               {/* Show the math */}
               <div className="bg-panel-2 p-4 rounded-2xl space-y-3.5 text-sm">
                 <div className="flex justify-between items-center text-muted-foreground">
-                  <span>total slot price</span>
+                  <span>slot reference value</span>
                   <span className="font-semibold text-foreground">₹{activeJoinGame.total_amount}</span>
                 </div>
                 <div className="flex justify-between items-center text-muted-foreground">
@@ -721,94 +695,27 @@ const OpenGames = () => {
                 </div>
                 <div className="h-[1px] bg-border my-1" />
                 <div className="flex justify-between items-center">
-                  <span className="text-foreground font-semibold">your share</span>
+                  <span className="text-foreground font-semibold">reference share</span>
                   <span className="text-xl font-bold text-foreground">₹{activeJoinGame.price_per_slot}</span>
                 </div>
               </div>
 
-              {isApprovedForPrivate && (
-                <div className="bg-emerald-500/10 border border-emerald-500/30 p-3 rounded-2xl flex items-start gap-2.5">
-                  <CheckCircle className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-[10px] font-black uppercase text-emerald-400 tracking-wider">Invite Approved!</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5 leading-relaxed font-semibold">
-                      The host approved your request. Pay below to confirm your spot.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Payment Methods — only for public games or approved private requests */}
-              {(!activeJoinGame.is_private || isApprovedForPrivate) && (
+              <p className="text-sm text-muted-foreground">{bookingPolicy.openGamePaymentNotice}</p>
+              {isApprovedForPrivate ? (
                 <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest block">
-                    Select Payment Method
-                  </span>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { value: "UPI", label: "Fake UPI", icon: Smartphone },
-                      { value: "Card", label: "Card", icon: CreditCard },
-                      { value: "Wallet", label: "Wallet", icon: Wallet },
-                    ].map((m) => {
-                      const Icon = m.icon;
-                      const isSelected = selectedPaymentMethod === m.value;
-                      return (
-                        <button
-                          key={m.value}
-                          type="button"
-                          onClick={() => setSelectedPaymentMethod(m.value)}
-                          className={`flex flex-col items-center justify-center p-3 rounded-2xl border transition-all cursor-pointer bg-transparent ${
-                            isSelected
-                              ? "border-primary text-primary bg-primary/5"
-                              : "border-border text-muted2 hover:text-foreground"
-                          }`}
-                        >
-                          <Icon className="h-5 w-5 mb-1" />
-                          <span className="text-[10px] font-bold">{m.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <p className="text-sm text-muted-foreground">{bookingPolicy.privateGamePaymentNotice}</p>
+                  <Link to="/contact" className="text-sm font-semibold text-primary underline">Contact PlayTurf</Link>
                 </div>
-              )}
-
-              {/* Pay / Request button */}
-              <div>
-                {(!activeJoinGame.is_private || isApprovedForPrivate) && (
-                  <div className="flex items-center gap-2 text-muted-foreground text-xs my-3">
-                    <Lock className="h-4 w-4 text-muted-foreground/70" />
-                    <span>secure payment via UPI / card</span>
-                  </div>
-                )}
-
+              ) : (
                 <button
+                  type="button"
                   disabled={joining}
-                  onClick={() => {
-                    if (isApprovedForPrivate) {
-                      handlePayShare(activeJoinGame.id);
-                    } else if (activeJoinGame.is_private) {
-                      handleRequestJoin(activeJoinGame.id);
-                    } else {
-                      handleJoin(activeJoinGame.id);
-                    }
-                  }}
-                  className="w-full py-3.5 rounded-xl bg-primary hover:bg-primary/95 text-primary-foreground font-bold text-sm transition border-none cursor-pointer flex items-center justify-center gap-1.5 min-h-[44px]"
+                  onClick={() => activeJoinGame.is_private ? handleRequestJoin(activeJoinGame.id) : handleJoin(activeJoinGame.id)}
+                  className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-60"
                 >
-                  {joining ? (
-                    <div className="w-5 h-5 rounded-full border-2 border-t-transparent animate-spin border-primary-foreground" />
-                  ) : isApprovedForPrivate ? (
-                    `Pay ₹${activeJoinGame.price_per_slot} and join ↗`
-                  ) : activeJoinGame.is_private ? (
-                    "Send Join Request ↗"
-                  ) : (
-                    `Pay ₹${activeJoinGame.price_per_slot} and join ↗`
-                  )}
+                  {joining ? "Please wait…" : activeJoinGame.is_private ? "Send join request" : "Join game"}
                 </button>
-
-                <p className="text-muted-foreground text-[11px] text-center mt-3.5">
-                  free cancellation up to 6 hours before
-                </p>
-              </div>
+              )}
             </motion.div>
           </>
         )}
@@ -820,12 +727,12 @@ const OpenGames = () => {
           const myPlayerRecord = user
             ? manageGame.players.find((p) => p.user_id === user.user_id || p.name === user.name)
             : null;
-          const myStatus = myPlayerRecord?.payment_status || null;
+          const myStatus = gameParticipationStatus(myPlayerRecord);
           const youAreHost = !!user && manageGame.host_user_id === user.user_id;
-          const youAreIn = youAreHost || myStatus === "paid";
+          const youAreIn = youAreHost || myStatus === "joined";
           const youArePending = myStatus === "requested";
           const youAreApproved = myStatus === "approved";
-          const pendingRequests = manageGame.players.filter((p) => p.payment_status === "requested");
+          const pendingRequests = manageGame.players.filter((p) => gameParticipationStatus(p) === "requested");
           const isFull = manageGame.slots_filled >= manageGame.slots_total;
           const isCancelled = manageGame.status === "cancelled";
 
@@ -887,24 +794,27 @@ const OpenGames = () => {
                 {/* Player list */}
                 <div className="space-y-2">
                   <span className="text-[10px] font-black uppercase text-muted-foreground tracking-wider block">
-                    Players ({manageGame.players.filter((p) => p.payment_status !== "requested").length} / {manageGame.slots_total})
+                    Players ({manageGame.players.filter((p) => gameParticipationStatus(p) === "joined" || p.is_host).length} / {manageGame.slots_total})
                   </span>
                   <div className="flex flex-wrap gap-2.5 max-h-24 overflow-y-auto no-scrollbar">
                     {manageGame.players
-                      .filter((p) => p.payment_status !== "requested")
+                      .filter((p) => {
+                        const status = gameParticipationStatus(p);
+                        return p.is_host || status === "joined" || status === "approved";
+                      })
                       .map((p, idx) => (
                         <div
                           key={idx}
                           className={`flex items-center gap-1.5 bg-panel-2 border px-2.5 py-1 rounded-full shrink-0 ${
-                            p.payment_status === "approved" ? "border-amber-500/30 bg-amber-500/5" : "border-border"
+                            gameParticipationStatus(p) === "approved" ? "border-amber-500/30 bg-amber-500/5" : "border-border"
                           }`}
                         >
                           <MascotAvatar avatarId={p.avatar} className="w-4 h-4" alt={p.name} />
                           <span className="text-[11px] font-bold text-foreground truncate max-w-[100px]">{p.name.split(" ")[0]}</span>
                           {p.is_host && <span className="text-[8px] text-primary font-black shrink-0">HOST</span>}
-                          {p.payment_status === "approved" && (
+                          {gameParticipationStatus(p) === "approved" && (
                             <>
-                              <span className="text-[8px] text-amber-400 font-black shrink-0">UNPAID</span>
+                              <span className="text-[8px] text-amber-400 font-black shrink-0">APPROVED</span>
                               {youAreHost && (
                                 <button
                                   onClick={(e) => {
@@ -997,7 +907,7 @@ const OpenGames = () => {
                         }}
                         className="w-full py-3 rounded-2xl bg-primary hover:bg-primary/95 text-primary-foreground font-bold text-xs uppercase tracking-wider transition border-none cursor-pointer flex items-center justify-center gap-1.5 animate-pulse-glow"
                       >
-                        Pay & Join ↗
+                        View approval status
                       </button>
                     ) : youArePending ? (
                       <button
@@ -1030,7 +940,7 @@ const OpenGames = () => {
                   <div className="border-t border-border pt-3.5">
                     <button
                       onClick={() => {
-                        if (confirm("Leave this game? Your share will be refunded.")) {
+                        if (confirm("Leave this game?")) {
                           handleLeave(manageGame.id);
                         }
                       }}
@@ -1046,7 +956,7 @@ const OpenGames = () => {
                   <div className="border-t border-border pt-3.5">
                     <button
                       onClick={() => {
-                        if (confirm("Cancel this game? All players will be refunded.")) {
+                        if (confirm("Cancel this game?")) {
                           handleCancelGame(manageGame.id);
                         }
                       }}
@@ -1389,6 +1299,9 @@ const OpenGames = () => {
                           </div>
                         </div>
 
+                        <p className="text-sm text-muted-foreground">{bookingPolicy.openGamePaymentNotice}</p>
+                        <TermsAcceptance checked={acceptedHostTerms} onChange={setAcceptedHostTerms} booking />
+
                         {/* Summary */}
                         <div className="bg-panel-2 rounded-2xl p-3 space-y-2">
                           <p className="text-[10px] font-black uppercase text-primary tracking-widest">Match Summary</p>
@@ -1442,7 +1355,7 @@ const OpenGames = () => {
                 ) : (
                   <button
                     onClick={handleHostSubmit}
-                    disabled={hosting}
+                    disabled={hosting || !acceptedHostTerms}
                     className="flex-1 py-3 rounded-xl bg-gradient-neon text-primary-foreground font-black text-xs uppercase tracking-widest shadow-neon pressable cursor-pointer border-none flex items-center justify-center min-h-[44px] disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {hosting ? (

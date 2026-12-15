@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import AuthCallbackRoute from "@/pages/AuthCallbackRoute";
 import { signInWithGoogle } from "@/services/authService";
 import { saveOAuthReturn, takeOAuthReturn } from "@/lib/admin-auth-return";
+import { termsAcceptance } from "@/lib/terms-acceptance";
 
 const { auth, refreshUser, prepareSignInProfile, toastError } = vi.hoisted(() => ({
   auth: { signInWithOAuth: vi.fn(), initialize: vi.fn(), getSession: vi.fn() },
@@ -36,6 +37,7 @@ async function renderCallback() {
           <Route path="/auth/callback" element={<AuthCallbackRoute />} />
           <Route path="/login" element={<div>Sign in</div>} />
           <Route path="/bookings" element={<div>Bookings</div>} />
+          <Route path="/auth/accept-terms" element={<div>Accept terms</div>} />
         </Routes>
       </BrowserRouter>,
     ));
@@ -86,7 +88,7 @@ describe("Google account selection", () => {
       window.history.replaceState(window.history.state, "", "/auth/callback/");
       return { error: null };
     });
-    const user = { id: "chosen-account", email_confirmed_at: "2026-01-01" };
+    const user = { id: "chosen-account", email_confirmed_at: "2026-01-01", user_metadata: termsAcceptance() };
     auth.getSession.mockResolvedValue({ data: { session: { user } }, error: null });
     prepareSignInProfile.mockResolvedValue({ error: null });
     saveOAuthReturn("/bookings");
@@ -97,5 +99,21 @@ describe("Google account selection", () => {
     expect(refreshUser).toHaveBeenCalledOnce();
     expect(window.location.pathname).toBe("/bookings");
     expect(window.location.search).toBe("");
+  });
+
+  it("asks a customer with an older policy version to accept before continuing", async () => {
+    auth.initialize.mockImplementation(async () => {
+      window.history.replaceState(window.history.state, "", "/auth/callback/");
+      return { error: null };
+    });
+    const user = { id: "chosen-account", email_confirmed_at: "2026-01-01", user_metadata: { ...termsAcceptance(), terms_version: "previous" } };
+    auth.getSession.mockResolvedValue({ data: { session: { user } }, error: null });
+    prepareSignInProfile.mockResolvedValue({ error: null });
+    saveOAuthReturn("/bookings");
+
+    await renderCallback();
+
+    expect(window.location.pathname).toBe("/auth/accept-terms");
+    expect(new URLSearchParams(window.location.search).get("next")).toBe("/bookings");
   });
 });

@@ -8,12 +8,12 @@ function formatInvoiceText(data: InvoiceData): string {
   const currency = data.currency || "₹";
   const lines = [
     "═══════════════════════════════════════",
-    "      PLAYTURF — PAYMENT INVOICE",
+    data.demo ? "PLAYTURF — DEMO BOOKING RECORD" : "PLAYTURF — PAYMENT INVOICE",
     "═══════════════════════════════════════",
     "",
     `Invoice No : ${data.invoiceNumber}`,
     `Booking ID : ${data.bookingId}`,
-    `Transaction: ${data.transactionId}`,
+    `${data.demo ? "Demo reference" : "Transaction"}: ${data.transactionId}`,
     "",
     `Turf       : ${data.turfName}`,
     `Sport      : ${data.sport}`,
@@ -26,19 +26,19 @@ function formatInvoiceText(data: InvoiceData): string {
     `Phone      : ${data.customerPhone}`,
     `Email      : ${data.customerEmail}`,
     "",
-    `Subtotal   : ${currency}${data.subtotal.toLocaleString("en-IN")}`,
-    `Platform Fee: ${currency}${data.platformFee.toLocaleString("en-IN")}`,
+    `${data.demo ? "Booking reference value" : "Subtotal"}: ${currency}${data.subtotal.toLocaleString("en-IN")}`,
+    data.demo ? "" : `Platform Fee: ${currency}${data.platformFee.toLocaleString("en-IN")}`,
     data.convenienceFee ? `Convenience: ${currency}${data.convenienceFee.toLocaleString("en-IN")}` : "",
     data.discount ? `Discount   : -${currency}${data.discount.toLocaleString("en-IN")}` : "",
-    `GST        : ${currency}${data.gst.toLocaleString("en-IN")}`,
-    `TOTAL      : ${currency}${data.total.toLocaleString("en-IN")}`,
+    data.demo ? "" : `GST: ${currency}${data.gst.toLocaleString("en-IN")}`,
+    `${data.demo ? "Collected online" : "Total"}: ${currency}${data.total.toLocaleString("en-IN")}`,
     "",
-    `Payment    : ${data.paymentMethod}`,
-    `Gateway    : ${data.paymentGateway}`,
-    `Status     : ${data.paymentStatus}`,
+    data.demo ? "No payment collected" : `Payment: ${data.paymentMethod}`,
+    data.demo ? "" : `Gateway: ${data.paymentGateway}`,
+    data.demo ? "" : `Status: ${data.paymentStatus}`,
     "",
     "═══════════════════════════════════════",
-    "www.playturf.in  |  support@playturf.in",
+    "https://play-turf.in/contact",
     "═══════════════════════════════════════",
   ];
   return lines.filter(Boolean).join("\n");
@@ -62,13 +62,14 @@ export async function shareInvoice(
   fileName: string
 ): Promise<void> {
   const text = formatInvoiceText(data);
+  const title = `PlayTurf ${data.demo ? "booking record" : "invoice"} — ${data.invoiceNumber}`;
   const file = new File([blob], fileName, { type: "application/pdf" });
 
   try {
     // Try file share first
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
-        title: `PlayTurf Invoice — ${data.invoiceNumber}`,
+        title,
         text,
         files: [file],
       });
@@ -79,7 +80,7 @@ export async function shareInvoice(
     // Fallback to text share
     if (navigator.share) {
       await navigator.share({
-        title: `PlayTurf Invoice — ${data.invoiceNumber}`,
+        title,
         text,
       });
       toast.success("Invoice shared!");

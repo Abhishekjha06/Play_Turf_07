@@ -3,12 +3,14 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AuthTurnstile, turnstileConfigured } from "@/components/AuthTurnstile";
 import { OtpInput } from "@/components/OtpInput";
+import { TermsAcceptance } from "@/components/TermsAcceptance";
 import { useSeo } from "@/hooks/use-seo";
 import { MobileShell } from "@/layout/MobileShell";
 import { refreshUser } from "@/lib/auth";
 import { emailOtpEnabled, EmailOtpError, otpRequest, safeAuthReturn } from "@/lib/email-otp";
 import { getAdminReturn, saveOAuthReturn } from "@/lib/admin-auth-return";
 import { getSupabase } from "@/lib/supabase";
+import { hasCurrentTerms, termsAcceptance, termsAcceptancePath } from "@/lib/terms-acceptance";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
@@ -65,6 +67,7 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [lockUntil, setLockUntil] = useState(0);
   const [now, setNow] = useState(Date.now);
@@ -100,6 +103,7 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
   };
 
   const send = () => run(async () => {
+    if (mode === "register" && !acceptedTerms) return;
     if (!captcha) throw new EmailOtpError("captcha");
     if (Date.now() < cooldown) return;
     try {
@@ -139,10 +143,16 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
     const { data: created, error: profileError } = adminReturn
       ? { data: false, error: null } : await supabase.rpc("ensure_email_otp_profile");
     if (profileError) toast.error("Signed in, but your profile could not be prepared.");
+    let needsAcceptance = !adminReturn && !hasCurrentTerms(sessionData.user);
+    if (needsAcceptance && mode === "register" && acceptedTerms) {
+      const saved = await supabase.auth.updateUser({ data: termsAcceptance() }).catch(() => null);
+      needsAcceptance = !saved?.data.user || Boolean(saved.error);
+    }
     await refreshUser();
     toast.success("Email verified");
     const from = safeAuthReturn(location.state?.from);
-    navigate(adminReturn ?? (created && from === "/" ? "/avatar" : from), { replace: true });
+    const destination = adminReturn ?? (created && from === "/" ? "/avatar" : from);
+    navigate(needsAcceptance ? termsAcceptancePath(destination) : destination, { replace: true });
   });
 
   const changeEmail = () => {
@@ -150,6 +160,7 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
     setCode(emptyCode());
     setResendOpen(false);
     setNotice("");
+    setAcceptedTerms(false);
     setError("");
     setCaptcha("");
     setWidgetVersion(value => value + 1);
@@ -192,13 +203,14 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
                 </>
               )}
               <AuthTurnstile key={widgetVersion} onToken={setCaptcha} onError={captchaError} />
+              {mode === "register" && !challenge && <TermsAcceptance checked={acceptedTerms} onChange={setAcceptedTerms} />}
               {!turnstileConfigured && <p role="alert" className="text-sm text-destructive">{messages.unavailable}</p>}
               </>
           ) : <OtpInput value={code} onChange={setCode} />}
         </fieldset>
         {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <Button className="w-full" type="submit" disabled={busy || (requestStep ? !captcha || remaining > 0 : code.some(digit => !digit) || locked > 0)}>
+        <Button className="w-full" type="submit" disabled={busy || (requestStep ? !captcha || remaining > 0 || (mode === "register" && !acceptedTerms) : code.some(digit => !digit) || locked > 0)}>
           {busy ? "Please wait…" : !requestStep ? "Verify and continue"
             : remaining ? `Send available in ${remaining}s` : challenge ? "Resend code" : "Send code"}
         </Button>

@@ -1,4 +1,5 @@
 import { readBuildEnv } from "./read-build-env.mjs";
+import { legalLastUpdated, legalPages } from "../src/lib/legal-content.shared.mjs";
 /**
  * Generates public/sitemap.xml from REAL data:
  *   - static public routes (home, turfs, sports, open-games, tournaments, blog…)
@@ -63,8 +64,7 @@ add("/tournaments", {});
 add("/offers", {});
 add("/blog", {});
 add("/about", {});
-add("/contact", {});
-add("/privacy", {});
+for (const path of Object.keys(legalPages)) add(path, { lastmod: legalLastUpdated });
 
 // 2. Blog guides (same data as the app and the crawler renderer)
 try {

@@ -1,0 +1,24 @@
+@media print {
+  @page { margin: 16mm; }
+
+  .legal-page,
+  .legal-page [data-testid="mobile-shell"],
+  .legal-page [data-testid="mobile-shell"] > div {
+    display: block;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: white !important;
+    box-shadow: none;
+  }
+
+  .legal-page .legal-screen-only,
+  .legal-page a[href="#main-content"],
+  body:has(.legal-page) button[aria-label="Send Feedback"] { display: none !important; }
+  .legal-page * { color: black !important; }
+  .legal-page main { min-height: 0; }
+  .legal-page article { grid-column: 1 / -1; max-width: none; }
+  .legal-page h1, .legal-page h2 { break-after: avoid; }
+  .legal-page p { orphans: 3; widows: 3; }
+}

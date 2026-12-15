@@ -17,6 +17,8 @@ import { buildTurfJsonLd, buildBreadcrumbJsonLd } from "../src/lib/seo-engine/js
 import { buildInternalLinks } from "../src/lib/seo-engine/internal-links.shared.mjs";
 import { evaluateLandingPage } from "../src/lib/seo-engine/associations.shared.mjs";
 import { ANDHERI_CRICKET_PATH, andheriCricketLanding } from "../src/lib/seo-engine/locality.shared.mjs";
+import { legalDate, legalEffectiveDate, legalLastUpdated, legalPageLinks, legalPages } from "../src/lib/legal-content.shared.mjs";
+import { bookingPolicy } from "../src/lib/booking-policy.shared.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -52,15 +54,15 @@ addRoute("/", {
   robots: "index",
   title: "PlayTurf – Online Cricket & Sports Turf Booking Platform",
   description:
-    "PlayTurf is an online sports turf booking platform: discover cricket, football, futsal and box-cricket turfs near you, check live slot availability, and book courts by the hour — plus open games to join and split costs.",
+    "PlayTurf is an online sports turf booking platform: discover cricket, football, futsal and box-cricket turfs, check slot availability, reserve courts and join Open Games.",
   h1: "PlayTurf – Discover and Book Sports Turfs Online",
   sections: [
     { h2: "Find Sports Turfs Near You", body: "PlayTurf lists sports venues with their location, facilities, operating hours and hourly rates. Browse turfs by city, filter by sport, and open a venue page for photos, amenities and genuine player reviews. Discovery pages are built from the platform's live venue database — cities and sports appear only when venues actually exist." },
     { h2: "Book Cricket and Football Turfs", body: "Venues on PlayTurf commonly offer football, cricket, futsal and box-cricket courts. Pick your sport, compare venues and hourly prices, and reserve a specific court for a specific hour. Multi-hour bookings reserve consecutive slots in one go, so nobody can take the hour in between." },
     { h2: "Simple Online Turf Booking", body: "Choose a date, pick a free start slot, select a court, set your duration (1 to 12 hours) and confirm. You receive a booking ID and a downloadable ticket to show at the venue. Bookings can be cancelled within a short window right after confirmation." },
     { h2: "Check Turf Availability and Time Slots", body: "Every venue shows real-time slot availability for the selected date. Booked slots are marked unavailable, venues with several courts show availability per court, and reservations pending payment expire automatically so stale holds never block a free slot." },
-    { h2: "Manage Your Sports Bookings", body: "Player accounts keep your booking history: upcoming and past sessions, cancellations, and downloadable tickets. Open Games let you join games hosted by other players and pay your share of the court instead of the full slot price." },
-    { h2: "Why Use PlayTurf?", body: "Live availability instead of phone calls, transparent hourly pricing set by venues, instant confirmation with a booking ID, and open games for solo players. PlayTurf distinguishes platform-operated venues from independent partner venues — partner facilities are never presented as PlayTurf-owned." },
+    { h2: "Manage Your Sports Bookings", body: "Player accounts show upcoming and past reservations and downloadable tickets. You can also join games organised by other players." },
+    { h2: "Facilities and payments", body: `PlayTurf provides booking tools for independent venues and operates facilities directly. ${bookingPolicy.paymentNotice}` },
     {
       h2: "Frequently Asked Questions",
       body: [
@@ -75,21 +77,34 @@ addRoute("/", {
   ],
   links: [
     ["Turfs by city", "/turfs"], ["Sports directory", "/sports"], ["Open Games", "/open-games"],
-    ["Playing guides", "/blog"], ["About", "/about"], ["Contact", "/contact"], ["Privacy", "/privacy"],
+    ["Playing guides", "/blog"], ["About", "/about"], ["Contact", "/contact"], ["Privacy Policy", "/privacy-policy"],
+    ["Terms of Service", "/terms"], ["Grievance Redressal", "/grievance-redressal"],
     ["Sitemap", "/sitemap.xml"], ["Agent documentation", "/llms.txt"],
   ],
 });
 
 // ── Trust pages ────────────────────────────────────────────────────────────
-for (const key of ["about", "contact", "privacy"]) {
-  const page = trust[key];
-  addRoute(`/${key}`, {
+addRoute("/about", {
+    robots: "index",
+    title: `${trust.about.title} | PlayTurf`,
+    description: trust.about.description,
+    h1: trust.about.title,
+    sections: trust.about.sections,
+    links: [["Homepage", "/"], ["Sitemap", "/sitemap.xml"], ["Agent documentation", "/llms.txt"]],
+});
+for (const [path, page] of Object.entries(legalPages)) {
+  addRoute(path, {
+    legal: true,
     robots: "index",
     title: `${page.title} | PlayTurf`,
     description: page.description,
     h1: page.title,
+    effectiveDate: legalEffectiveDate ? legalDate(legalEffectiveDate) : "On publication of this version",
+    lastUpdated: legalDate(legalLastUpdated),
+    lastmod: legalLastUpdated,
     sections: page.sections,
-    links: [["Homepage", "/"], ["Sitemap", "/sitemap.xml"], ["Agent documentation", "/llms.txt"]],
+    links: legalPageLinks(path).filter(([, href]) => href.startsWith("/")),
+    ...(page.externalLinks ? { externalLinks: page.externalLinks } : {}),
   });
 }
 
@@ -132,10 +147,10 @@ addRoute("/sports", {
 });
 addRoute("/open-games", {
   robots: "index",
-  title: "Open Games — Join & Split Court Costs | PlayTurf",
-  description: "Join open games hosted by other players — football, cricket and more. Pay your share of the court instead of the full booking.",
+  title: "Open Games — Find and Join Local Games | PlayTurf",
+  description: "Find Open Games hosted by other players on PlayTurf, including football, cricket and more.",
   h1: "Open Games",
-  sections: [{ h2: "How Open Games work", body: "A host opens a slot at a venue, players join, and everyone pays their share of the court fee. Private games require host approval. Live listings update in real time." }],
+  sections: [{ h2: "How Open Games work", body: `A host opens a slot at a venue. Players can join public games or request access to private games. ${bookingPolicy.openGamePaymentNotice}` }],
   links: [["Turfs", "/turfs"], ["Homepage", "/"]],
 });
 
@@ -288,7 +303,7 @@ if (cricketLanding.venues.length) {
 
 const knownSpaPaths = [
   "/login", "/signup", "/forgot-password", "/bookings", "/more", "/avatar", "/theme",
-  "/tournaments", "/offers", "/auth/callback", "/client", "/client/login", "/admin/login",
+  "/tournaments", "/offers", "/auth/callback", "/auth/accept-terms", "/client", "/client/login", "/admin/login",
 ];
 const privatePrefixes = [
   "/admin", "/client/", "/booking/", "/bookings", "/login", "/signup",

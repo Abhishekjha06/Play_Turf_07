@@ -72,6 +72,7 @@ function toPlayer(p: any, hostId?: string): GamePlayer {
     user_id: p.user_id,
     name: p.game_player_display_name || p.name || "Player",
     avatar: p.avatar || "",
+    status: p.status,
     payment_status: p.payment_status,
     payment_method: p.payment_method || undefined,
     booking_id: p.booking_id || null,
@@ -291,7 +292,7 @@ export async function hostOpenGame(payload: CreateGamePayload): Promise<{ game: 
 // JOIN (public game)
 // ---------------------------------------------------------------------------
 
-export async function joinOpenGame(gameId: string, _paymentMethod = "UPI"): Promise<{ game: OpenGame; booking: Booking | null }> {
+export async function joinOpenGame(gameId: string, _paymentMethod = "UPI"): Promise<{ game: OpenGame; booking: Booking | null; waitlisted: boolean }> {
   const currentUser = await assertUser();
   const supabase = await requireSupabase();
 
@@ -315,7 +316,7 @@ export async function joinOpenGame(gameId: string, _paymentMethod = "UPI"): Prom
   }
 
   const game = await getOpenGame(gameId);
-  return { game: game ?? ({} as OpenGame), booking: null };
+  return { game: game ?? ({} as OpenGame), booking: null, waitlisted: result.waitlist === true };
 }
 
 // ---------------------------------------------------------------------------

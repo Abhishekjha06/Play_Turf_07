@@ -5,6 +5,7 @@ import { TeamAvatar } from "@/cricket/components/TeamAvatar";
 import { VsBadge } from "@/cricket/components/VsBadge";
 import { ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { bookingPolicy, cancellationTimeRemaining, cancellationWindowMs } from "@/lib/booking-policy.shared.mjs";
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
@@ -159,9 +160,7 @@ export function BookingSuccessReceipt({
         if (verificationState === "confirmed") {
             // Recalculate remaining seconds based on database created_at
             const calculateRemaining = () => {
-                const createdTime = new Date(booking.created_at).getTime();
-                const elapsedMs = Date.now() - createdTime;
-                const remainingMs = (15 * 60 * 1000) - elapsedMs;
+                const remainingMs = cancellationTimeRemaining(booking.created_at);
                 return Math.max(0, Math.floor(remainingMs / 1000));
             };
 
@@ -185,7 +184,7 @@ export function BookingSuccessReceipt({
         try {
             await api.cancelBooking(booking.id);
             setVerificationState("cancelled");
-            toast.success("Booking cancelled. Your slots have been released.");
+            toast.success("Booking cancelled. Check My Bookings for the updated status.");
         } catch (error) {
             toast.error((error as Error).message || "Failed to cancel booking");
         } finally {
@@ -219,7 +218,7 @@ export function BookingSuccessReceipt({
 
     const getCancellationEndTime = () => {
         const createdTime = new Date(booking.created_at);
-        const endTime = new Date(createdTime.getTime() + 15 * 60 * 1000);
+        const endTime = new Date(createdTime.getTime() + cancellationWindowMs);
         return endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     };
 
@@ -387,8 +386,8 @@ export function BookingSuccessReceipt({
                                 <footer className="mt-7 border-t border-[var(--border-primary)] pt-4 text-center">
                                     <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">© 2026 PlayTurf — All Rights Reserved</p>
                                     <div className="mt-2 flex flex-wrap justify-center gap-3 text-[9px] text-muted-foreground uppercase font-black tracking-wider">
-                                        <span>Terms</span>
-                                        <span>Privacy</span>
+                                        <a href="/terms">Terms</a>
+                                        <a href="/privacy-policy">Privacy</a>
                                         <span>concierge support</span>
                                     </div>
                                 </footer>
@@ -425,7 +424,7 @@ export function BookingSuccessReceipt({
                                 </div>
                                 <div className="flex justify-between items-center text-xs pb-2 border-b border-border/10">
                                     <span className="text-muted-foreground font-semibold">Cancellation Window</span>
-                                    <span className="font-black text-foreground font-display">15 minutes after booking</span>
+                                    <span className="font-black text-foreground font-display">{bookingPolicy.selfServiceCancellationMinutes} minutes from reservation creation</span>
                                 </div>
                                 <div className="text-xs pt-1">
                                     <span className="text-muted-foreground font-semibold block mb-2">Released Slots:</span>

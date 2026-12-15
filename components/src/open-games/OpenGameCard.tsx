@@ -13,7 +13,7 @@ import {
   Star,
   Users,
 } from "lucide-react";
-import type { OpenGame } from "@/types/openGames";
+import { gameParticipationStatus, type OpenGame } from "@/types/openGames";
 import type { User } from "@/data/seed";
 import { MascotAvatar } from "@/ui/MascotAvatar";
 import playTurfLogo from "../assets/play-turf-logo.webp";
@@ -204,15 +204,15 @@ export const OpenGameCard = memo(function OpenGameCard({
   const myPlayerRecord = user
     ? game.players.find((p) => p.user_id === user.user_id || p.name === user.name)
     : null;
-  const myStatus = myPlayerRecord?.payment_status || null;
+  const myStatus = gameParticipationStatus(myPlayerRecord);
 
   const youAreHost = !!user && game.host_user_id === user.user_id;
-  const youAreIn = youAreHost || myStatus === "paid";
+  const youAreIn = youAreHost || myStatus === "joined";
   const youArePending = myStatus === "requested";
   const youAreApproved = myStatus === "approved";
-  const pendingRequests = game.players.filter((p) => p.payment_status === "requested");
+  const pendingRequests = game.players.filter((p) => gameParticipationStatus(p) === "requested");
 
-  const joinedPlayers = game.players.filter((p) => p.payment_status !== "requested");
+  const joinedPlayers = game.players.filter((p) => gameParticipationStatus(p) === "joined" || p.is_host);
   const visiblePlayers = joinedPlayers.slice(0, 3);
   const remainingCount = joinedPlayers.length - 3;
 
@@ -390,7 +390,7 @@ export const OpenGameCard = memo(function OpenGameCard({
         {/* Progress section */}
         <div className="rounded-xl p-3 space-y-2 bg-panel border border-border/40">
           <div className="flex items-center justify-between text-xs font-medium">
-            <span className="text-foreground-soft">Court split progress</span>
+            <span className="text-foreground-soft">Player spots</span>
             <span className="font-bold text-foreground">{game.slots_filled}/{game.slots_total}</span>
           </div>
           <div className="w-full h-1.5 rounded-full overflow-hidden bg-background border border-border/20">
@@ -409,13 +409,10 @@ export const OpenGameCard = memo(function OpenGameCard({
             <div className="min-w-0 flex-1">
               <p className="text-xs text-foreground-muted uppercase leading-none tracking-wider font-bold">Host</p>
               <p className="text-xs font-bold text-foreground mt-0.5 truncate">{game.host_name}</p>
-              <p className="text-xs text-foreground-soft font-medium mt-0.5 flex items-center gap-0.5">
-                <CheckCircle className="h-3 w-3 text-[hsl(var(--success)/0.8)] shrink-0" /> Verified
-              </p>
             </div>
           </div>
           <div className="text-right shrink-0 ml-2">
-            <p className="text-xs text-foreground-muted uppercase leading-none tracking-wider font-bold">Share</p>
+            <p className="text-xs text-foreground-muted uppercase leading-none tracking-wider font-bold">Reference share</p>
             <p className="text-lg font-black mt-0.5 text-primary">₹{game.price_per_slot}</p>
           </div>
         </div>
@@ -434,7 +431,7 @@ export const OpenGameCard = memo(function OpenGameCard({
               onClick={(e) => { e.stopPropagation(); onJoinClick(e, game); }}
               className="w-full py-3 rounded-xl font-black text-xs uppercase tracking-wider transition duration-200 border-none cursor-pointer flex items-center justify-center gap-1.5 bg-gradient-neon text-primary-foreground shadow-neon"
             >
-              Pay & Join Match <ChevronRight className="h-4 w-4" />
+              View approval status <ChevronRight className="h-4 w-4" />
             </button>
           ) : youArePending ? (
             <button
