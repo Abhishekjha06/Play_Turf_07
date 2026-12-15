@@ -163,6 +163,10 @@ module.exports = function createSeoHandler({
     lines.push("");
     if (route.description) lines.push(route.description, "");
     if (route.legal) lines.push(`Effective date: ${route.effectiveDate}`, `Last updated: ${route.lastUpdated}`, "");
+    if (route.headerLinks?.length) {
+      for (const [label, href] of route.headerLinks) lines.push(`- [${label}](${new URL(href, ORIGIN).href})`);
+      lines.push("");
+    }
     for (const s of route.sections || []) {
       lines.push(`## ${s.h2}`, "");
       if (Array.isArray(s.body)) {
@@ -206,13 +210,16 @@ module.exports = function createSeoHandler({
         return `<section${id}>${heading ? `<h2>${escapeHtml(heading)}</h2>` : ""}${body}</section>`;
       })
       .join("\n");
+    const renderLink = ([label, href]) => `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`;
+    const headerLinks = (route.headerLinks || []).map(renderLink).join("");
     const links = [...(route.links || []), ...(route.externalLinks || [])]
-      .map(([label, href]) => `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`)
+      .map(renderLink)
       .join("");
     return `<main>
   <a class="brand" href="/"><span>PlayTurf</span></a>
   <h1>${escapeHtml(route.h1 || route.title)}</h1>
   ${route.legal ? `<p>${escapeHtml(route.description)}</p><p>Effective date: ${escapeHtml(route.effectiveDate)}. Last updated: ${escapeHtml(route.lastUpdated)}.</p>` : ""}
+  ${headerLinks ? `<nav aria-label="PlayTurf policies and support"><ul>${headerLinks}</ul></nav>` : ""}
   ${sections}
   <nav aria-label="Related pages"><ul>${links}</ul></nav>
   </main>`;

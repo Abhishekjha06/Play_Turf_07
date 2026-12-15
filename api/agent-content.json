@@ -6286,6 +6286,24 @@
      ]
     }
    ],
+   "headerLinks": [
+    [
+     "Terms of Service",
+     "/terms"
+    ],
+    [
+     "Privacy Policy",
+     "/privacy-policy"
+    ],
+    [
+     "Contact",
+     "/contact"
+    ],
+    [
+     "Grievance Redressal",
+     "/grievance-redressal"
+    ]
+   ],
    "links": [
     [
      "Cancellation Policy",
@@ -6296,20 +6314,8 @@
      "/refund-policy"
     ],
     [
-     "Privacy Policy",
-     "/privacy-policy"
-    ],
-    [
      "Turf Owner Terms",
      "/owner-terms"
-    ],
-    [
-     "Contact PlayTurf",
-     "/contact"
-    ],
-    [
-     "Grievance Redressal",
-     "/grievance-redressal"
     ]
    ]
   },

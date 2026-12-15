@@ -6,7 +6,8 @@
     "/terms": {
       "title": "Terms of Service",
       "description": "Terms for using PlayTurf in India, including turf reservations, demo checkout, Open Games, venue responsibilities and consumer remedies.",
-      "links": ["/cancellation-policy", "/refund-policy", "/privacy-policy", "/owner-terms", "/contact", "/grievance-redressal"],
+      "headerLinks": [["Terms of Service", "/terms"], ["Privacy Policy", "/privacy-policy"], ["Contact", "/contact"], ["Grievance Redressal", "/grievance-redressal"]],
+      "links": ["/cancellation-policy", "/refund-policy", "/owner-terms"],
       "sections": [
         {"id":"acceptance","h2":"Agreement and acceptance","body":["These Terms govern your use of PlayTurf’s website, accounts, turf reservations and Open Games. Where asked to accept them, review the Terms before confirming your choice. The terms disclosed for a particular reservation apply alongside these Terms. Applicable law prevails if a provision conflicts with a right that cannot be waived."]},
         {"id":"roles","h2":"Definitions and who provides the service","body":["PlayTurf means the operator of this platform. A facility is a venue or court available through PlayTurf. A turf owner is the independent business or operator responsible for a partner venue. A customer is the person who makes a reservation or uses the service. An Open Game host creates and coordinates a game, and an Open Game participant joins or requests to join one.","For an independent facility, PlayTurf provides discovery, booking tools and platform support, and the turf owner provides the facility and on-site service. At a PlayTurf-operated facility, PlayTurf is also responsible for its facility and on-site service. These roles do not remove PlayTurf’s responsibility for its own actions, representations, systems, facilities or duties under law. A host is responsible for organising their game and does not become a facility operator merely by hosting."]},

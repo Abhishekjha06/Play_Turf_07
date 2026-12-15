@@ -103,6 +103,7 @@ for (const [path, page] of Object.entries(legalPages)) {
     lastUpdated: legalDate(legalLastUpdated),
     lastmod: legalLastUpdated,
     sections: page.sections,
+    ...(page.headerLinks ? { headerLinks: page.headerLinks } : {}),
     links: legalPageLinks(path).filter(([, href]) => href.startsWith("/")),
     ...(page.externalLinks ? { externalLinks: page.externalLinks } : {}),
   });

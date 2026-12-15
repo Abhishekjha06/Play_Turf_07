@@ -53,6 +53,15 @@ export default function LegalPage({ path }: { path: string }) {
               <div className="flex flex-wrap gap-x-2"><dt className="font-medium text-foreground">Effective date</dt><dd>{legalEffectiveDate ? legalDate(legalEffectiveDate) : "On publication of this version"}</dd></div>
               <div className="flex flex-wrap gap-x-2"><dt className="font-medium text-foreground">Last updated</dt><dd><time dateTime={legalLastUpdated}>{legalDate(legalLastUpdated)}</time></dd></div>
             </dl>
+            {page.headerLinks && (
+              <nav aria-label="PlayTurf policies and support" className="mt-5">
+                <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                  {page.headerLinks.map(([label, href]) => (
+                    <li key={href}><Link className="text-foreground underline underline-offset-4" to={href}>{label}</Link></li>
+                  ))}
+                </ul>
+              </nav>
+            )}
           </header>
 
           <details open={contentsOpen} onToggle={event => setContentsOpen(event.currentTarget.open)} className="legal-screen-only mt-5 rounded-xl border border-border bg-panel p-4 lg:hidden">
