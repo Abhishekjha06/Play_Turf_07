@@ -4,7 +4,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AuthCallbackRoute from "@/pages/AuthCallbackRoute";
 import { signInWithGoogle } from "@/services/authService";
-import { saveOAuthReturn, takeOAuthReturn } from "@/lib/admin-auth-return";
+import { saveOAuthReturn, takeOAuthReturn } from "@/lib/oauth-return";
 import { termsAcceptance } from "@/lib/terms-acceptance";
 
 const { auth, refreshUser, prepareSignInProfile, toastError } = vi.hoisted(() => ({

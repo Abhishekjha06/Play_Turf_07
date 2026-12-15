@@ -10,7 +10,7 @@ const AppWrapper: React.FC = () => {
     const [showSplash, setShowSplash] = useState(() => {
         if (typeof window === "undefined") return true;
         return !document.getElementById("root")?.hasAttribute("data-static-legal") &&
-            !/^\/(?:admin(?:\/|$)|(?:login(?:\/password)?|auth\/(?:accept-terms|callback|(?:email|phone)\/login))\/?$)/i.test(window.location.pathname);
+            !/^\/(?:login(?:\/password)?|auth\/(?:accept-terms|callback|(?:email|phone)\/login)\/?$)/i.test(window.location.pathname);
     });
     const [feedbackOpen, setFeedbackOpen] = useState(false);
 

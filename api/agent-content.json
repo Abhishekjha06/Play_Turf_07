@@ -126,7 +126,7 @@
     },
     {
      "h2": "Who uses PlayTurf?",
-     "body": "Two groups: players, who discover venues, book slots and join open games; and venue owners (turf partners), who list their facilities, manage their courts and see their bookings through the venue-owner dashboard. The platform serves casual five-a-side groups, box-cricket squads and individual players looking for a game."
+     "body": "Players use PlayTurf to discover venues, book slots and join open games. Independent venue operators can contact PlayTurf about listing their facilities. The platform serves casual five-a-side groups, box-cricket squads and individual players looking for a game."
     },
     {
      "h2": "How discovery works",
@@ -177,7 +177,7 @@
      "id": "venue-inquiries",
      "h2": "Venue and partner inquiries",
      "body": [
-      "Independent venue operators can use the support form for listing inquiries or owner dashboard issues. Include the venue name and location. Venue operators with a PlayTurf account can also access the owner sign-in from this site."
+      "Independent venue operators can use the support form for listing inquiries and updates. Include the venue name and location."
      ]
     },
     {
@@ -6146,7 +6146,7 @@
      "h2": "Pricing, taxes, fees and owner commissions",
      "body": [
       "PlayTurf’s demo checkout collects no money. The displayed booking value is a reference amount. No online payment, tax or convenience fee is collected by this checkout.",
-      "A venue should disclose any separate amount payable directly to it, including applicable taxes and mandatory charges, before you commit. If an amount is unclear, contact support before proceeding. An owner commission under a separate commercial agreement is distinct from a customer-facing charge. An admin configuration or dashboard estimate does not create a charge or payment obligation."
+      "A venue should disclose any separate amount payable directly to it, including applicable taxes and mandatory charges, before you commit. If an amount is unclear, contact support before proceeding. An owner commission under a separate commercial agreement is distinct from a customer-facing charge."
      ]
     },
     {
@@ -6576,7 +6576,7 @@
    "legal": true,
    "robots": "index",
    "title": "Turf Owner Terms | PlayTurf",
-   "description": "Operating responsibilities for independent facilities listed on PlayTurf and use of the venue-owner dashboard.",
+   "description": "Operating responsibilities for independent facilities listed on PlayTurf.",
    "h1": "Turf Owner Terms",
    "effectiveDate": "On publication of this version",
    "lastUpdated": "15 December 2026",
@@ -6612,16 +6612,16 @@
     },
     {
      "id": "finance",
-     "h2": "Dashboard values, commission and settlements",
+     "h2": "Commission and settlements",
      "body": [
-      "Dashboard booking values and administrative settings are informational. The demo checkout does not collect customer funds or run owner settlements. Owner commission, gateway charges, settlement timing and tax treatment for any future live payment service require verified implementation, disclosed customer terms where applicable and an agreed commercial arrangement."
+      "The demo checkout does not collect customer funds or run owner settlements. Owner commission, gateway charges, settlement timing and tax treatment for any future live payment service require verified implementation, disclosed customer terms where applicable and an agreed commercial arrangement."
      ]
     },
     {
      "id": "account",
-     "h2": "Owner access, customer data and complaints",
+     "h2": "Customer data and complaints",
      "body": [
-      "Limit dashboard access to authorised users. Use booking information for legitimate reservation and facility purposes, keep it secure and cooperate with applicable privacy requests. Do not post misleading reviews or offers, or use customer contact details for unrelated marketing without a valid basis. Contact PlayTurf promptly if you find a data, booking or safety issue."
+      "Limit access to booking information to authorised staff. Use it for legitimate reservation and facility purposes, keep it secure and cooperate with applicable privacy requests. Do not post misleading reviews or offers, or use customer contact details for unrelated marketing without a valid basis. Contact PlayTurf promptly if you find a data, booking or safety issue."
      ]
     }
    ],
@@ -6660,14 +6660,9 @@
   "/tournaments",
   "/offers",
   "/auth/callback",
-  "/auth/accept-terms",
-  "/client",
-  "/client/login",
-  "/admin/login"
+  "/auth/accept-terms"
  ],
  "privatePrefixes": [
-  "/admin",
-  "/client/",
   "/booking/",
   "/bookings",
   "/login",

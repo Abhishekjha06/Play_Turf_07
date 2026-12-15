@@ -1,5 +1,5 @@
 import { getSupabase } from "@/lib/supabase";
-import { saveOAuthReturn } from "@/lib/admin-auth-return";
+import { saveOAuthReturn } from "@/lib/oauth-return";
 import { trackEvent } from "@/lib/analytics";
 
 export async function signInWithGoogle(returnTo?: string): Promise<void> {

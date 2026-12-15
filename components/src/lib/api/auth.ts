@@ -1,4 +1,3 @@
-import { getAccountRole, isAdminRole } from "@/admin/admin-rbac";
 import type { User } from "@/data/seed";
 import { getSupabase, withTimeout } from "../supabase";
 import { DEFAULT_AVATAR_ID } from "@/lib/avatars";
@@ -10,20 +9,6 @@ export type OtpVerifyPayload = {
   name?: string;
   email?: string;
 };
-
-export function normalizeUser(raw: Partial<User> & { role?: string; user_id?: string | number }): User {
-  const userId = raw.user_id ?? "";
-  const role = raw.role ?? "user";
-  return {
-    user_id: String(userId),
-    email: raw.email ?? "",
-    name: raw.name ?? "Player",
-    picture: raw.picture ?? "",
-    avatar_id: raw.avatar_id ?? DEFAULT_AVATAR_ID,
-    is_admin: raw.is_admin ?? (role === "admin" || role === "super_admin"),
-    role: role,
-  };
-}
 
 export async function requestOtp(phone: string): Promise<void> {
   const supabase = await getSupabase();
@@ -80,15 +65,12 @@ export async function me(): Promise<User | null> {
 
     const { data: profile, error: profileError } = await loadSessionProfile(supabase, user.id);
     if (profileError) return null;
-    const userRole = getAccountRole(user, profile?.role);
     return {
       user_id: user.id,
       email: user.email || "",
       name: profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || "Player",
       picture: user.user_metadata?.avatar_url || user.user_metadata?.picture || "",
       avatar_id: profile?.avatar_id || DEFAULT_AVATAR_ID,
-      is_admin: isAdminRole(userRole),
-      role: userRole,
     };
   } catch (e) {
     console.warn("Failed to get user from Supabase in me():", e);
@@ -101,30 +83,6 @@ export async function exchangeSession(sessionId: string, meGetter: () => Promise
   const current = await meGetter();
   if (current) return current;
   throw new Error("No active Supabase session.");
-}
-
-export async function clientLogin(clientId: string, password: string, meGetter: () => Promise<User | null>, captchaToken?: string): Promise<User> {
-  const supabase = await getSupabase();
-  const email = clientId.includes("@") ? clientId : `${clientId}@playturf.app`;
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
-  if (error) throw error;
-  
-  if (data.user) {
-    const { data: profile, error: profileErr } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", data.user.id)
-      .single();
-      
-    if (profileErr || profile?.role !== "client") {
-      await supabase.auth.signOut();
-      throw new Error("Unauthorized. Only clients/venue managers are allowed to sign in here.");
-    }
-  }
-  
-  const meUser = await meGetter();
-  if (!meUser) throw new Error("Failed to load client profile");
-  return meUser;
 }
 
 export async function logout(): Promise<void> {
@@ -149,55 +107,4 @@ export async function updateAvatar(avatarId: string): Promise<void> {
   // PostgrestError is a plain object (not an Error instance) — wrap it so the
   // real database message (e.g. a missing column) reaches the UI toast.
   if (error) throw new Error(error.message);
-}
-
-/** Profile fields of the signed-in user, straight from Supabase Auth + profiles. */
-export type OwnProfile = {
-  user_id: string;
-  email: string;
-  full_name: string;
-  phone: string;
-  role: string;
-};
-
-/** Loads the signed-in user's own profile (auth email + profiles row). */
-export async function getOwnProfile(): Promise<OwnProfile> {
-  const supabase = await getSupabase();
-  const { data: { user }, error: userError } = await withTimeout(supabase.auth.getUser());
-  if (userError || !user) throw new Error("You need to be signed in.");
-
-  const { data: profile, error } = await withTimeout(
-    supabase.from("profiles").select("full_name, phone, role").eq("id", user.id).maybeSingle(),
-  );
-  if (error) throw new Error(error.message);
-
-  return {
-    user_id: user.id,
-    email: user.email || "",
-    full_name: profile?.full_name ?? user.user_metadata?.full_name ?? "Player",
-    phone: profile?.phone ?? "",
-    role: profile?.role ?? "user",
-  };
-}
-
-/**
- * Updates the signed-in user's own profile fields (full_name/phone).
- * RLS ("Users can update own profile") scopes the write to the caller.
- */
-export async function updateOwnProfile(fields: { full_name?: string; phone?: string }): Promise<void> {
-  const supabase = await getSupabase();
-  const { data: { user }, error: userError } = await withTimeout(supabase.auth.getUser());
-  if (userError || !user) throw new Error("You need to be signed in to update your profile.");
-
-  const { error } = await withTimeout(
-    supabase.from("profiles").update(fields).eq("id", user.id),
-  );
-  if (error) throw new Error(error.message);
-}
-
-/** Changes the signed-in user's password via Supabase Auth. */
-export async function changePassword(newPassword: string): Promise<void> {
-  const supabase = await getSupabase();
-  const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) throw error;
 }

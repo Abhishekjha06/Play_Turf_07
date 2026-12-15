@@ -1,4 +1,3 @@
-import { getAccountRole, isAdminRole } from "@/admin/admin-rbac";
 import { api } from "@/lib/api";
 import type { User } from "@/data/seed";
 import { getSupabase, withTimeout, clearSupabaseCache } from "@/lib/supabase";
@@ -17,36 +16,24 @@ export function getUser() { return _user; }
 export function isLoading() { return _loading; }
 
 /**
- * Fetch the profile role + mascot avatar for a user id. Falls back to
- * "user"/the default mascot if the row or the request is unavailable — the
- * real authorization decision is enforced by the database (RLS) and by
- * Supabase Auth (JWT), so a missing profile never grants privilege, it only
- * degrades gracefully.
+ * Fetch the mascot avatar for a user id, falling back to the default avatar.
  */
-async function fetchProfile(supabase: SupabaseClient, userId: string): Promise<{ role: string; avatarId: string }> {
+async function fetchAvatar(supabase: SupabaseClient, userId: string): Promise<string> {
   const { data: profile, error } = await loadSessionProfile(supabase, userId);
   if (error) console.warn("Profile fetch error:", error);
-  return {
-    role: profile?.role || "user",
-    avatarId: profile?.avatar_id || DEFAULT_AVATAR_ID,
-  };
+  return profile?.avatar_id || DEFAULT_AVATAR_ID;
 }
 
 /**
- * Build the app-level `User` object from a validated Supabase user + its
- * profile. Centralized so every code path (refresh, listener, OAuth)
- * constructs it the same way — no drift, no privilege miscalculation.
+ * Build the customer profile shown in the app from the session and saved avatar.
  */
-function mapAuthUser(user: SupabaseUser, profileRole: string, avatarId: string): User {
-  const role = getAccountRole(user, profileRole);
+function mapAuthUser(user: SupabaseUser, avatarId: string): User {
   return {
     user_id: user.id,
     email: user.email || "",
     name: user.user_metadata?.full_name || user.user_metadata?.name || "Player",
     picture: user.user_metadata?.avatar_url || user.user_metadata?.picture || "",
     avatar_id: avatarId,
-    is_admin: isAdminRole(role),
-    role,
   };
 }
 
@@ -82,7 +69,7 @@ export async function refreshUser() {
   latestRefresh = refresh;
   await refresh;
 
-  // A sign-in or MFA event may have started a newer snapshot while this one
+  // An auth event may have started a newer snapshot while this one
   // was pending. Navigation callers need the result of that newer snapshot.
   let completed = refresh;
   while (latestRefresh && latestRefresh !== completed) {
@@ -107,14 +94,12 @@ async function refreshSnapshot(epoch: number) {
     const { data: { session } } = await withTimeout(supabase.auth.getSession());
     if (epoch !== validationEpoch) return;
     const sessionUser = session?.user;
-    const profileRequest = sessionUser ? fetchProfile(supabase, sessionUser.id).then(profile => {
-      if (epoch !== validationEpoch) return profile;
-      const adminProfile = isAdminRole(profile.role);
-      _user = mapAuthUser(sessionUser, adminProfile ? "user" : profile.role, profile.avatarId);
-      if (!adminProfile) {
+    const avatarRequest = sessionUser ? fetchAvatar(supabase, sessionUser.id).then(avatar => {
+      if (epoch === validationEpoch) {
+        _user = mapAuthUser(sessionUser, avatar);
         _loading = false; emit();
       }
-      return profile;
+      return avatar;
     }) : Promise.resolve(null);
 
     // ── STEP 2: Server-side validation — the REAL security check ──
@@ -123,8 +108,8 @@ async function refreshSnapshot(epoch: number) {
     // transient network blip, which must not log the user out.
     // The profile read and token validation can share the same network round trip.
     // Wait for the profile to settle even if validation times out so it cannot publish late.
-    const [cachedProfile, validation] = await Promise.allSettled([
-      profileRequest,
+    const [cachedAvatar, validation] = await Promise.allSettled([
+      avatarRequest,
       withTimeout(supabase.auth.getUser(), 8000),
     ]);
     if (epoch !== validationEpoch) return;
@@ -154,21 +139,18 @@ async function refreshSnapshot(epoch: number) {
         scheduleRevalidation();
       }
     } else {
-      const profile = cachedProfile.status === "fulfilled" && cachedProfile.value && validatedUser.id === sessionUser?.id
-        ? cachedProfile.value
-        : await fetchProfile(supabase, validatedUser.id);
+      const avatar = cachedAvatar.status === "fulfilled" && cachedAvatar.value && validatedUser.id === sessionUser?.id
+        ? cachedAvatar.value
+        : await fetchAvatar(supabase, validatedUser.id);
       if (epoch !== validationEpoch) return;
-      _user = mapAuthUser(validatedUser, profile.role, profile.avatarId);
+      _user = mapAuthUser(validatedUser, avatar);
     }
   } catch (err) {
     if (epoch !== validationEpoch) return;
     // withTimeout() throws on timeout — same transient-failure policy: keep an
     // existing session-derived user and re-validate, otherwise stay signed out.
     console.error("Supabase refreshUser error:", err);
-    if (_user) {
-      if (isAdminRole(_user.role)) _user = { ..._user, role: "user", is_admin: false };
-      scheduleRevalidation();
-    }
+    if (_user) scheduleRevalidation();
   }
 
   _loading = false; emit();
@@ -190,7 +172,7 @@ export function initSupabaseListener() {
         emit();
         return;
       }
-      if (!session?.user || !["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED", "MFA_CHALLENGE_VERIFIED"].includes(event)) return;
+      if (!session?.user || !["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) return;
       // Supabase holds its auth lock until this callback returns.
       clearTimeout(pendingRefresh);
       const epoch = validationEpoch;

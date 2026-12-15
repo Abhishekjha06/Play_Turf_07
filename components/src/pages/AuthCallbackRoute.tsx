@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getRecoveryAccessToken, getSupabase, withTimeout } from "@/lib/supabase";
 import { getUser, refreshUser } from "@/lib/auth";
-import { getAdminReturn, takeOAuthReturn } from "@/lib/admin-auth-return";
+import { takeOAuthReturn } from "@/lib/oauth-return";
 import { prepareSignInProfile } from "@/lib/session-profile";
 import { hasCurrentTerms, termsAcceptancePath } from "@/lib/terms-acceptance";
 
@@ -16,8 +16,7 @@ export default function AuthCallbackRoute() {
     started.current = true;
     const processAuth = async () => {
       const destination = takeOAuthReturn();
-      const adminReturn = destination && getAdminReturn(new URLSearchParams({ next: destination }).toString());
-      let redirectUrl = adminReturn ? `/login?${new URLSearchParams({ next: adminReturn })}` : "/login";
+      let redirectUrl = "/login";
       let needsAcceptance = false;
       try {
         try {
@@ -38,11 +37,11 @@ export default function AuthCallbackRoute() {
             navigate("/auth/reset-password", { replace: true });
             return;
           }
-          if (!adminReturn && data.session.user.email_confirmed_at) {
+          if (data.session.user.email_confirmed_at) {
             const profile = await prepareSignInProfile(supabase, data.session.user).catch(() => ({ error: true }));
             if (profile.error) toast.error("Signed in, but your PlayTurf profile could not be prepared.");
           }
-          needsAcceptance = !adminReturn && !hasCurrentTerms(data.session.user);
+          needsAcceptance = !hasCurrentTerms(data.session.user);
         } finally {
           window.history.replaceState(window.history.state, "", window.location.pathname);
         }

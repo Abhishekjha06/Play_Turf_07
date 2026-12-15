@@ -109,8 +109,6 @@ export type User = {
   name: string;
   picture: string;
   avatar_id: string;
-  is_admin: boolean;
-  role: string;
 };
 
 export const banners: Banner[] = [

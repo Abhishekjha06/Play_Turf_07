@@ -66,13 +66,5 @@ export function createOtpLimits(redis, key) {
       return redis.eval(VERIFY, verifyKeys(email, mode, id), [id]);
     },
     consume: (email, mode, id) => redis.eval(CONSUME, verifyKeys(email, mode, id), [id]),
-    count: name => {
-      const day = new Date().toISOString().slice(0, 10);
-      return redis.eval(
-        "local n = redis.call('HINCRBY',KEYS[1],ARGV[1],1); redis.call('EXPIRE',KEYS[1],2592000); return n",
-        [prefix + "metrics:" + day], [name],
-      );
-    },
-    metrics: () => redis.hgetall(prefix + "metrics:" + new Date().toISOString().slice(0, 10)),
   };
 }

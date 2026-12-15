@@ -6,31 +6,13 @@ import { toast } from "sonner";
 import { Toaster as Sonner } from "@/ui/sonner";
 import { TooltipProvider } from "@/ui/tooltip";
 import { AuthCallback } from "@/AuthCallback";
-import { AdminRoute } from "@/components/AdminRoute";
-import { ClientRoute } from "@/components/ClientRoute";
 import { GlobalErrorBoundary } from "@/components/GlobalErrorBoundary";
 import { RealtimeNotificationsProvider } from "@/components/RealtimeNotificationsProvider";
 import { GA4RouteTracker } from "@/components/GA4RouteTracker";
 import { LuxuryThemeProvider, useLuxuryTheme } from "@/luxury/LuxuryThemeProvider";
-import { MultiRoleLoginModal } from "@/components/MultiRoleLoginModal";
 
 const ThemeSelect = lazy(() => import("@/pages/ThemeSelect"));
 const Home = lazy(() => import("@/pages/Home"));
-const AdminShell = lazy(() => import("@/admin/AdminLayout").then((m) => ({ default: m.AdminShell })));
-const AdminOverview = lazy(() => import("@/admin/pages/AdminOverview"));
-const AdminUsers = lazy(() => import("@/admin/pages/AdminUsers"));
-const AdminVenues = lazy(() => import("@/admin/pages/AdminVenues"));
-const AdminBookings = lazy(() => import("@/admin/pages/AdminBookings"));
-const AdminOpenGames = lazy(() => import("@/admin/pages/AdminOpenGames"));
-const AdminFinance = lazy(() => import("@/admin/pages/AdminFinance"));
-const AdminSeo = lazy(() => import("@/admin/pages/AdminSeo"));
-const AdminCms = lazy(() => import("@/admin/pages/AdminCms"));
-const AdminTournaments = lazy(() => import("@/admin/pages/AdminTournaments"));
-const AdminOffers = lazy(() => import("@/admin/pages/AdminOffers"));
-const AdminSupport = lazy(() => import("@/admin/pages/AdminSupport"));
-const AdminAnalytics = lazy(() => import("@/admin/pages/AdminAnalytics"));
-const AdminSecurity = lazy(() => import("@/admin/pages/AdminSecurity"));
-const AdminSettings = lazy(() => import("@/admin/pages/AdminSettings"));
 const TurfDetail = lazy(() => import("@/pages/TurfDetail"));
 const Booking = lazy(() => import("@/pages/Booking"));
 const BookingDetail = lazy(() => import("@/pages/BookingDetail"));
@@ -48,16 +30,6 @@ const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
 const AuthCallbackRoute = lazy(() => import("@/pages/AuthCallbackRoute"));
 const More = lazy(() => import("@/pages/More"));
 const ChooseAvatar = lazy(() => import("@/pages/ChooseAvatar"));
-const ClientLogin = lazy(() => import("@/pages/ClientLogin"));
-const ClientLayout = lazy(() => import("@/client/ClientLayout").then((m) => ({ default: m.ClientLayout })));
-const ClientOverview = lazy(() => import("@/client/pages/ClientOverview"));
-const ClientFacilities = lazy(() => import("@/client/pages/ClientFacilities"));
-const ClientBookingsPanel = lazy(() => import("@/client/pages/ClientBookings"));
-const ClientSlots = lazy(() => import("@/client/pages/ClientSlots"));
-const ClientPricing = lazy(() => import("@/client/pages/ClientPricing"));
-const ClientRevenue = lazy(() => import("@/client/pages/ClientRevenue"));
-const ClientProfileSettings = lazy(() => import("@/pages/ClientProfileSettings"));
-const ClientPlaceholder = lazy(() => import("@/pages/ClientPlaceholder"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 const AboutPage = lazy(() => import("@/pages/AboutPage"));
 const LegalPage = lazy(() => import("@/pages/LegalPage"));
@@ -142,7 +114,6 @@ export default function App() {
                 <RealtimeNotificationsProvider>
                   <GA4RouteTracker />
                   <Suspense fallback={<LoadingFallback />}>
-                    <MultiRoleLoginModal />
                     <Routes>
                     {/* Public pages inside MobileShell */}
                     <Route element={<AppLayout />}>
@@ -190,73 +161,6 @@ export default function App() {
                       <Route path="/luxury/theme" element={<ThemeSelect />} />
                       <Route path="*" element={<NotFound />} />
                     </Route>
-
-                    {/* Admin */}
-                    <Route path="/admin/login" element={<Navigate to="/login?next=%2Fadmin" replace />} />
-                    <Route
-                      path="/admin"
-                      element={
-                        <AdminRoute>{checking => <AdminShell checking={checking} />}</AdminRoute>
-                      }
-                    >
-                      <Route index element={<AdminOverview />} />
-                      <Route path="users" element={<AdminUsers />} />
-                      <Route path="venues" element={<AdminVenues />} />
-                      <Route path="bookings" element={<AdminBookings />} />
-                      <Route path="open-games" element={<AdminOpenGames />} />
-                      <Route path="finance" element={<AdminFinance />} />
-                      <Route path="seo" element={<AdminSeo />} />
-                      <Route path="cms" element={<AdminCms />} />
-                      <Route path="tournaments" element={<AdminTournaments />} />
-                      <Route path="offers" element={<AdminOffers />} />
-                      <Route path="support" element={<AdminSupport />} />
-                      <Route path="analytics" element={<AdminAnalytics />} />
-                      <Route path="security" element={<AdminSecurity />} />
-                      <Route path="settings" element={<AdminSettings />} />
-                      <Route path="*" element={<NotFound />} />
-                    </Route>
-
-                    {/* Client login */}
-                    <Route path="/client/login" element={<ClientLogin />} />
-
-                    {/* Client (turf owner) panel — real data, owner-scoped */}
-                    <Route
-                      path="/client"
-                      element={
-                        <ClientRoute>
-                          <ClientLayout />
-                        </ClientRoute>
-                      }
-                    >
-                      <Route index element={<ClientOverview />} />
-                      <Route path="facilities" element={<ClientFacilities />} />
-                      <Route path="bookings" element={<ClientBookingsPanel />} />
-                      <Route path="slots" element={<ClientSlots />} />
-                      <Route path="pricing" element={<ClientPricing />} />
-                      <Route path="revenue" element={<ClientRevenue />} />
-                      <Route path="settings" element={<ClientProfileSettings />} />
-                    </Route>
-
-                    {/* Legacy client URLs → panel sections */}
-                    <Route path="/client/dashboard" element={<Navigate to="/client" replace />} />
-
-                    <Route
-                      path="/client/photos"
-                      element={
-                        <ClientRoute>
-                          <ClientPlaceholder />
-                        </ClientRoute>
-                      }
-                    />
-
-                    <Route
-                      path="/client/rules"
-                      element={
-                        <ClientRoute>
-                          <ClientPlaceholder />
-                        </ClientRoute>
-                      }
-                    />
                     </Routes>
                   </Suspense>
                 </RealtimeNotificationsProvider>

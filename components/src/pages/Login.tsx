@@ -10,7 +10,7 @@ import { LegalLinks } from "@/components/LegalLinks";
 import { hasCurrentTerms, termsAcceptancePath } from "@/lib/terms-acceptance";
 import { PhoneForm } from "@/pages/PhoneOtp";
 import { safeAuthReturn } from "@/lib/email-otp";
-import { getAdminReturn, saveOAuthReturn } from "@/lib/admin-auth-return";
+import { saveOAuthReturn } from "@/lib/oauth-return";
 import { getSupabase } from "@/lib/supabase";
 import { refreshUser } from "@/lib/auth";
 import { signInWithGoogle } from "@/services/authService";
@@ -28,15 +28,13 @@ import { trackEvent, identifyUser } from "@/lib/analytics";
 
 const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }) => {
   const navigate = useNavigate();
-  const { pathname, search, state } = useLocation();
-  const adminReturn = getAdminReturn(search);
-  const returnTo = adminReturn ?? safeAuthReturn(state?.from);
-  const adminQuery = adminReturn ? `?${new URLSearchParams({ next: adminReturn })}` : "";
+  const { pathname, state } = useLocation();
+  const returnTo = safeAuthReturn(state?.from);
   const usingPhone = method === "phone";
   const methodLink = "flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold text-soft hover:bg-white/5 aria-[current=true]:bg-primary/15 aria-[current=true]:text-foreground";
   useSeo({
-    title: adminReturn ? "Admin Sign In" : "Sign In",
-    description: adminReturn ? "Sign in to the PlayTurf admin panel." : "Sign in to book turfs and join games.",
+    title: "Sign In",
+    description: "Sign in to book turfs and join games.",
     path: pathname,
     noindex: true,
   });
@@ -114,21 +112,17 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }
         return;
       }
 
-      if (!adminReturn) {
-        const profile = await prepareSignInProfile(supabase, data.user).catch(() => ({ error: true }));
-        if (profile.error) toast.error("Signed in, but your PlayTurf profile could not be prepared.");
-      }
+      const profile = await prepareSignInProfile(supabase, data.user).catch(() => ({ error: true }));
+      if (profile.error) toast.error("Signed in, but your PlayTurf profile could not be prepared.");
 
-      // Synchronise the auth store BEFORE navigating so that
-      // ProtectedRoute / AdminRoute / ClientRoute see a valid user
-      // immediately (no race with the async onAuthStateChange listener).
+      // Synchronise the auth store before navigating so the destination has the current user.
       await refreshUser();
 
       toast.success("Signed in successfully");
       identifyUser(data.user.id, { email });
       trackEvent("Login", { method: "supabase" });
       
-      navigate(adminReturn || hasCurrentTerms(data.user) ? returnTo : termsAcceptancePath(returnTo), { replace: true });
+      navigate(hasCurrentTerms(data.user) ? returnTo : termsAcceptancePath(returnTo), { replace: true });
     } catch (err: any) {
       // Rate-limit accuracy: record ONLY genuine rejections from the Supabase
       // auth API (they carry an HTTP status). Network failures/timeouts carry
@@ -203,7 +197,7 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }
           <div className="font-display text-4xl font-extrabold">
             <span className="text-foreground">Play</span><span className="neon-text">Turf</span>
           </div>
-          <h1 className="mt-3 text-lg font-semibold">{adminReturn ? "Admin sign in" : "Sign in"}</h1>
+          <h1 className="mt-3 text-lg font-semibold">Sign in</h1>
         </motion.div>
 
         <motion.div
@@ -227,10 +221,10 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }
             </button>
 
             <nav aria-label="Sign-in method" className="grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-panel-2/80 p-1">
-              <Link to={`/login${adminQuery}`} state={state} aria-current={!usingPhone} className={methodLink}>
+              <Link to="/login" state={state} aria-current={!usingPhone} className={methodLink}>
                 <Mail className="h-4 w-4 shrink-0" aria-hidden="true" /> Email address
               </Link>
-              <Link to={`/auth/phone/login${adminQuery}`} state={state} aria-current={usingPhone} className={methodLink}>
+              <Link to="/auth/phone/login" state={state} aria-current={usingPhone} className={methodLink}>
                 <Smartphone className="h-4 w-4 shrink-0" aria-hidden="true" /> Phone number
               </Link>
             </nav>
@@ -243,7 +237,7 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }
             ) : method === "email" ? (
               <section className="rounded-3xl border border-white/10 bg-panel-2/80 p-5 text-left">
                 <EmailOtpForm mode="login" />
-                <Link to={`/login/password${adminQuery}`} state={state} className="mt-4 inline-block text-sm text-primary underline">
+                <Link to="/login/password" state={state} className="mt-4 inline-block text-sm text-primary underline">
                   Use a password instead
                 </Link>
               </section>
@@ -304,7 +298,7 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }
                   >
                     {loading ? "Signing in..." : "Sign In"}
                   </button>
-                  <Link to={`/login${adminQuery}`} state={state} className="block text-center text-sm text-primary underline">Use an email code instead</Link>
+                  <Link to="/login" state={state} className="block text-center text-sm text-primary underline">Use an email code instead</Link>
                 </form>
 
                 {unconfirmedEmail && (

@@ -4,8 +4,6 @@
 
 User-agent: *
 Allow: /
-Disallow: /admin
-Disallow: /client/
 Disallow: /auth/callback
 Disallow: /auth/accept-terms
 Disallow: /booking/

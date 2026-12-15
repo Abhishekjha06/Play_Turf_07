@@ -1,6 +1,6 @@
 # PlayTurf
 
-> PlayTurf is an online sports turf discovery and booking platform. Players find football grounds, cricket pitches, futsal and box-cricket courts, check live slot availability and book courts by the hour. Venue owners list their facilities and manage bookings through a dedicated dashboard.
+> PlayTurf is an online sports turf discovery and booking platform. Players find football grounds, cricket pitches, futsal and box-cricket courts, check live slot availability and book courts by the hour. Venue operators can contact PlayTurf about listings and updates.
 
 ## About
 

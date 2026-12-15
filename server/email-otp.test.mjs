@@ -12,7 +12,7 @@ const env = {
 };
 const base = { email: " Player@Example.test ", action: "send", mode: "login", captcha: "test-widget" };
 
-function fixture({ sendRetry = 0, sendStatus = 200, sendError, verifyStatus = 200, verification = 0, brokenRedis = false, metricsStatus = 200, allowedOrigins } = {}) {
+function fixture({ sendRetry = 0, sendStatus = 200, sendError, verifyStatus = 200, verification = 0, brokenRedis = false, allowedOrigins } = {}) {
   const requests = [];
   let current;
   const serve = createEmailOtpHandler({ ...env, EMAIL_OTP_ALLOWED_ORIGINS: allowedOrigins }, async (input, options) => {
@@ -29,7 +29,6 @@ function fixture({ sendRetry = 0, sendStatus = 200, sendError, verifyStatus = 20
       return Response.json({ result: 1 });
     }
     requests.push({ url, body });
-    if (url.pathname.endsWith("/email_auth_admin_metrics")) return Response.json({}, { status: metricsStatus });
     if (url.pathname.endsWith("/otp")) return Response.json(sendError ? { error_code: sendError, code: sendStatus } : {}, { status: sendStatus });
     return Response.json({ access_token: "session", refresh_token: "refresh" }, { status: verifyStatus });
   });
@@ -47,18 +46,13 @@ function fixture({ sendRetry = 0, sendStatus = 200, sendError, verifyStatus = 20
   return { call, requests };
 }
 
-test("admin metrics preserve authentication and authorization failures", async () => {
+test("rejects requests for the retired panel metrics", async () => {
   const { call, requests } = fixture();
-  assert.equal((await call({ action: "metrics" })).code, 401);
+  assert.equal((await call({ action: "metrics" }, env.APP_URL, "Bearer fixture")).code, 400);
   assert.equal(requests.length, 0);
-  for (const [metricsStatus, expected] of [[401, 401], [403, 403], [500, 503]]) {
-    const guarded = fixture({ metricsStatus });
-    assert.equal((await guarded.call({ action: "metrics" }, env.APP_URL, "Bearer fixture")).code, expected);
-    assert.equal(guarded.requests.length, 1);
-  }
 });
 
-test("admin login, registration and customer email login send native OTP with the correct create intent", async () => {
+test("email sign-in and registration send native OTP with the correct create intent", async () => {
   for (const mode of ["login", "register", "continue"]) {
     const { call, requests } = fixture();
     const response = await call({ ...base, mode, ...(mode === "register" ? { name: "Player Name" } : {}) });

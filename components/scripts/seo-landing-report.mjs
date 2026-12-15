@@ -146,4 +146,4 @@ for (const t of rows) {
 console.log(`\nRESULT: indexable=${indexable} noindex=${noindex}`);
 console.log(lines.sort().join("\n"));
 console.log("\nNOTES: category pages auto-approve above thresholds (autoPublishTemplateSeo).");
-console.log("Location/locality pages NEVER auto-publish — eligible pages await admin approval in AdminSeo → Review queue.");
+console.log("Location and locality pages require review of eligible records before publication.");

@@ -16,17 +16,14 @@ from redis import asyncio as aioredis
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.core.rate_limit import limiter
-from app.core.security import get_password_hash
 from app.db.base import Base
-from app.db.models import Turf, User
+from app.db.models import Turf
 from app.db.session import SessionLocal, engine
 from app.modules.auth.router import router as auth_router
-from app.modules.auth.client_router import router as client_auth_router
 from app.modules.bookings.router import router as bookings_router
 from app.modules.games.router import router as games_router
 from app.modules.health.router import router as health_router
 from app.modules.turfs.router import router as turfs_router
-from app.modules.realtime.router import router as realtime_router
 
 settings = get_settings()
 setup_logging()
@@ -81,39 +78,6 @@ async def startup() -> None:
                 ]
             )
             db.commit()
-
-        # Seed admin user (only when SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD are set).
-        # SECURITY: no default password is ever seeded. Operators must provide a
-        # strong bootstrap password via env, ideally for development only.
-        if settings.seed_admin_email and settings.seed_admin_password:
-            existing_admin = db.scalar(select(User.id).where(User.email == settings.seed_admin_email))
-            if existing_admin is None:
-                admin = User(
-                    phone="0000000000",
-                    email=settings.seed_admin_email,
-                    name="Admin",
-                    role="admin",
-                    is_active=True,
-                    password_hash=get_password_hash(settings.seed_admin_password),
-                )
-                db.add(admin)
-                db.commit()
-
-        # Seed demo client user (only when SEED_CLIENT_ID / SEED_CLIENT_PASSWORD are set).
-        if settings.seed_client_id and settings.seed_client_password:
-            existing_client = db.scalar(select(User.id).where(User.client_id == settings.seed_client_id))
-            if existing_client is None:
-                client = User(
-                    phone="0000000001",
-                    email="client@playturf.app",
-                    name="Demo Client",
-                    role="client",
-                    is_active=True,
-                    client_id=settings.seed_client_id,
-                    password_hash=get_password_hash(settings.seed_client_password),
-                )
-                db.add(client)
-                db.commit()
     finally:
         db.close()
 
@@ -147,8 +111,6 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 app.include_router(health_router, prefix=settings.api_prefix)
 app.include_router(auth_router, prefix=settings.api_prefix)
-app.include_router(client_auth_router, prefix=settings.api_prefix)
 app.include_router(turfs_router, prefix=settings.api_prefix)
 app.include_router(bookings_router, prefix=settings.api_prefix)
 app.include_router(games_router, prefix=settings.api_prefix)
-app.include_router(realtime_router, prefix=settings.api_prefix)

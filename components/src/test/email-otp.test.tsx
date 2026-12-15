@@ -58,7 +58,7 @@ describe("safe authentication returns", () => {
     expect(safeAuthReturn("/bookings?date=today#slots", origin)).toBe("/bookings?date=today#slots");
   });
 
-  it.each(["//another.test/login", "/account/..//another.test", "/\\another.test", "https://another.test", "/auth/../auth/reset-password", "/signup/", "/\tanother.test"])(
+  it.each(["//another.test/login", "/account/..//another.test", "/\\another.test", "https://another.test", "/auth/../auth/reset-password", "/signup/", "/\tanother.test", "/admin/bookings", "/client/dashboard", "/%61dmin"])(
     "rejects unsafe or recursive destination %s", value => expect(safeAuthReturn(value, origin)).toBe("/"),
   );
 });

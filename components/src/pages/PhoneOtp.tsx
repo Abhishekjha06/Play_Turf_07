@@ -6,7 +6,7 @@ import { OtpInput } from "@/components/OtpInput";
 import { useAuth } from "@/hooks/use-auth";
 import { useSeo } from "@/hooks/use-seo";
 import { MobileShell } from "@/layout/MobileShell";
-import { getAdminReturn, saveOAuthReturn } from "@/lib/admin-auth-return";
+import { saveOAuthReturn } from "@/lib/oauth-return";
 import { getUser, refreshUser } from "@/lib/auth";
 import { safeAuthReturn } from "@/lib/email-otp";
 import { normalizeLoginPhone, phoneCodeError, sendPhoneCode, verifyPhoneCode } from "@/lib/phone-otp";
@@ -47,7 +47,6 @@ export default function PhoneOtp() {
 export function PhoneForm({ accountId }: { accountId?: string }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const next = getAdminReturn(location.search);
   const captcha = useAuthCaptcha();
   const [phone, setPhone] = useState("");
   const [sentTo, setSentTo] = useState("");
@@ -122,15 +121,13 @@ export function PhoneForm({ accountId }: { accountId?: string }) {
           setMessage("Phone number verified. You can now use it to sign in.");
         } else {
           saveOAuthReturn();
-          if (!next) {
-            const profile = await getSupabase().then(supabase => prepareSignInProfile(supabase, verified)).catch(() => ({ error: true }));
-            if (profile.error) toast.error("Signed in, but your PlayTurf profile could not be prepared.");
-          }
+          const profile = await getSupabase().then(supabase => prepareSignInProfile(supabase, verified)).catch(() => ({ error: true }));
+          if (profile.error) toast.error("Signed in, but your PlayTurf profile could not be prepared.");
           await refreshUser();
           if (getUser()?.user_id !== verified.id) throw new Error("Could not finish signing in. Please try again.");
           toast.success("Signed in successfully");
-          const destination = next ?? safeAuthReturn(location.state?.from);
-          navigate(next || hasCurrentTerms(verified) ? destination : termsAcceptancePath(destination), { replace: true });
+          const destination = safeAuthReturn(location.state?.from);
+          navigate(hasCurrentTerms(verified) ? destination : termsAcceptancePath(destination), { replace: true });
         }
       }
     } catch (failure) {

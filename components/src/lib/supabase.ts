@@ -24,17 +24,6 @@ export function getRecoveryAccessToken() {
 let _client: SupabaseClient | null = null;
 let _initPromise: Promise<SupabaseClient> | null = null;
 
-export function createPasswordVerificationClient() {
-  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: {
-      storageKey: "playturf.password-verification",
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
-}
-
 /**
  * Get or create the singleton Supabase client with optimized settings:
  * - Connection reuse via singleton pattern

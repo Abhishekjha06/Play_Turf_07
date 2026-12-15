@@ -2,12 +2,6 @@ import { safeAuthReturn } from "@/lib/email-otp";
 
 const oauthReturnKey = "playturf:oauth-return";
 
-export function getAdminReturn(search: string): string | undefined {
-  const target = safeAuthReturn(new URLSearchParams(search).get("next"));
-  const pathname = new URL(target, window.location.origin).pathname;
-  if (/^\/admin(?:\/|$)/i.test(pathname) && !/^\/admin\/login\/?$/i.test(pathname)) return target;
-}
-
 export function saveOAuthReturn(target?: string) {
   try {
     if (target) sessionStorage.setItem(oauthReturnKey, target);

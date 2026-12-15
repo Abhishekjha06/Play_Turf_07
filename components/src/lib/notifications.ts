@@ -129,23 +129,3 @@ export function markAllAsRead() {
 export function clearNotifications() {
   saveNotifications([]);
 }
-
-// Admin Operations
-export function adminCreateNotification(payload: Omit<AppNotification, "id" | "timestamp" | "isRead">) {
-  addNotification(payload);
-}
-
-export function adminEditNotification(id: string, patch: Partial<AppNotification>) {
-  const list = getNotifications();
-  const idx = list.findIndex(n => n.id === id);
-  if (idx > -1) {
-    list[idx] = { ...list[idx], ...patch };
-    saveNotifications(list);
-  }
-}
-
-export function adminDeleteNotification(id: string) {
-  const list = getNotifications();
-  const filtered = list.filter(n => n.id !== id);
-  saveNotifications(filtered);
-}

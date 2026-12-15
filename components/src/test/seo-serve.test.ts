@@ -137,9 +137,17 @@ describe("edge fallback: no 500s when Supabase env is missing (owner round-2 ite
   });
 
   it("private paths stay noindex even without env", async () => {
-    const r = await serve("/admin", BROWSER_UA, NO_ENV);
+    const r = await serve("/bookings", BROWSER_UA, NO_ENV);
     expect(r.status).toBe(200);
     expect(r.headers["x-robots-tag"]).toContain("noindex");
+  });
+
+  it.each(["/admin", "/admin/login", "/admin/bookings", "/client", "/client/login", "/client/dashboard"])("retires %s for visitors and crawlers", async path => {
+    for (const ua of [BROWSER_UA, BOT_UA]) {
+      const result = await serve(path, ua, NO_ENV);
+      expect(result.status).toBe(404);
+      expect(result.headers["x-robots-tag"]).toContain("noindex");
+    }
   });
 
   it("redirects public pages on the Vercel alias to the main domain", async () => {
@@ -155,7 +163,7 @@ describe("edge fallback: no 500s when Supabase env is missing (owner round-2 ite
     expect(r.headers["cache-control"]).toBe("no-store");
   });
 
-  it.each(["/admin/", "/admin/bookings/", "/login/?next=%2Fadmin", "/auth/callback/?code=test"])("serves %s on the Vercel alias", async path => {
+  it.each(["/bookings/", "/login/", "/auth/callback/?code=test"])("serves %s on the Vercel alias", async path => {
     const r = await serve(path, BROWSER_UA, NO_ENV, "play-turf-abhishekjha06s-projects.vercel.app");
     expect(r.status).toBe(200);
     expect(r.headers.location).toBeUndefined();

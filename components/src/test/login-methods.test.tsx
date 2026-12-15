@@ -65,15 +65,15 @@ describe("web sign-in options", () => {
     expect(node.textContent).toContain("Send code");
   });
 
-  it("shows email and Google on a direct phone sign-in link and keeps the return destination", async () => {
+  it("keeps the customer return destination when switching methods and ignores retired panel links", async () => {
     render("/auth/phone/login?next=%2Fadmin%2Fbookings");
     expect(node.querySelector("input[type=tel]")).not.toBeNull();
     expect(node.textContent).toContain("Continue with Google");
     expect(methodLink("Phone number").getAttribute("aria-current")).toBe("true");
     const email = methodLink("Email address");
-    expect(email.getAttribute("href")).toBe("/login?next=%2Fadmin%2Fbookings");
+    expect(email.getAttribute("href")).toBe("/login");
     await act(async () => email.click());
-    expect(node.textContent).toContain("Admin sign in");
+    expect(node.querySelector("h1")?.textContent).toBe("Sign in");
     expect(node.querySelector("input[type=email]")).not.toBeNull();
     expect(node.querySelector("output")?.textContent).toBe("/bookings");
   });

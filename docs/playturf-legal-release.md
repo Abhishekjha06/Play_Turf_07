@@ -1,5 +1,7 @@
 # PlayTurf legal release review
 
+The December review below describes the application at the time of that release. The public app has since removed the staff and venue-owner panels. Venue operators can use the Contact page to request listing changes.
+
 Review dated 15 December 2026. The workspace changes are ready for product, operating and Indian legal review. Founder approval is required for production deployment. The current production site returned final HTTP 404 responses for `/terms/` and `/privacy-policy/` during the Chrome review. The local Cloudflare Worker serves the replacement routes and the legacy `/privacy` redirect.
 
 ## Deliverables

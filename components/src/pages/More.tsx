@@ -1,23 +1,17 @@
 import { useSeo } from "@/hooks/use-seo";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { MobileShell } from "@/layout/MobileShell";
 import { AppHeader } from "@/layout/AppHeader";
 import { BottomNav } from "@/layout/BottomNav";
 import { useAuth } from "@/hooks/use-auth";
 import { signOut } from "@/lib/auth";
-import { signInWithGoogle } from "@/services/authService";
-import { GoogleLoginButton } from "@/components/GoogleLoginButton";
+
 import {
   LogOut,
   Bell,
   FileText,
   ChevronRight,
   UserCircle2,
-  Lock,
-  Shield,
-  Briefcase,
-  Zap,
-  RefreshCw,
   Palette,
   Trophy,
   Smile,
@@ -26,48 +20,26 @@ import {
   BookOpen,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useState } from "react";
 
 const More = () => {
   useSeo({ title: "Account & Settings", description: "Manage your PlayTurf account.", path: "/more", noindex: true });
 
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [switching, setSwitching] = useState(false);
 
   const menuItems = [
-    ...(user ? [{ label: "Email address", icon: UserCircle2, to: "/account/email", toast: "", action: null }] : []),
-    ...(user ? [{ label: "Verify phone number", icon: UserCircle2, to: "/account/phone", toast: "", action: null }] : []),
-    { label: "Choose Avatar", icon: Smile, to: "/avatar", toast: "", action: null },
-    { label: "App Appearance", icon: Palette, to: "/theme", toast: "", action: null },
-    { label: "Tournaments", icon: Trophy, to: "/tournaments", toast: "", action: null },
-    { label: "Browse Turfs", icon: MapPin, to: "/turfs", toast: "", action: null },
-    { label: "Sports Directory", icon: Activity, to: "/sports", toast: "", action: null },
-    { label: "Playing Guides", icon: BookOpen, to: "/blog", toast: "", action: null },
-    {
-      label: "Notifications",
-      icon: Bell,
-      to: "",
-      toast: "",
-      action: () => {
-        window.dispatchEvent(new Event("open_notifications"));
-      },
-    },
+    ...(user ? [{ label: "Email address", icon: UserCircle2, to: "/account/email" }] : []),
+    ...(user ? [{ label: "Verify phone number", icon: UserCircle2, to: "/account/phone" }] : []),
+    { label: "Choose Avatar", icon: Smile, to: "/avatar" },
+    { label: "App Appearance", icon: Palette, to: "/theme" },
+    { label: "Tournaments", icon: Trophy, to: "/tournaments" },
+    { label: "Browse Turfs", icon: MapPin, to: "/turfs" },
+    { label: "Sports Directory", icon: Activity, to: "/sports" },
+    { label: "Playing Guides", icon: BookOpen, to: "/blog" },
   ];
 
   const handleSignOut = async () => {
     await signOut();
     toast.success("Signed out");
-  };
-
-  const handleClientLogin = async () => {
-    setSwitching(true);
-    try {
-      await signInWithGoogle();
-    } catch {
-      toast.error("Sign-in failed");
-      setSwitching(false);
-    }
   };
 
   return (
@@ -104,17 +76,7 @@ const More = () => {
       {/* ── Menu links ───────────────────────────────────────────── */}
       <section className="px-4 mt-5 flex flex-col gap-2">
         {menuItems.map((it) => (
-          <button
-            key={it.label}
-            onClick={() => {
-              if (it.action) {
-                it.action();
-              } else if (it.to) {
-                navigate(it.to);
-              } else {
-                toast.info(it.toast);
-              }
-            }}
+          <Link key={it.label} to={it.to}
             className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable text-left w-full"
           >
             <div className="h-9 w-9 rounded-full bg-panel-3 grid place-items-center">
@@ -122,8 +84,20 @@ const More = () => {
             </div>
             <span className="flex-1 text-sm">{it.label}</span>
             <ChevronRight className="h-4 w-4 text-muted2" />
-          </button>
+          </Link>
         ))}
+
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("open_notifications"))}
+          className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable text-left w-full"
+        >
+          <div className="h-9 w-9 rounded-full bg-panel-3 grid place-items-center">
+            <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
+          </div>
+          <span className="flex-1 text-sm">Notifications</span>
+          <ChevronRight className="h-4 w-4 text-muted2" aria-hidden="true" />
+        </button>
 
         <Link to="/terms" className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable">
           <div className="h-9 w-9 rounded-full bg-panel-3 grid place-items-center">
@@ -132,81 +106,6 @@ const More = () => {
           <span className="flex-1 text-sm">Terms of Service</span>
           <ChevronRight className="h-4 w-4 text-muted2" aria-hidden="true" />
         </Link>
-
-        {/* Google login (for guests) */}
-        {!user && (
-          <div className="mt-2">
-            <GoogleLoginButton variant="outline" />
-          </div>
-        )}
-
-        {/* Quick-login buttons for testing (guests only) */}
-        {!user && (
-          <div className="mt-1 flex gap-2">
-            <button
-              onClick={handleClientLogin}
-              disabled={switching}
-              className="flex-1 card-panel rounded-2xl px-3 py-2.5 flex items-center justify-center gap-2 pressable text-xs font-semibold disabled:opacity-50"
-            >
-              <Briefcase className="h-3.5 w-3.5 text-accent" />
-              {switching ? "…" : "Sign in as Client"}
-            </button>
-          </div>
-        )}
-
-        {/* Login link (for guests) */}
-        {!user && (
-          <Link
-            to="/login"
-            className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable"
-          >
-            <div className="h-9 w-9 rounded-full bg-panel-3 grid place-items-center">
-              <Lock className="h-4 w-4 text-primary" />
-            </div>
-            <span className="flex-1 text-sm font-semibold">Login with Email</span>
-            <ChevronRight className="h-4 w-4 text-muted2" />
-          </Link>
-        )}
-
-        <Link
-          to="/admin"
-          className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable"
-        >
-          <div className="h-9 w-9 rounded-full bg-primary/15 grid place-items-center">
-            <Shield className="h-4 w-4 text-primary" />
-          </div>
-          <span className="flex-1 text-sm font-semibold">Admin Panel</span>
-          <ChevronRight className="h-4 w-4 text-muted2" />
-        </Link>
-
-        {user && (
-          <>
-            <Link
-              to="/client/dashboard"
-              className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable"
-            >
-              <div className="h-9 w-9 rounded-full bg-accent/15 grid place-items-center">
-                <Briefcase className="h-4 w-4 text-accent" />
-              </div>
-              <span className="flex-1 text-sm font-semibold">Client Panel</span>
-              <ChevronRight className="h-4 w-4 text-muted2" />
-            </Link>
-
-            {user.role !== "client" && (
-              <button
-                onClick={handleClientLogin}
-                disabled={switching}
-                className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable text-left disabled:opacity-50"
-              >
-                <div className="h-9 w-9 rounded-full bg-accent/10 grid place-items-center">
-                  <RefreshCw className="h-4 w-4 text-accent" />
-                </div>
-                <span className="flex-1 text-sm">Switch to Client</span>
-                <Zap className="h-3.5 w-3.5 text-accent" />
-              </button>
-            )}
-          </>
-        )}
 
         {/* Sign out (for logged-in users) */}
         {user && (

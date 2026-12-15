@@ -304,10 +304,10 @@ if (cricketLanding.venues.length) {
 
 const knownSpaPaths = [
   "/login", "/signup", "/forgot-password", "/bookings", "/more", "/avatar", "/theme",
-  "/tournaments", "/offers", "/auth/callback", "/auth/accept-terms", "/client", "/client/login", "/admin/login",
+  "/tournaments", "/offers", "/auth/callback", "/auth/accept-terms", 
 ];
 const privatePrefixes = [
-  "/admin", "/client/", "/booking/", "/bookings", "/login", "/signup",
+  "/booking/", "/bookings", "/login", "/signup",
   "/forgot-password", "/avatar", "/theme", "/luxury/theme", "/more", "/auth", "/account/email", "/account/phone", "/api/",
 ];
 

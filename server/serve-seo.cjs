@@ -381,7 +381,7 @@ module.exports = function createSeoHandler({
     }
 
     // Only page requests reach this handler. Static assets and auth APIs stay
-    // on the same host as the admin and login pages that load them.
+    // on the same host as the login pages that load them.
     const host = req.headers.host?.toLowerCase();
     if (PUBLIC_SITE_ALIASES.has(host) && !isPrivate(path_.toLowerCase())) {
       const canonical = new URL("https://play-turf.in");

@@ -67,15 +67,8 @@ class Settings(BaseSettings):
     def is_production_like(self) -> bool:
         return self.environment in _PRODUCTION_ENVS
 
-    # Optional bootstrap credentials. When unset, no demo admin/client is
-    # seeded (the previous weak defaults admin123/demo123 are removed).
-    seed_admin_email: str = Field(default="", alias="SEED_ADMIN_EMAIL")
-    seed_admin_password: str = Field(default="", alias="SEED_ADMIN_PASSWORD")
-    seed_client_id: str = Field(default="", alias="SEED_CLIENT_ID")
-    seed_client_password: str = Field(default="", alias="SEED_CLIENT_PASSWORD")
-
     # Allowed CORS origins. Comma-separated list via the ALLOWED_ORIGINS env var
-    # (e.g. "https://app.playturf.app,https://admin.playturf.app"). Defaults are
+    # (e.g. "https://app.playturf.app"). Defaults are
     # localhost-only for development; production must override this.
     @field_validator("allowed_origins", mode="before")
     @classmethod

@@ -15,7 +15,6 @@ slowapi==0.1.10
 
 # Auth / security
 python-jose[cryptography]==3.5.0
-passlib[bcrypt]==1.7.4
 
 # Config / parsing
 pydantic-settings==2.14.1

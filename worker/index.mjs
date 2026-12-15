@@ -76,8 +76,6 @@ const privateSpaRoutes = [
   /^\/auth\/(?:callback|accept-terms|email\/(?:login|register)|phone\/login|reset-password)$/,
   /^\/account\/(?:email|phone)$/,
   /^\/booking\/(?:new\/)?[^/]+$/,
-  /^\/admin(?:\/(?:login|users|venues|bookings|open-games|finance|seo|cms|tournaments|offers|support|analytics|security|settings))?$/,
-  /^\/client(?:\/(?:login|dashboard|facilities|bookings|slots|pricing|revenue|settings|photos|rules))?$/,
 ];
 
 export default {

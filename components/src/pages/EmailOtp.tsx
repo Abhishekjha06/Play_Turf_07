@@ -8,7 +8,7 @@ import { useSeo } from "@/hooks/use-seo";
 import { MobileShell } from "@/layout/MobileShell";
 import { refreshUser } from "@/lib/auth";
 import { emailOtpEnabled, EmailOtpError, otpRequest, safeAuthReturn } from "@/lib/email-otp";
-import { getAdminReturn, saveOAuthReturn } from "@/lib/admin-auth-return";
+import { saveOAuthReturn } from "@/lib/oauth-return";
 import { getSupabase } from "@/lib/supabase";
 import { hasCurrentTerms, termsAcceptance, termsAcceptancePath } from "@/lib/terms-acceptance";
 import { Button } from "@/ui/button";
@@ -54,8 +54,7 @@ export default function EmailOtp() {
 export function EmailOtpForm({ mode }: { mode: Mode }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const adminReturn = mode === "login" ? getAdminReturn(location.search) : undefined;
-  const requestMode = mode === "login" && !adminReturn ? "continue" : mode;
+  const requestMode = mode === "login" ? "continue" : mode;
 
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -140,10 +139,9 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
     });
     if (sessionError || !sessionData.session || !sessionData.user?.email_confirmed_at) throw new EmailOtpError("unavailable");
     saveOAuthReturn();
-    const { data: created, error: profileError } = adminReturn
-      ? { data: false, error: null } : await supabase.rpc("ensure_email_otp_profile");
+    const { data: created, error: profileError } = await supabase.rpc("ensure_email_otp_profile");
     if (profileError) toast.error("Signed in, but your profile could not be prepared.");
-    let needsAcceptance = !adminReturn && !hasCurrentTerms(sessionData.user);
+    let needsAcceptance = !hasCurrentTerms(sessionData.user);
     if (needsAcceptance && mode === "register" && acceptedTerms) {
       const saved = await supabase.auth.updateUser({ data: termsAcceptance() }).catch(() => null);
       needsAcceptance = !saved?.data.user || Boolean(saved.error);
@@ -151,7 +149,7 @@ export function EmailOtpForm({ mode }: { mode: Mode }) {
     await refreshUser();
     toast.success("Email verified");
     const from = safeAuthReturn(location.state?.from);
-    const destination = adminReturn ?? (created && from === "/" ? "/avatar" : from);
+    const destination = created && from === "/" ? "/avatar" : from;
     navigate(needsAcceptance ? termsAcceptancePath(destination) : destination, { replace: true });
   });
 
