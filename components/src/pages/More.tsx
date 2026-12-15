@@ -53,7 +53,6 @@ const More = () => {
         window.dispatchEvent(new Event("open_notifications"));
       },
     },
-    { label: "Terms of Service", icon: FileText, to: "", toast: "Terms of Service coming soon!", action: null },
   ];
 
   const handleSignOut = async () => {
@@ -125,6 +124,14 @@ const More = () => {
             <ChevronRight className="h-4 w-4 text-muted2" />
           </button>
         ))}
+
+        <Link to="/terms" className="card-panel rounded-2xl px-4 py-3 flex items-center gap-3 pressable">
+          <div className="h-9 w-9 rounded-full bg-panel-3 grid place-items-center">
+            <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
+          </div>
+          <span className="flex-1 text-sm">Terms of Service</span>
+          <ChevronRight className="h-4 w-4 text-muted2" aria-hidden="true" />
+        </Link>
 
         {/* Google login (for guests) */}
         {!user && (
