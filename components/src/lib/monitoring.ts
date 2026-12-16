@@ -18,6 +18,8 @@ export function initMonitoring() {
   if (import.meta.env.VITE_POSTHOG_KEY) {
     posthog.init(import.meta.env.VITE_POSTHOG_KEY, {
       api_host: import.meta.env.VITE_POSTHOG_HOST || 'https://app.posthog.com',
+      cross_subdomain_cookie: false,
+      secure_cookie: window.location.protocol === "https:",
       disable_session_recording: false,
       session_recording: {
         maskAllInputs: true,

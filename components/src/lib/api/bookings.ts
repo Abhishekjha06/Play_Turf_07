@@ -2,7 +2,7 @@ import {
   type Booking,
 } from "@/data/seed";
 
-import { getSupabase } from "../supabase";
+import { getSupabase, withTimeout } from "../supabase";
 import { uid } from "./core";
 import { addNotification } from "../notifications";
 import { cancellationTimeRemaining } from "../booking-policy.shared.mjs";
@@ -606,51 +606,21 @@ export async function payMock(bookingId: string, expectedHours?: number): Promis
    MY BOOKINGS
    ========================================================= */
 
-export async function myBookings(
-  userGetter: () => Promise<any>
-): Promise<Booking[]> {
+export async function myBookings(userId: string): Promise<Booking[]> {
+  const supabase = await getSupabase();
+  const { data: { user }, error: authError } = await withTimeout(supabase.auth.getUser());
+  if (authError) throw authError;
+  if (user?.id !== userId) throw new Error("Your sign-in session has changed.");
 
-  const u =
-    await userGetter();
-
-  if (!u) {
-    return [];
-  }
-
-  const supabase =
-    await getSupabase();
-
-  const {
-    data: { user },
-  } =
-    await supabase.auth.getUser();
-
-  const userId =
-    user?.id ||
-    u.user_id;
-
-  const {
-    data,
-    error,
-  } =
-    await supabase
+  const { data, error } = await withTimeout(
+    supabase
       .from("bookings")
       .select("*")
-      .eq(
-        "user_id",
-        userId
-      )
-      .order(
-        "created_at",
-        {
-          ascending: false,
-        }
-      );
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
+  );
 
-  if (error) {
-    throw error;
-  }
-
+  if (error) throw error;
   return (data || []) as Booking[];
 }
 

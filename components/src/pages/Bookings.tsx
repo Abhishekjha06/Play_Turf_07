@@ -1,6 +1,7 @@
 import { useSeo } from "@/hooks/use-seo";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { skipToken, useQuery } from "@tanstack/react-query";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { MobileShell } from "@/layout/MobileShell";
 import { AppHeader } from "@/layout/AppHeader";
 import { BottomNav } from "@/layout/BottomNav";
@@ -8,16 +9,10 @@ import { BookingRow } from "@/booking/BookingRow";
 import { api } from "@/lib/api";
 import type { Booking } from "@/data/seed";
 import { useAuth } from "@/hooks/use-auth";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/ui/skeleton";
+import { Button } from "@/ui/button";
 
-import {
-  useNavigate,
-  useParams,
-  useLocation,
-  useSearchParams,
-} from "react-router-dom"; // Importing useSearchParams from react-router-dom
 type Tab = "all" | "upcoming" | "past" | "cancelled";
 
 export function groupBookings(bookings: Booking[]): (Booking & { durationHours: number; end_time: string })[] {
@@ -53,47 +48,21 @@ export function groupBookings(bookings: Booking[]): (Booking & { durationHours: 
 const Bookings = () => {
   useSeo({ title: "My Bookings", description: "Your turf bookings.", path: "/bookings", noindex: true });
 
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.user_id;
+  const bookings = useQuery({
+    queryKey: ["my-bookings", userId],
+    queryFn: userId ? () => api.myBookings(userId) : skipToken,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
+  });
   const [tab, setTab] = useState<Tab>("all");
-  const [list, setList] = useState<Booking[]>([]);
-  const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
-
-// sports pop up ad pitches
-
-
-
-const { turfId } = useParams();
-const navigate = useNavigate();
-const location = useLocation();
-
-const [searchParams] = useSearchParams();
-
-const selectedSport =
-  searchParams.get("sport") ||
-  location.state?.selectedSport ||
-  "";
-
-
-
-
-////
-
-  useEffect(() => {
-    if (user) {
-      setLoading(true);
-      api
-        .myBookings()
-        .then(setList)
-        .catch((err) => {
-          console.error("Failed to load bookings:", err);
-          toast.error(err?.message || "Failed to load your bookings");
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, [user]);
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const selectedSport = searchParams.get("sport") || location.state?.selectedSport || "";
 
   // Check and update local current time every 10 seconds to auto-transition slots from upcoming to past
   useEffect(() => {
@@ -132,8 +101,8 @@ const selectedSport =
   };
 
   const groupedList = useMemo(() => {
-    return groupBookings(list);
-  }, [list]);
+    return groupBookings(bookings.data ?? []);
+  }, [bookings.data]);
 
   const sortedList = useMemo(() => {
     // Sort by newest booking first: created_at descending. Fallback to date + start_time descending.
@@ -213,16 +182,21 @@ const selectedSport =
       </div>
 
       <div className="px-4 mt-5 flex flex-col gap-4 pb-24">
-        {loading ? (
+        {(userId ? bookings.isPending : authLoading) ? (
           <>
             <Skeleton className="h-32 w-full rounded-3xl" />
             <Skeleton className="h-32 w-full rounded-3xl" />
             <Skeleton className="h-32 w-full rounded-3xl" />
           </>
-        ) : !user ? (
+        ) : !userId ? (
           <EmptyState
             title="Sign in to see your bookings"
             cta={<Link to="/login" className="bg-primary text-primary-foreground rounded-full px-5 py-2 font-semibold shadow-neon">Sign in</Link>}
+          />
+        ) : bookings.isError && !bookings.data ? (
+          <EmptyState
+            title="Couldn’t load your bookings"
+            cta={<Button disabled={bookings.isFetching} onClick={() => void bookings.refetch()}>Try again</Button>}
           />
         ) : filtered.length === 0 ? (
           <EmptyState title="No bookings yet" cta={<Link to="/" className="bg-primary text-primary-foreground rounded-full px-5 py-2 font-semibold shadow-neon">Book a turf</Link>} />

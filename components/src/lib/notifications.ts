@@ -73,25 +73,12 @@ const STORAGE_KEY = "play_turf_notifications";
 export function getNotifications(): AppNotification[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      // Default initial mock offer/notification to look premium
-      const initial: AppNotification[] = [
-        {
-          id: "initial-promo",
-          type: "promotional_offer",
-          title: "Monsoon Turf Carnival! 🌧️",
-          body: "Get flat 20% off on Greenfield Arena and Net Practice cages. Use code: MONSOON20 at checkout.",
-          timestamp: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
-          isRead: false,
-          expiryDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(), // 2 days in future
-          deepLink: "/offers"
-        }
-      ];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-      return initial;
-    }
-    return JSON.parse(raw);
-  } catch (e) {
+    if (!raw) return [];
+
+    const notifications = JSON.parse(raw) as AppNotification[];
+    // Ignore the sample offer saved by older versions.
+    return notifications.filter(notification => notification.id !== "initial-promo");
+  } catch {
     return [];
   }
 }

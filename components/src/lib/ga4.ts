@@ -33,6 +33,7 @@ export function initGA4(): void {
   window.gtag("config", id, {
     // SPA route changes are tracked by GA4RouteTracker instead.
     send_page_view: true,
+    cookie_flags: window.location.protocol === "https:" ? "SameSite=Lax;Secure" : "SameSite=Lax",
   });
 
   const script = document.createElement("script");

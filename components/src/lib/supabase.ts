@@ -36,7 +36,10 @@ export async function getSupabase(): Promise<SupabaseClient> {
   if (_client) return _client;
   if (_initPromise) return _initPromise;
 
-  _initPromise = createSupabaseClient();
+  _initPromise = createSupabaseClient().catch(error => {
+    _initPromise = null;
+    throw error;
+  });
   _client = await _initPromise;
   return _client;
 }
@@ -62,32 +65,7 @@ async function createSupabaseClient(): Promise<SupabaseClient> {
         detectSessionInUrl: true,
         // Single, explicit storage key.
         storageKey: "playturf.auth",
-        // Use localStorage for persistence with custom serialization
-        storage: {
-          getItem: (key) => {
-            try {
-              return Promise.resolve(localStorage.getItem(key));
-            } catch {
-              return Promise.resolve(null);
-            }
-          },
-          setItem: (key, value) => {
-            try {
-              localStorage.setItem(key, value);
-              return Promise.resolve();
-            } catch {
-              return Promise.resolve();
-            }
-          },
-          removeItem: (key) => {
-            try {
-              localStorage.removeItem(key);
-              return Promise.resolve();
-            } catch {
-              return Promise.resolve();
-            }
-          },
-        },
+        // The SDK uses localStorage when available and falls back to memory.
       },
       // Global request configuration
       global: {
@@ -131,7 +109,6 @@ async function createSupabaseClient(): Promise<SupabaseClient> {
     return client;
   } catch (err) {
     console.error("Failed to initialize Supabase client:", err);
-    _initPromise = null;
     throw err;
   }
 }

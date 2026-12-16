@@ -87,7 +87,7 @@ export async function exchangeSession(sessionId: string, meGetter: () => Promise
 
 export async function logout(): Promise<void> {
   const supabase = await getSupabase();
-  const { error } = await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope: "local" });
   if (error) throw error;
 }
 

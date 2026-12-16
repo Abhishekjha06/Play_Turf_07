@@ -1,13 +1,12 @@
 import { useSeo } from "@/hooks/use-seo";
 import { SITE_NAME } from "@/lib/seo";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { MobileShell } from "@/layout/MobileShell";
 import { AppHeader } from "@/layout/AppHeader";
 import { BottomNav } from "@/layout/BottomNav";
 import { api } from "@/lib/api";
-import type { Tournament } from "@/data/seed";
 import { TournamentHeroCarousel } from "@/home/TournamentHeroCarousel";
-import { tournaments as fallbackTournaments } from "@/data/seed";
+import { Button } from "@/ui/button";
 
 const Tournaments = () => {
   useSeo({
@@ -16,11 +15,10 @@ const Tournaments = () => {
     path: "/tournaments",
   });
 
-  const [list, setList] = useState<Tournament[]>([]);
-  useEffect(() => {
-    // Fall back to seed data on error — mirrors Home.tsx's banner/turf/offer pattern.
-    api.listTournaments().then(setList).catch(() => setList(fallbackTournaments));
-  }, []);
+  const { data, isPending, isError, isFetching, refetch } = useQuery({
+    queryKey: ["tournaments"],
+    queryFn: () => api.listTournaments(),
+  });
 
   return (
     <MobileShell>
@@ -28,14 +26,27 @@ const Tournaments = () => {
       <h1 className="px-4 mt-4 font-display font-extrabold text-2xl">Tournaments</h1>
       <p className="px-4 text-muted2 text-sm">Compete. Win. Repeat.</p>
 
-      <TournamentHeroCarousel
-        tournaments={list}
-        loop
-        autoPlay
-        autoPlayInterval={5000}
-        showArrows
-        showDots
-      />
+      {data?.length ? (
+        <TournamentHeroCarousel
+          tournaments={data}
+          loop
+          autoPlay
+          autoPlayInterval={5000}
+          showArrows
+          showDots
+        />
+      ) : (
+        <div className="px-4 py-8 text-muted-foreground">
+          {isPending ? <p role="status">Loading tournaments…</p> : isError ? (
+            <>
+              <p role="alert">Couldn’t load tournaments.</p>
+              <Button className="mt-3" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+                Try again
+              </Button>
+            </>
+          ) : <p>No tournaments available.</p>}
+        </div>
+      )}
 
       <BottomNav />
     </MobileShell>

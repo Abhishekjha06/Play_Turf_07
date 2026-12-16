@@ -38,8 +38,12 @@ const More = () => {
   ];
 
   const handleSignOut = async () => {
-    await signOut();
-    toast.success("Signed out");
+    try {
+      await signOut();
+      toast.success("Signed out");
+    } catch {
+      toast.error("Couldn’t sign out. Please try again.");
+    }
   };
 
   return (

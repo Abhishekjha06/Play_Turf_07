@@ -4,14 +4,40 @@ import { describe, expect, it, vi } from "vitest";
 import { BookingConfirmPay } from "@/booking/BookingConfirmPay";
 import { bookingPolicy, cancellationTimeRemaining, cancellationWindowMs } from "@/lib/booking-policy.shared.mjs";
 import { legalPages } from "@/lib/legal-content.shared.mjs";
-import { cancelBooking, payMock } from "@/lib/api/bookings";
+import { cancelBooking, myBookings, payMock } from "@/lib/api/bookings";
 import { gameParticipationStatus } from "@/types/openGames";
 
-const { table, rpc, notify } = vi.hoisted(() => ({ table: vi.fn(), rpc: vi.fn(), notify: vi.fn() }));
-vi.mock("@/lib/supabase", () => ({ getSupabase: async () => ({ from: table, rpc }) }));
+const { table, rpc, notify, getUser } = vi.hoisted(() => ({
+  table: vi.fn(), rpc: vi.fn(), notify: vi.fn(), getUser: vi.fn(),
+}));
+vi.mock("@/lib/supabase", () => ({
+  getSupabase: async () => ({ from: table, rpc, auth: { getUser } }),
+  withTimeout: (request: PromiseLike<unknown>) => request,
+}));
 vi.mock("@/lib/notifications", () => ({ addNotification: notify }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+describe("my bookings", () => {
+  it("loads records only for the current account", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "current-account" } }, error: null });
+    const booking = { id: "booking-1", user_id: "current-account" };
+    const order = vi.fn().mockResolvedValue({ data: [booking], error: null });
+    const eq = vi.fn().mockReturnValue({ order });
+    table.mockReturnValue({ select: () => ({ eq }) });
+
+    await expect(myBookings("current-account")).resolves.toEqual([booking]);
+    expect(eq).toHaveBeenCalledWith("user_id", "current-account");
+  });
+
+  it("rejects a request for the previous account after a session switch", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "new-account" } }, error: null });
+    table.mockClear();
+
+    await expect(myBookings("old-account")).rejects.toThrow("Your sign-in session has changed.");
+    expect(table).not.toHaveBeenCalled();
+  });
+});
 
 describe("booking disclosures and acceptance", () => {
   it("requires affirmative acceptance and displays the demo payable amount", async () => {

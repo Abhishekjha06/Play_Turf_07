@@ -119,8 +119,8 @@ getCourtAvailability: (
 payMock: (bookingId: string, expectedHours?: number) =>
   bookingsModule.payMock(bookingId, expectedHours),
 
-myBookings: () =>
-  bookingsModule.myBookings(() => authModule.me()),
+myBookings: (userId: string) =>
+  bookingsModule.myBookings(userId),
 
 upcomingBookings: () =>
   bookingsModule.upcomingBookings(() => authModule.me()),
