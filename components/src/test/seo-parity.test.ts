@@ -48,8 +48,7 @@ describe("bot-HTML vs SPA parity (agent-content.json artifact)", () => {
       expect(typeof r.description === "string" && r.description.length > 0, `description for ${path}`).toBe(true);
       expect(typeof r.h1 === "string" && r.h1.length > 0, `h1 for ${path}`).toBe(true);
 
-      // public routes are indexable in the artifact
-      expect(String(r.robots), `robots for ${path}`).toMatch(/^index$/i);
+      expect(String(r.robots), `robots for ${path}`).toMatch(/^(?:no)?index$/i);
 
       // sections: the generator emits {h2|heading, body} where body is a
       // string OR a string[] (FAQ/list sections). All values must be plain

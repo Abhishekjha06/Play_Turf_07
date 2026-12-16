@@ -15,6 +15,11 @@ export type PublicTurfMetadata = {
   h1: string;
   canonical_url: string;
   robots_index: boolean;
+  og_image?: string;
+  og_title?: string;
+  og_description?: string;
+  twitter_title?: string;
+  twitter_description?: string;
 };
 
 export function usePublicSeoMetadata(slug: string | null | undefined): PublicTurfMetadata | null {
@@ -27,7 +32,7 @@ export function usePublicSeoMetadata(slug: string | null | undefined): PublicTur
       .then(async (supabase) => {
         const { data, error } = await supabase
           .from("seo_public_metadata")
-          .select("seo_title, meta_description, h1, canonical_url, robots_index")
+          .select("seo_title, meta_description, h1, canonical_url, robots_index, og_image, og_title, og_description, twitter_title, twitter_description")
           .eq("entity_type", "turf")
           .eq("slug", slug)
           .maybeSingle();

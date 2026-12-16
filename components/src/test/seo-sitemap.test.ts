@@ -10,7 +10,11 @@ import { resolve } from "node:path";
  * The venue count varies with the data used to generate the sitemap.
  */
 const xml = readFileSync(resolve(process.cwd(), "public/sitemap.xml"), "utf8");
-const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].flatMap((match) => {
+  const path = new URL(match[1]).pathname;
+  const child = readFileSync(resolve(process.cwd(), "public", "." + path), "utf8");
+  return [...child.matchAll(/<loc>([^<]+)<\/loc>/g)].map((entry) => entry[1]);
+});
 
 const NOINDEX_CANDIDATES = [
   "/turfs/bangalore",

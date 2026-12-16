@@ -120,20 +120,20 @@ function runHarness(env = {}) {
 }
 
 describe("serve.js live-style (item 4: 200, XML type, no redirect, no shadowing)", () => {
-  it("GET /sitemap.xml → 200, application/xml, urlset body", () => {
+  it("GET /sitemap.xml → 200, application/xml, sitemap index body", () => {
     const r = runHarness();
     expect(r.status).toBe(200);
     expect(r.headers["content-type"]).toMatch(/application\/xml/);
     expect(r.body).toMatch(/^<\?xml version="1\.0"/);
-    expect(r.body).toContain("<urlset");
-    expect((r.body.match(/<url>/g) || []).length).toBeGreaterThan(0);
+    expect(r.body).toContain("<sitemapindex");
+    expect((r.body.match(/<sitemap>/g) || []).length).toBeGreaterThan(0);
     // no redirect was served
     expect(r.status).not.toBe(301);
     expect(r.status).not.toBe(308);
   });
 
   it("sitemap locs carry the trailing slash (amendment 7) and absolute origin", () => {
-    const r = runHarness();
+    const r = runHarness({ HARNESS_PATH: "sitemaps/pages.xml" });
     const locs = [...r.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs.length).toBeGreaterThan(0);
     for (const loc of locs) {
@@ -154,7 +154,7 @@ describe("serve.js live-style (item 4: 200, XML type, no redirect, no shadowing)
     const r = runHarness({ HARNESS_PATH: "turf/greenfield-arena-turf-1", HARNESS_MODE: "bot" });
     expect(r.status).toBe(200);
     expect(r.headers["content-type"]).toMatch(/text\/html/);
-    expect(r.body).toMatch(/<title>Greenfield Arena/);
+    expect(r.body).toMatch(/<title>Book Greenfield Arena/);
     expect(r.body).toMatch(/<h1[^>]*>Greenfield Arena<\/h1>/);
     expect(r.body).toMatch(/rel="canonical" href="[^"]*\/turf\/greenfield-arena-turf-1\/?"/);
   });

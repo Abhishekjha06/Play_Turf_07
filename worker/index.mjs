@@ -70,13 +70,7 @@ const handlers = new Map([
   ["/api/welcome-email", (req, res, env) => handleWelcomeEmail(req, res, env, () => welcomeTemplate)],
 ]);
 
-// Browser-only routes in components/App.tsx. Unknown child routes can 404.
-const privateSpaRoutes = [
-  /^\/(?:login(?:\/password)?|signup|forgot-password|bookings|avatar|theme|luxury\/theme|more)$/,
-  /^\/auth\/(?:callback|accept-terms|email\/(?:login|register)|phone\/login|reset-password)$/,
-  /^\/account\/(?:email|phone)$/,
-  /^\/booking\/(?:new\/)?[^/]+$/,
-];
+const sitemapCache = {};
 
 export default {
   async fetch(request, env) {
@@ -99,9 +93,14 @@ export default {
     }
     // Existing files are served directly by Workers Assets. Missing files
     // and dotfiles should never fall through to the SPA.
-    if (pathname !== "/index.html" && pathname !== "/sitemap.xml" &&
+    if (pathname !== "/index.html" && pathname !== "/sitemap.xml" && !pathname.startsWith("/sitemaps/") &&
         (/^\/assets(?:\/|$)/.test(pathname) || /(?:\/\.|\.[^/]+$)/.test(pathname))) {
       return new Response(null, { status: 404, headers: { "X-Robots-Tag": "noindex" } });
+    }
+
+    if (pathname !== "/" && !url.pathname.endsWith("/") && !/\.[^/]+$/.test(pathname)) {
+      url.pathname += "/";
+      return Response.redirect(url.href, 308);
     }
 
     const serve = createSeoHandler({
@@ -109,7 +108,8 @@ export default {
       seoConfig,
       env,
       preview: url.hostname !== new URL(seoConfig.origin).hostname,
-      isPrivateSpaRoute: path => privateSpaRoutes.some(pattern => pattern.test(path)),
+      sitemapCache,
+      coalesceSitemaps: false,
       async getIndexHtml() {
         const response = await env.ASSETS.fetch(new URL("/index.html", url));
         if (!response.ok) throw new Error(`SPA asset unavailable (${response.status})`);

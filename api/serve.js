@@ -11,7 +11,7 @@ try {
   // Some local setups serve the shell from the canonical origin.
 }
 
-module.exports = createSeoHandler({
+const options = {
   content,
   seoConfig,
   env: process.env,
@@ -22,4 +22,12 @@ module.exports = createSeoHandler({
     if (!response.ok) throw new Error(`index.html fetch failed: ${response.status}`);
     return response.text();
   },
-});
+};
+const primary = createSeoHandler(options);
+const preview = createSeoHandler({ ...options, preview: true });
+
+module.exports = (req, res) => {
+  const host = req.headers.host?.toLowerCase() || "";
+  return (/\.(?:vercel\.app|workers\.dev|pages\.dev)$/.test(host) ? preview : primary)(req, res);
+};
+module.exports.__internals = primary.__internals;

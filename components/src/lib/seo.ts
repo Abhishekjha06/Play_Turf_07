@@ -24,8 +24,8 @@ export const SITE_TAGLINE = "Book Sports Turfs & Tournaments Near You";
 
 /** Canonical production origin — single source (SEO amendment 2); the same
  *  value feeds build scripts, api/serve.js and the synced static files. */
+import { buildArticleJsonLd, buildTurfJsonLd } from "./seo-engine/jsonld.turf.shared.mjs";
 import { siteOrigin as _siteOrigin, canonicalizeUrl as _canonicalizeUrl } from "./seo-engine/canonical.shared.mjs";
-import { buildTurfJsonLd } from "./seo-engine/jsonld.turf.shared.mjs";
 import { resolveSeoFlags } from "../config/seo-engine.config.mjs";
 export const SITE_ORIGIN: string = _siteOrigin(import.meta.env as unknown as Record<string, string>);
 
@@ -42,6 +42,9 @@ export function absoluteUrl(path: string): string {
 /** Full-bleed default robots directive. */
 export const DEFAULT_ROBOTS =
   "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
+
+const initialPath = typeof window === "undefined" ? undefined : window.location.pathname.replace(/\/+$/, "");
+const initialPolicy = typeof document === "undefined" ? undefined : document.getElementById("root")?.dataset.staticSeo;
 
 // ---------------------------------------------------------------------------
 // Slug helpers
@@ -96,6 +99,10 @@ export type SeoInput = {
   /** Canonical path WITHOUT origin, e.g. "/turfs/bangalore". */
   path: string;
   ogType?: "website" | "article";
+  ogTitle?: string;
+  ogDescription?: string;
+  twitterTitle?: string;
+  twitterDescription?: string;
   /** Absolute or root-relative social image. Defaults to /og-image.jpg. */
   image?: string;
   imageAlt?: string;
@@ -146,11 +153,29 @@ export function applySeo(input: SeoInput): void {
 function applySeoInner(input: SeoInput): void {
   if (typeof document === "undefined") return;
 
-  const robots = input.noindex
-    ? "noindex, follow"
+  const serverExcluded = initialPolicy === "excluded" &&
+    initialPath === window.location.pathname.replace(/\/+$/, "");
+  const robots = initialPolicy === "preview" ? "noindex, nofollow"
+    : input.noindex || serverExcluded ? "noindex, follow"
     : input.robots || DEFAULT_ROBOTS;
-  const canonical = absoluteUrl(input.path);
-  const image = absoluteUrl(input.image || DEFAULT_OG_IMAGE);
+  const fallback = SITE_ORIGIN + window.location.pathname;
+  let canonical = _canonicalizeUrl(fallback);
+  try {
+    const candidate = new URL(absoluteUrl(input.path), SITE_ORIGIN);
+    if (candidate.origin === SITE_ORIGIN && !candidate.username && !candidate.password) {
+      canonical = _canonicalizeUrl(candidate.href);
+    }
+  } catch {
+    // Use the current page when an override contains an invalid URL.
+  }
+  let image = absoluteUrl(DEFAULT_OG_IMAGE);
+  try {
+    const candidate = new URL(absoluteUrl(input.image || DEFAULT_OG_IMAGE));
+    if (candidate.protocol === "https:" && !candidate.username && !candidate.password &&
+        !/\.(?:vercel\.app|workers\.dev|pages\.dev)$/.test(candidate.hostname)) image = candidate.href;
+  } catch {
+    // Keep the site sharing image when an override is invalid.
+  }
 
   document.title = input.title;
 
@@ -160,16 +185,16 @@ function applySeoInner(input: SeoInput): void {
   upsertLink("canonical", canonical);
 
   upsertMeta("property", "og:site_name", SITE_NAME);
-  upsertMeta("property", "og:title", input.title);
-  upsertMeta("property", "og:description", input.description);
+  upsertMeta("property", "og:title", input.ogTitle?.trim() || input.title);
+  upsertMeta("property", "og:description", input.ogDescription?.trim() || input.description);
   upsertMeta("property", "og:url", canonical);
   upsertMeta("property", "og:type", input.ogType || "website");
   upsertMeta("property", "og:image", image);
   upsertMeta("property", "og:image:alt", input.imageAlt || SITE_NAME);
 
   upsertMeta("name", "twitter:card", "summary_large_image");
-  upsertMeta("name", "twitter:title", input.title);
-  upsertMeta("name", "twitter:description", input.description);
+  upsertMeta("name", "twitter:title", input.twitterTitle?.trim() || input.title);
+  upsertMeta("name", "twitter:description", input.twitterDescription?.trim() || input.description);
   upsertMeta("name", "twitter:image", image);
 
   // Replace page-scoped JSON-LD (site-wide defaults in index.html stay).
@@ -322,24 +347,5 @@ export function articleJsonLd(post: {
   dateModified?: string;
   image?: string;
 }) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: post.title,
-    description: post.description,
-    image: absoluteUrl(post.image || DEFAULT_OG_IMAGE),
-    datePublished: post.datePublished,
-    dateModified: post.dateModified || post.datePublished,
-    inLanguage: "en-IN",
-    author: { "@type": "Organization", name: SITE_NAME, url: SITE_ORIGIN + "/" },
-    publisher: {
-      "@type": "Organization",
-      name: SITE_NAME,
-      logo: {
-        "@type": "ImageObject",
-        url: absoluteUrl("/playturf-logo.webp"),
-      },
-    },
-    mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`),
-  };
+  return buildArticleJsonLd(post, { absoluteUrl });
 }

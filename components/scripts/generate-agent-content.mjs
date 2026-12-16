@@ -5,7 +5,7 @@ import { readBuildEnv } from "./read-build-env.mjs";
  * HTML). Only routes backed by REAL data or REAL app pages are emitted, so
  * the function can answer 404 (correct HTTP status) for everything else.
  *
- * Wired as part of the prebuild (after the sitemap).
+ * Wired as part of the prebuild, before the sitemap.
  */
 import fs from "node:fs";
 import { fetchSeoTurfs, venueSlug } from "./fetch-seo-turfs.mjs";
@@ -13,8 +13,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { siteOrigin, assertProductionOrigin, buildRuntimeSeoConfig, canonicalizeUrl } from "../src/lib/seo-engine/canonical.shared.mjs";
 import { resolveSeoFlags, SEO_DEFAULT_SPORTS, SEO_ENGINE_CONFIG } from "../src/config/seo-engine.config.mjs";
-import { buildTurfJsonLd, buildBreadcrumbJsonLd } from "../src/lib/seo-engine/jsonld.turf.shared.mjs";
+import { buildArticleJsonLd, buildTurfJsonLd, buildBreadcrumbJsonLd } from "../src/lib/seo-engine/jsonld.turf.shared.mjs";
 import { buildInternalLinks } from "../src/lib/seo-engine/internal-links.shared.mjs";
+import { turfMetadata } from "../src/lib/seo-engine/turf-metadata.shared.mjs";
 import { evaluateLandingPage } from "../src/lib/seo-engine/associations.shared.mjs";
 import { ANDHERI_CRICKET_PATH, andheriCricketLanding } from "../src/lib/seo-engine/locality.shared.mjs";
 import { legalDate, legalEffectiveDate, legalLastUpdated, legalPageLinks, legalPages } from "../src/lib/legal-content.shared.mjs";
@@ -25,12 +26,14 @@ const root = path.resolve(__dirname, "..");
 const apiDir = path.resolve(root, "..", "api");
 const trust = JSON.parse(fs.readFileSync(path.resolve(root, "src", "data", "trust-content.json"), "utf8"));
 const blogPosts = JSON.parse(fs.readFileSync(path.resolve(root, "src", "data", "blogPosts.json"), "utf8"));
+const demoTurfs = JSON.parse(fs.readFileSync(path.resolve(root, "src", "config", "seo-demo-turfs.json"), "utf8"));
 
 const env = readBuildEnv();
 // Amendment 2: ONE origin source + production build guard (*.vercel.app fails).
 const ORIGIN = siteOrigin(env);
 assertProductionOrigin(env);
 const FLAGS = resolveSeoFlags(env);
+const schemaOptions = { absoluteUrl: url => canonicalizeUrl(new URL(url, ORIGIN).href, env) };
 
 function slugify(text) {
   return String(text || "")
@@ -89,6 +92,7 @@ addRoute("/about", {
     title: `${trust.about.title} | PlayTurf`,
     description: trust.about.description,
     h1: trust.about.title,
+    jsonld: [{ "@context": "https://schema.org", "@type": "AboutPage", name: trust.about.title, url: schemaOptions.absoluteUrl("/about") }],
     sections: trust.about.sections,
     links: [["Homepage", "/"], ["Sitemap", "/sitemap.xml"], ["Agent documentation", "/llms.txt"]],
 });
@@ -102,6 +106,9 @@ for (const [path, page] of Object.entries(legalPages)) {
     effectiveDate: legalEffectiveDate ? legalDate(legalEffectiveDate) : "On publication of this version",
     lastUpdated: legalDate(legalLastUpdated),
     lastmod: legalLastUpdated,
+    ...(path === "/contact" && {
+      jsonld: [{ "@context": "https://schema.org", "@type": "ContactPage", name: page.title, url: schemaOptions.absoluteUrl(path) }],
+    }),
     sections: page.sections,
     ...(page.headerLinks ? { headerLinks: page.headerLinks } : {}),
     links: legalPageLinks(path).filter(([, href]) => href.startsWith("/")),
@@ -124,6 +131,11 @@ for (const p of blogPosts) {
     title: `${p.title} | PlayTurf`,
     description: p.description,
     h1: p.title,
+    lastmod: p.dateModified || p.datePublished,
+    jsonld: [
+      buildArticleJsonLd(p, schemaOptions),
+      buildBreadcrumbJsonLd([["Home", "/"], ["Guides", "/blog"], [p.title, `/blog/${p.slug}`]], schemaOptions),
+    ],
     sections: [{ h2: "Quick answer", body: p.answer }, ...p.sections],
     links: [["All guides", "/blog"], ["Homepage", "/"]],
   });
@@ -227,20 +239,20 @@ for (const t of turfs) {
   const venueLinks = buildInternalLinks({ ...t, slug }, { ...linksCtx, maxLinks: SEO_ENGINE_CONFIG.internalLinksMaxPerTurfPage })
     .map((link) => [link.label, link.path]);
   const local = city ? " in " + city : "";
+  const demo = demoTurfs[t.id] === t.name;
   addRoute(`/turf/${slug}`, {
-    robots: "index",
-    title: `${t.name} \u2014 ${t.sport_types?.[0] || "Sports"} Turf${local} | PlayTurf`,
-    description: `Book ${t.name}${local} from \u20B9${t.price_per_hour}/hour. ${(t.sport_types || []).join(", ")} courts, ${(t.amenities || []).slice(0, 4).join(", ")}. Live slot availability and instant booking.`,
-    h1: t.name,
+    ...turfMetadata(t),
+    robots: demo ? "noindex" : "index",
+    image: t.image,
     lastmod: t.updated_at?.slice(0, 10),
     sections: [
       { h2: "Venue details", body: `${t.name} is a sports turf${local}. Address: ${t.address || city || "\u2014"}. Operating hours: ${t.timing || "\u2014"}.` },
       { h2: "Sports and facilities", body: `Sports offered: ${(t.sport_types || []).join(", ") || "\u2014"}. Facilities: ${(t.amenities || []).join(", ") || "\u2014"}.` },
-      { h2: "Booking", body: `Hourly rate: \u20B9${t.price_per_hour}/hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated.` },
+      { h2: "Booking", body: "Choose a date and check available slots and current rates on the venue page." },
     ],
     links: [...venueLinks, ...[...cityLinks, ["All turfs", "/turfs"], ["Homepage", "/"]]
       .filter(([, path]) => !venueLinks.some(([, linked]) => linked.replace(/\/+$/, "") === path.replace(/\/+$/, "")))],
-    jsonld: [
+    jsonld: demo ? [] : [
       buildTurfJsonLd({ ...t, slug }, reviewsByTurf.get(t.id) || [], { absoluteUrl: abs }),
       buildBreadcrumbJsonLd([["Home", "/"], ["Turfs", "/turfs"], ...cityLinks, [t.name, `/turf/${slug}`]], { absoluteUrl: abs }),
     ],
@@ -249,6 +261,7 @@ for (const t of turfs) {
 
 const byCity = new Map();
 for (const t of turfs) {
+  if (demoTurfs[t.id] === t.name) continue;
   const city = (t.city || "").trim();
   if (!city) continue;
   if (!byCity.has(city)) byCity.set(city, []);
@@ -284,7 +297,7 @@ for (const [city, list] of byCity) {
 }
 
 // ── Valid browser-only routes (never 404, never indexed) ──────────────────
-const cricketLanding = andheriCricketLanding(turfs);
+const cricketLanding = andheriCricketLanding(turfs.filter(turf => demoTurfs[turf.id] !== turf.name));
 if (cricketLanding.venues.length) {
   addRoute(ANDHERI_CRICKET_PATH, {
     title: cricketLanding.title,
@@ -300,6 +313,15 @@ if (cricketLanding.venues.length) {
     links: [["All Mumbai turfs", "/turfs/mumbai"], ...cricketLanding.venues.map((t) => [t.name, `/turf/${slugForRow(t)}`])],
   });
   routes["/turfs/mumbai"]?.links.push(["Cricket turfs in Andheri East", ANDHERI_CRICKET_PATH]);
+}
+
+for (const [routePath, route] of Object.entries(routes)) {
+  if (routePath.startsWith("/turfs/") && route.robots !== "noindex" && route.includeInSitemap !== false) {
+    routes["/turfs"].links.push([route.h1, routePath]);
+  }
+  if (!routePath.startsWith("/turf/")) continue;
+  routes["/turfs"].links.push([route.h1, routePath]);
+  route.links = route.links.filter(([, target]) => Object.hasOwn(routes, target.replace(/\/+$/, "") || "/"));
 }
 
 const knownSpaPaths = [

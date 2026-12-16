@@ -5,33 +5,13 @@
  *   - generate-agent-content.mjs (build-time artifact → serve.js bot HTML)
  *
  * Truthfulness guards (master prompt §11 + owner round-2 item 7):
- *   - amenityFeature / openingHours / priceRange only from real stored fields
+ *   - amenityFeature / priceRange only from real stored fields
  *   - AggregateRating + Review ONLY from genuine review rows passed in; the
  *     static turfs.rating column is NEVER used for markup (it is admin-set,
  *     not review-computed — 00-audit.md §2.4)
  *   - everything escaped-safe: caller must JSON.stringify (textContent in SPA;
  *     `</` escaped in serve.js)
  */
-
-/** Parse "06:00 AM – 11:00 PM" into OpeningHoursSpecification; [] when unparseable. */
-export function openingHoursFromTimingShared(timing) {
-  const match = String(timing || "").match(
-    /(\d{1,2}):(\d{2})\s*(AM|PM)\s*[–\-to]+\s*(\d{1,2}):(\d{2})\s*(AM|PM)/i
-  );
-  if (!match) return [];
-  const to24 = (h, ap) => {
-    const n = Number(h) % 12;
-    return String(ap.toUpperCase() === "PM" ? n + 12 : n).padStart(2, "0");
-  };
-  return [
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-      opens: `${to24(match[1], match[3])}:${match[2]}`,
-      closes: `${to24(match[4], match[6])}:${match[5]}`,
-    },
-  ];
-}
 
 /**
  * @param {object} turf real row (name, city, address, sport_types[], amenities[],
@@ -48,33 +28,32 @@ export function buildTurfJsonLd(turf, reviews = [], { absoluteUrl }) {
     "@type": "SportsActivityLocation",
     name: turf.name,
     url: absoluteUrl(`/turf/${turf.slug}/`),
-    description:
-      turf.description ||
-      `${turf.name} is a sports turf in ${turf.city} offering ${
-        (turf.sport_types || []).join(", ") || "sports"
-      } bookings by the hour.`,
-    image: [turf.image, ...(turf.gallery || [])]
-      .filter(Boolean)
-      .map((src) => (/^https?:/i.test(src) ? src : absoluteUrl(src)))
-      .slice(0, 10),
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: turf.address,
-      addressLocality: turf.city,
-      addressCountry: "IN",
-    },
-    sport: turf.sport_types || [],
-    publicAccess: true,
-    priceRange: `₹${turf.price_per_hour}/hour`,
-    isAccessibleForFree: false,
+    description: turf.description || undefined,
   };
+  const images = [turf.image, ...(turf.gallery || [])].filter(Boolean)
+    .map(src => /^https?:/i.test(src) ? src : absoluteUrl(src))
+    .filter(src => {
+      try {
+        const url = new URL(src);
+        return url.protocol === "https:" && !/\.(?:vercel\.app|workers\.dev|pages\.dev)$/.test(url.hostname);
+      } catch {
+        return false;
+      }
+    }).slice(0, 10);
+  if (images.length) data.image = images;
+  if (turf.address || turf.city) {
+    data.address = {
+      "@type": "PostalAddress",
+      streetAddress: turf.address || undefined,
+      addressLocality: turf.city || undefined,
+      addressCountry: "IN",
+    };
+  }
+  if (Number(turf.price_per_hour) > 0) data.priceRange = `₹${turf.price_per_hour}/hour`;
 
   if (typeof turf.lat === "number" && typeof turf.lng === "number") {
     data.geo = { "@type": "GeoCoordinates", latitude: turf.lat, longitude: turf.lng };
   }
-
-  const hours = openingHoursFromTimingShared(turf.timing);
-  if (hours.length) data.openingHoursSpecification = hours;
 
   if ((turf.amenities || []).length) {
     data.amenityFeature = (turf.amenities || []).map((a) => ({
@@ -119,6 +98,26 @@ export function buildTurfJsonLd(turf, reviews = [], { absoluteUrl }) {
   };
 
   return data;
+}
+
+export function buildArticleJsonLd(post, { absoluteUrl }) {
+  const publisher = { "@type": "Organization", name: "PlayTurf", url: absoluteUrl("/") };
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.description,
+    image: absoluteUrl(post.image || "/og-image.jpg"),
+    datePublished: post.datePublished,
+    dateModified: post.dateModified,
+    inLanguage: "en-IN",
+    author: publisher,
+    publisher: {
+      ...publisher,
+      logo: { "@type": "ImageObject", url: absoluteUrl("/playturf-logo.webp") },
+    },
+    mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`),
+  };
 }
 
 /** BreadcrumbList shared by all public pages. */

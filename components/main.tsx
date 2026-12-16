@@ -9,6 +9,7 @@ import { initPerformanceOptimizations } from "@/lib/performance";
 // the exchange before mounting the home page or its post-login dialogs.
 const { pathname, search, hash } = window.location;
 const hasLegalFallback = document.getElementById("root")?.hasAttribute("data-static-legal") ?? false;
+const hasSeoFallback = document.getElementById("root")?.hasAttribute("data-static-seo") ?? false;
 if (pathname === "/" && new URLSearchParams(search).get("code")) {
   window.history.replaceState(window.history.state, "", `/auth/callback/${search}${hash}`);
 }
@@ -64,8 +65,8 @@ if (!import.meta.env.VITE_SUPABASE_ANON_KEY) MISSING_ENVS.push("VITE_SUPABASE_AN
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Root element not found");
 
-if (hasLegalFallback && (MISSING_ENVS.length > 0 || !import.meta.env.VITE_SUPABASE_ANON_KEY?.startsWith("eyJ"))) {
-  // The edge already supplied the full policy and its support links.
+if ((hasSeoFallback || hasLegalFallback) && (MISSING_ENVS.length > 0 || !import.meta.env.VITE_SUPABASE_ANON_KEY?.startsWith("eyJ"))) {
+  // Keep the useful initial HTML when the interactive app is unavailable.
 } else if (MISSING_ENVS.length > 0) {
   rootElement.innerHTML = `
     <div style="padding:2rem;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
@@ -115,7 +116,7 @@ if (hasLegalFallback && (MISSING_ENVS.length > 0 || !import.meta.env.VITE_SUPABA
   } else {
     // ── React 18 Concurrent Features ──────────────────────────────
     try {
-      if (rootElement.hasChildNodes() && !hasLegalFallback) {
+      if (rootElement.hasChildNodes() && !hasLegalFallback && !hasSeoFallback) {
         hydrateRoot(rootElement, <AppWrapper />);
       } else {
         createRoot(rootElement).render(<AppWrapper />);

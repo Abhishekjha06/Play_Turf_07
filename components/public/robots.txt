@@ -1,26 +1,5 @@
-# PlayTurf robots.txt
-# Public SEO landing pages (/turfs, /sports, /open-games, /blog) are crawlable.
-# Private dashboards, checkout and user pages are blocked and/or noindexed.
-
+# PlayTurf indexing is controlled by page responses.
 User-agent: *
 Allow: /
-Disallow: /auth/callback
-Disallow: /auth/accept-terms
-Disallow: /booking/
-Disallow: /bookings
-Disallow: /receipt
-Disallow: /login
-Disallow: /signup
-Disallow: /forgot-password
-Disallow: /avatar
-Disallow: /theme
-Disallow: /luxury/theme
-Disallow: /more
-
-# Crawl-delay for respectful bots (Google ignores this directive)
-Crawl-delay: 1
-
-# AI crawlers: public pages stay open (no explicit disallow above applies).
-# GPTBot, ClaudeBot, PerplexityBot and Google-Extended inherit "Allow: /".
 
 Sitemap: https://play-turf.in/sitemap.xml

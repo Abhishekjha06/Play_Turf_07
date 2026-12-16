@@ -18,7 +18,11 @@
     "cloudflare:check": "npm run cloudflare:preflight && wrangler deploy --config wrangler.jsonc --dry-run",
     "deploy:cloudflare": "npm run cloudflare:preflight && wrangler deploy --config wrangler.jsonc",
     "cloudflare:deploy": "npm run deploy:cloudflare",
-    "cloudflare:dev": "wrangler dev --config wrangler.jsonc"
+    "cloudflare:dev": "wrangler dev --config wrangler.jsonc",
+    "seo:audit": "npm --prefix components run seo:audit",
+    "seo:validate": "npm --prefix components run seo:validate",
+    "sitemap:generate": "npm --prefix components run sitemap:generate",
+    "sitemap:validate": "npm --prefix components run sitemap:validate"
   },
   "devDependencies": {
     "supabase": "^2.121.0",

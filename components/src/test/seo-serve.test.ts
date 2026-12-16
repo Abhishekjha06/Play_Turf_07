@@ -83,7 +83,7 @@ describe("edge fallback: no 500s when Supabase env is missing (owner round-2 ite
     "serves /%s to visitors and crawlers and lists it in the sitemap", async path => {
       const browser = await serve(`/${path}`, BROWSER_UA, NO_ENV);
       const bot = await serve(`/${path}`, BOT_UA, NO_ENV);
-      const sitemap = await serve("/sitemap.xml", BOT_UA, NO_ENV);
+      const sitemap = await serve("/sitemaps/pages.xml", BOT_UA, NO_ENV);
       const canonical = `<link rel="canonical" href="https://play-turf.in/${path}/">`;
       for (const response of [browser, bot]) {
         expect(response.status).toBe(200);
@@ -113,7 +113,8 @@ describe("edge fallback: no 500s when Supabase env is missing (owner round-2 ite
     expect(r.status).toBe(200);
     expect(r.headers["content-type"]).toContain("application/xml");
     expect(r.body.startsWith("<?xml")).toBe(true);
-    expect(r.body).toContain("/turfs/"); // static pages from the prebuild
+    expect(r.body).toContain("<sitemapindex");
+    expect(r.body).toContain("/sitemaps/pages.xml");
     expect(r.body).not.toContain("Internal Server Error");
   });
 

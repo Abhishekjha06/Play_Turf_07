@@ -33,7 +33,7 @@ function runBotHtml(harnessPath: string, env: Record<string, string> = {}) {
   const json = JSON.parse(out.trim().split("\n").pop());
   const body = json.body;
   const grab = (re: RegExp) => (body.match(re) || [])[1];
-  const jsonLdBlocks = [...body.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const jsonLdBlocks = [...body.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
   return {
     status: json.status,
     title: grab(/<title>([^<]*)<\/title>/),
@@ -48,7 +48,7 @@ function runBotHtml(harnessPath: string, env: Record<string, string> = {}) {
 }
 
 // A turf that exists in the committed artifact (build-time data).
-const turfPathKey = Object.keys(artifact.routes).find((p) => p.startsWith("/turf/"));
+const turfPathKey = Object.keys(artifact.routes).find((p) => p.startsWith("/turf/") && artifact.routes[p].jsonld?.length);
 const artifactRoute = artifact.routes[turfPathKey];
 const artifactSal = artifactRoute.jsonld[0];
 const slug = turfPathKey.replace(/^\/turf\//, "");

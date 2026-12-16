@@ -38,10 +38,9 @@ export function assertProductionOrigin(env = {}) {
     env.VERCEL_ENV === "production" ||
     env.VITE_BUILD_MODE === "production";
   const origin = siteOrigin(env);
-  if (isProduction && /(^|\.)vercel\.app$/.test(new URL(origin).hostname)) {
+  if (isProduction && origin !== SEO_FALLBACK_ORIGIN) {
     throw new Error(
-      `seo-engine: refusing production build — VITE_SITE_ORIGIN resolves to a Vercel URL (${origin}). ` +
-        "Set the real production domain (see docs/seo-engine/runbook.md §2).",
+      `seo-engine: production requires VITE_SITE_ORIGIN=${SEO_FALLBACK_ORIGIN}; received ${origin}.`,
     );
   }
   return origin;

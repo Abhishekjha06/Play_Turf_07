@@ -115,6 +115,14 @@
    "title": "About PlayTurf | PlayTurf",
    "description": "PlayTurf is an online sports turf discovery and booking platform: find football grounds, cricket pitches, futsal and box-cricket courts, check live slot availability and book by the hour.",
    "h1": "About PlayTurf",
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "AboutPage",
+     "name": "About PlayTurf",
+     "url": "https://play-turf.in/about/"
+    }
+   ],
    "sections": [
     {
      "h2": "What is PlayTurf?",
@@ -165,6 +173,14 @@
    "effectiveDate": "On publication of this version",
    "lastUpdated": "15 December 2026",
    "lastmod": "2026-12-15",
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "ContactPage",
+     "name": "Contact PlayTurf",
+     "url": "https://play-turf.in/contact/"
+    }
+   ],
    "sections": [
     {
      "id": "booking-support",
@@ -246,6 +262,57 @@
    "title": "How to Book a Football Turf: A Step-by-Step Guide | PlayTurf",
    "description": "A practical walkthrough of booking a football turf — picking the right slot length, checking lighting and surface, splitting costs, and confirming your booking.",
    "h1": "How to Book a Football Turf: A Step-by-Step Guide",
+   "lastmod": "2026-11-01",
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "BlogPosting",
+     "headline": "How to Book a Football Turf: A Step-by-Step Guide",
+     "description": "A practical walkthrough of booking a football turf — picking the right slot length, checking lighting and surface, splitting costs, and confirming your booking.",
+     "image": "https://play-turf.in/og-image.jpg",
+     "datePublished": "2026-11-01",
+     "inLanguage": "en-IN",
+     "author": {
+      "@type": "Organization",
+      "name": "PlayTurf",
+      "url": "https://play-turf.in/"
+     },
+     "publisher": {
+      "@type": "Organization",
+      "name": "PlayTurf",
+      "url": "https://play-turf.in/",
+      "logo": {
+       "@type": "ImageObject",
+       "url": "https://play-turf.in/playturf-logo.webp"
+      }
+     },
+     "mainEntityOfPage": "https://play-turf.in/blog/how-to-book-a-football-turf/"
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf.in/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Guides",
+       "item": "https://play-turf.in/blog/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "How to Book a Football Turf: A Step-by-Step Guide",
+       "item": "https://play-turf.in/blog/how-to-book-a-football-turf/"
+      }
+     ]
+    }
+   ],
    "sections": [
     {
      "h2": "Quick answer",
@@ -303,6 +370,57 @@
    "title": "What to Bring to a 5-a-Side Turf Match | PlayTurf",
    "description": "The practical packing list for a box-cricket or 5-a-side football turf game — footwear, hydration, and the small items that save the evening.",
    "h1": "What to Bring to a 5-a-Side Turf Match",
+   "lastmod": "2026-11-01",
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "BlogPosting",
+     "headline": "What to Bring to a 5-a-Side Turf Match",
+     "description": "The practical packing list for a box-cricket or 5-a-side football turf game — footwear, hydration, and the small items that save the evening.",
+     "image": "https://play-turf.in/og-image.jpg",
+     "datePublished": "2026-11-01",
+     "inLanguage": "en-IN",
+     "author": {
+      "@type": "Organization",
+      "name": "PlayTurf",
+      "url": "https://play-turf.in/"
+     },
+     "publisher": {
+      "@type": "Organization",
+      "name": "PlayTurf",
+      "url": "https://play-turf.in/",
+      "logo": {
+       "@type": "ImageObject",
+       "url": "https://play-turf.in/playturf-logo.webp"
+      }
+     },
+     "mainEntityOfPage": "https://play-turf.in/blog/what-to-bring-to-a-turf-game/"
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf.in/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Guides",
+       "item": "https://play-turf.in/blog/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "What to Bring to a 5-a-Side Turf Match",
+       "item": "https://play-turf.in/blog/what-to-bring-to-a-turf-game/"
+      }
+     ]
+    }
+   ],
    "sections": [
     {
      "h2": "Quick answer",
@@ -354,6 +472,57 @@
    "title": "Peak vs Off-Peak Turf Slots: When to Book and Save | PlayTurf",
    "description": "Why the same turf costs different amounts by hour, which slots are usually cheapest, and how to plan around evening rush without losing playing quality.",
    "h1": "Peak vs Off-Peak Turf Slots: When to Book and Save",
+   "lastmod": "2026-11-01",
+   "jsonld": [
+    {
+     "@context": "https://schema.org",
+     "@type": "BlogPosting",
+     "headline": "Peak vs Off-Peak Turf Slots: When to Book and Save",
+     "description": "Why the same turf costs different amounts by hour, which slots are usually cheapest, and how to plan around evening rush without losing playing quality.",
+     "image": "https://play-turf.in/og-image.jpg",
+     "datePublished": "2026-11-01",
+     "inLanguage": "en-IN",
+     "author": {
+      "@type": "Organization",
+      "name": "PlayTurf",
+      "url": "https://play-turf.in/"
+     },
+     "publisher": {
+      "@type": "Organization",
+      "name": "PlayTurf",
+      "url": "https://play-turf.in/",
+      "logo": {
+       "@type": "ImageObject",
+       "url": "https://play-turf.in/playturf-logo.webp"
+      }
+     },
+     "mainEntityOfPage": "https://play-turf.in/blog/peak-vs-off-peak-turf-slots/"
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "BreadcrumbList",
+     "itemListElement": [
+      {
+       "@type": "ListItem",
+       "position": 1,
+       "name": "Home",
+       "item": "https://play-turf.in/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 2,
+       "name": "Guides",
+       "item": "https://play-turf.in/blog/"
+      },
+      {
+       "@type": "ListItem",
+       "position": 3,
+       "name": "Peak vs Off-Peak Turf Slots: When to Book and Save",
+       "item": "https://play-turf.in/blog/peak-vs-off-peak-turf-slots/"
+      }
+     ]
+    }
+   ],
    "sections": [
     {
      "h2": "Quick answer",
@@ -417,6 +586,114 @@
     [
      "Homepage",
      "/"
+    ],
+    [
+     "Futsal Hub",
+     "/turf/futsal-hub-turf-4"
+    ],
+    [
+     "Hilltop Grounds",
+     "/turf/hilltop-grounds-turf-5"
+    ],
+    [
+     "Greenfield Arena",
+     "/turf/greenfield-arena-turf-1"
+    ],
+    [
+     "Arena 360",
+     "/turf/arena-360-turf-6"
+    ],
+    [
+     "Skyline Rooftop Turf",
+     "/turf/skyline-rooftop-turf-turf-2"
+    ],
+    [
+     "Turf India",
+     "/turf/turf-india-turf-11"
+    ],
+    [
+     "Neel At Tote On The Turf Restaurant",
+     "/turf/neel-at-tote-on-the-turf-restaurant-turf-12"
+    ],
+    [
+     "Fieldturf Tarkett India",
+     "/turf/fieldturf-tarkett-india-turf-13"
+    ],
+    [
+     "Versiturf Pvt Ltd",
+     "/turf/versiturf-pvt-ltd-turf-14"
+    ],
+    [
+     "Green Spaces Turf",
+     "/turf/green-spaces-turf-turf-15"
+    ],
+    [
+     "Totally Turf",
+     "/turf/totally-turf-turf-16"
+    ],
+    [
+     "Cambridge Turf",
+     "/turf/cambridge-turf-turf-17"
+    ],
+    [
+     "Hidesturff",
+     "/turf/hidesturff-turf-19"
+    ],
+    [
+     "St Andrews Turf Park",
+     "/turf/st-andrews-turf-park-turf-20"
+    ],
+    [
+     "Furnishturf",
+     "/turf/furnishturf-turf-21"
+    ],
+    [
+     "JB Turf Cricket & Football Sports Ground",
+     "/turf/jb-turf-cricket-football-sports-ground-turf-22"
+    ],
+    [
+     "NSF Turf",
+     "/turf/nsf-turf-turf-23"
+    ],
+    [
+     "Trickshot Sports Turf",
+     "/turf/trickshot-sports-turf-turf-24"
+    ],
+    [
+     "Artificial Turf Installtion",
+     "/turf/artificial-turf-installtion-turf-25"
+    ],
+    [
+     "Velankanni Sport Astro Turf",
+     "/turf/velankanni-sport-astro-turf-turf-26"
+    ],
+    [
+     "Battlefield Turf",
+     "/turf/battlefield-turf-turf-29"
+    ],
+    [
+     "Nine Stars Turfs X SportVot",
+     "/turf/nine-stars-turfs-x-sportvot-turf-7-re"
+    ],
+    [
+     "BoxCric Cage",
+     "/turf/boxcric-cage-turf-3"
+    ],
+    [
+     "Smashin Sports Turf",
+     "/turf/smashin-sports-turf-turf-18"
+    ],
+    [
+     "Smashin Turf",
+     "/turf/smashin-turf-turf-28"
+    ],
+    [
+     "Lff Turf",
+     "/turf/lff-turf-turf-27"
+    ],
+    [
+     "Suvidha Astroturf",
+     "/turf/suvidha-astroturf-turf-30"
     ]
    ]
   },
@@ -488,12 +765,13 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turf/futsal-hub-turf-4": {
-   "robots": "index",
-   "title": "Futsal Hub — Futsal Turf in Delhi | PlayTurf",
-   "description": "Book Futsal Hub in Delhi from ₹1100/hour. Futsal, Football courts, AC, Locker, Cafe. Live slot availability and instant booking.",
+   "robots": "noindex",
+   "title": "Book Futsal Hub in Delhi | PlayTurf",
+   "description": "Explore Futsal Hub in Delhi. View venue details and check booking options on PlayTurf.",
    "h1": "Futsal Hub",
    "sections": [
     {
@@ -506,25 +784,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1100 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Futsal Turfs",
-     "/sports/futsal"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Delhi",
      "/turfs/delhi"
-    ],
-    [
-     "Turfs in Saket",
-     "/turfs/delhi/saket"
     ],
     [
      "Hilltop Grounds — Bangalore",
@@ -566,117 +832,6 @@
      "Homepage",
      "/"
     ]
-   ],
-   "jsonld": [
-    {
-     "@context": "https://schema.org",
-     "@type": "SportsActivityLocation",
-     "name": "Futsal Hub",
-     "url": "https://play-turf.in/turf/futsal-hub-turf-4/",
-     "description": "Indoor futsal arena, AC, FIFA-grade flooring.",
-     "image": [
-      "https://images.unsplash.com/photo-1575361204480-aadea25e6e68?auto=format&fit=crop&q=80&w=1200",
-      "https://images.unsplash.com/photo-1575361204480-aadea25e6e68?auto=format&fit=crop&q=80&w=800",
-      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=800"
-     ],
-     "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "Saket, New Delhi",
-      "addressLocality": "Delhi",
-      "addressCountry": "IN"
-     },
-     "sport": [
-      "Futsal",
-      "Football"
-     ],
-     "publicAccess": true,
-     "priceRange": "₹1100/hour",
-     "isAccessibleForFree": false,
-     "geo": {
-      "@type": "GeoCoordinates",
-      "latitude": 28.5245,
-      "longitude": 77.2066
-     },
-     "openingHoursSpecification": [
-      {
-       "@type": "OpeningHoursSpecification",
-       "dayOfWeek": [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday"
-       ],
-       "opens": "07:00",
-       "closes": "23:00"
-      }
-     ],
-     "amenityFeature": [
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "AC",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Locker",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Cafe",
-       "value": true
-      }
-     ],
-     "potentialAction": {
-      "@type": "ReserveAction",
-      "target": {
-       "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf.in/turf/futsal-hub-turf-4/",
-       "inLanguage": "en-IN",
-       "actionPlatform": [
-        "http://schema.org/DesktopWebPlatform",
-        "http://schema.org/MobileWebPlatform"
-       ]
-      },
-      "result": {
-       "@type": "Reservation",
-       "name": "Book Futsal Hub"
-      }
-     }
-    },
-    {
-     "@context": "https://schema.org",
-     "@type": "BreadcrumbList",
-     "itemListElement": [
-      {
-       "@type": "ListItem",
-       "position": 1,
-       "name": "Home",
-       "item": "https://play-turf.in/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 2,
-       "name": "Turfs",
-       "item": "https://play-turf.in/turfs/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 3,
-       "name": "Delhi",
-       "item": "https://play-turf.in/turfs/delhi/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 4,
-       "name": "Futsal Hub",
-       "item": "https://play-turf.in/turf/futsal-hub-turf-4/"
-      }
-     ]
-    }
    ]
   },
   "/sports/futsal/delhi": {
@@ -703,7 +858,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/sports/football/delhi": {
    "robots": "index",
@@ -729,7 +885,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turfs/bangalore": {
    "robots": "index",
@@ -755,12 +912,13 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turf/hilltop-grounds-turf-5": {
-   "robots": "index",
-   "title": "Hilltop Grounds — Football Turf in Bangalore | PlayTurf",
-   "description": "Book Hilltop Grounds in Bangalore from ₹1800/hour. Football courts, 7-a-side, Parking, Washroom. Live slot availability and instant booking.",
+   "robots": "noindex",
+   "title": "Book Hilltop Grounds in Bangalore | PlayTurf",
+   "description": "Explore Hilltop Grounds in Bangalore. View venue details and check booking options on PlayTurf.",
    "h1": "Hilltop Grounds",
    "sections": [
     {
@@ -773,21 +931,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1800 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Bangalore",
      "/turfs/bangalore"
-    ],
-    [
-     "Turfs in Whitefield",
-     "/turfs/bangalore/whitefield"
     ],
     [
      "Greenfield Arena — Bangalore",
@@ -829,121 +979,12 @@
      "Homepage",
      "/"
     ]
-   ],
-   "jsonld": [
-    {
-     "@context": "https://schema.org",
-     "@type": "SportsActivityLocation",
-     "name": "Hilltop Grounds",
-     "url": "https://play-turf.in/turf/hilltop-grounds-turf-5/",
-     "description": "Scenic 7-a-side ground with mountain backdrop.",
-     "image": [
-      "https://images.unsplash.com/photo-1518063319789-7217e6706b04?auto=format&fit=crop&q=80&w=1200",
-      "https://images.unsplash.com/photo-1518063319789-7217e6706b04?auto=format&fit=crop&q=80&w=800"
-     ],
-     "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "Whitefield, Bangalore",
-      "addressLocality": "Bangalore",
-      "addressCountry": "IN"
-     },
-     "sport": [
-      "Football"
-     ],
-     "publicAccess": true,
-     "priceRange": "₹1800/hour",
-     "isAccessibleForFree": false,
-     "geo": {
-      "@type": "GeoCoordinates",
-      "latitude": 12.9698,
-      "longitude": 77.75
-     },
-     "openingHoursSpecification": [
-      {
-       "@type": "OpeningHoursSpecification",
-       "dayOfWeek": [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday"
-       ],
-       "opens": "05:30",
-       "closes": "22:00"
-      }
-     ],
-     "amenityFeature": [
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "7-a-side",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Parking",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Washroom",
-       "value": true
-      }
-     ],
-     "potentialAction": {
-      "@type": "ReserveAction",
-      "target": {
-       "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf.in/turf/hilltop-grounds-turf-5/",
-       "inLanguage": "en-IN",
-       "actionPlatform": [
-        "http://schema.org/DesktopWebPlatform",
-        "http://schema.org/MobileWebPlatform"
-       ]
-      },
-      "result": {
-       "@type": "Reservation",
-       "name": "Book Hilltop Grounds"
-      }
-     }
-    },
-    {
-     "@context": "https://schema.org",
-     "@type": "BreadcrumbList",
-     "itemListElement": [
-      {
-       "@type": "ListItem",
-       "position": 1,
-       "name": "Home",
-       "item": "https://play-turf.in/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 2,
-       "name": "Turfs",
-       "item": "https://play-turf.in/turfs/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 3,
-       "name": "Bangalore",
-       "item": "https://play-turf.in/turfs/bangalore/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 4,
-       "name": "Hilltop Grounds",
-       "item": "https://play-turf.in/turf/hilltop-grounds-turf-5/"
-      }
-     ]
-    }
    ]
   },
   "/turf/greenfield-arena-turf-1": {
-   "robots": "index",
-   "title": "Greenfield Arena — Football Turf in Bangalore | PlayTurf",
-   "description": "Book Greenfield Arena in Bangalore from ₹1200/hour. Football, Futsal courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "robots": "noindex",
+   "title": "Book Greenfield Arena in Bangalore | PlayTurf",
+   "description": "Explore Greenfield Arena in Bangalore. View venue details and check booking options on PlayTurf.",
    "h1": "Greenfield Arena",
    "sections": [
     {
@@ -956,25 +997,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1200 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
-     "Futsal Turfs",
-     "/sports/futsal"
-    ],
-    [
      "Turfs in Bangalore",
      "/turfs/bangalore"
-    ],
-    [
-     "Turfs in Indiranagar",
-     "/turfs/bangalore/indiranagar"
     ],
     [
      "Hilltop Grounds — Bangalore",
@@ -1016,122 +1045,6 @@
      "Homepage",
      "/"
     ]
-   ],
-   "jsonld": [
-    {
-     "@context": "https://schema.org",
-     "@type": "SportsActivityLocation",
-     "name": "Greenfield Arena",
-     "url": "https://play-turf.in/turf/greenfield-arena-turf-1/",
-     "description": "Premium 5-a-side floodlit turf in the heart of Indiranagar.",
-     "image": [
-      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
-      "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1920",
-      "https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=1920"
-     ],
-     "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "Indiranagar, Bangalore",
-      "addressLocality": "Bangalore",
-      "addressCountry": "IN"
-     },
-     "sport": [
-      "Football",
-      "Futsal"
-     ],
-     "publicAccess": true,
-     "priceRange": "₹1200/hour",
-     "isAccessibleForFree": false,
-     "geo": {
-      "@type": "GeoCoordinates",
-      "latitude": 12.9784,
-      "longitude": 77.6408
-     },
-     "openingHoursSpecification": [
-      {
-       "@type": "OpeningHoursSpecification",
-       "dayOfWeek": [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday"
-       ],
-       "opens": "06:00",
-       "closes": "23:00"
-      }
-     ],
-     "amenityFeature": [
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Floodlights",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Parking",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Washroom",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Drinking water",
-       "value": true
-      }
-     ],
-     "potentialAction": {
-      "@type": "ReserveAction",
-      "target": {
-       "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf.in/turf/greenfield-arena-turf-1/",
-       "inLanguage": "en-IN",
-       "actionPlatform": [
-        "http://schema.org/DesktopWebPlatform",
-        "http://schema.org/MobileWebPlatform"
-       ]
-      },
-      "result": {
-       "@type": "Reservation",
-       "name": "Book Greenfield Arena"
-      }
-     }
-    },
-    {
-     "@context": "https://schema.org",
-     "@type": "BreadcrumbList",
-     "itemListElement": [
-      {
-       "@type": "ListItem",
-       "position": 1,
-       "name": "Home",
-       "item": "https://play-turf.in/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 2,
-       "name": "Turfs",
-       "item": "https://play-turf.in/turfs/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 3,
-       "name": "Bangalore",
-       "item": "https://play-turf.in/turfs/bangalore/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 4,
-       "name": "Greenfield Arena",
-       "item": "https://play-turf.in/turf/greenfield-arena-turf-1/"
-      }
-     ]
-    }
    ]
   },
   "/sports/football/bangalore": {
@@ -1158,7 +1071,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/sports/futsal/bangalore": {
    "robots": "index",
@@ -1184,7 +1098,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turfs/mumbai": {
    "robots": "index",
@@ -1210,12 +1125,13 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turf/arena-360-turf-6": {
-   "robots": "index",
-   "title": "Arena 360 — Football Turf in Mumbai | PlayTurf",
-   "description": "Book Arena 360 in Mumbai from ₹1400/hour. Football, Basketball courts, AC, LED, Locker. Live slot availability and instant booking.",
+   "robots": "noindex",
+   "title": "Book Arena 360 in Mumbai | PlayTurf",
+   "description": "Explore Arena 360 in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Arena 360",
    "sections": [
     {
@@ -1228,25 +1144,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1400 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
-     "Basketball Turfs",
-     "/sports/basketball"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Andheri West",
-     "/turfs/mumbai/andheri-west"
     ],
     [
      "Skyline Rooftop Turf — Mumbai",
@@ -1288,123 +1192,12 @@
      "Homepage",
      "/"
     ]
-   ],
-   "jsonld": [
-    {
-     "@context": "https://schema.org",
-     "@type": "SportsActivityLocation",
-     "name": "Arena 360",
-     "url": "https://play-turf.in/turf/arena-360-turf-6/",
-     "description": "Hybrid indoor arena for football and basketball.",
-     "image": [
-      "https://images.unsplash.com/photo-1505666287802-931dc83948e9?auto=format&fit=crop&q=80&w=1200",
-      "https://images.unsplash.com/photo-1505666287802-931dc83948e9?auto=format&fit=crop&q=80&w=800",
-      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=800"
-     ],
-     "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "Andheri West, Mumbai",
-      "addressLocality": "Mumbai",
-      "addressCountry": "IN"
-     },
-     "sport": [
-      "Football",
-      "Basketball"
-     ],
-     "publicAccess": true,
-     "priceRange": "₹1400/hour",
-     "isAccessibleForFree": false,
-     "geo": {
-      "@type": "GeoCoordinates",
-      "latitude": 19.1364,
-      "longitude": 72.8296
-     },
-     "openingHoursSpecification": [
-      {
-       "@type": "OpeningHoursSpecification",
-       "dayOfWeek": [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday"
-       ],
-       "opens": "06:00",
-       "closes": "00:00"
-      }
-     ],
-     "amenityFeature": [
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "AC",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "LED",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Locker",
-       "value": true
-      }
-     ],
-     "potentialAction": {
-      "@type": "ReserveAction",
-      "target": {
-       "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf.in/turf/arena-360-turf-6/",
-       "inLanguage": "en-IN",
-       "actionPlatform": [
-        "http://schema.org/DesktopWebPlatform",
-        "http://schema.org/MobileWebPlatform"
-       ]
-      },
-      "result": {
-       "@type": "Reservation",
-       "name": "Book Arena 360"
-      }
-     }
-    },
-    {
-     "@context": "https://schema.org",
-     "@type": "BreadcrumbList",
-     "itemListElement": [
-      {
-       "@type": "ListItem",
-       "position": 1,
-       "name": "Home",
-       "item": "https://play-turf.in/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 2,
-       "name": "Turfs",
-       "item": "https://play-turf.in/turfs/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 3,
-       "name": "Mumbai",
-       "item": "https://play-turf.in/turfs/mumbai/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 4,
-       "name": "Arena 360",
-       "item": "https://play-turf.in/turf/arena-360-turf-6/"
-      }
-     ]
-    }
    ]
   },
   "/turf/skyline-rooftop-turf-turf-2": {
-   "robots": "index",
-   "title": "Skyline Rooftop Turf — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Skyline Rooftop Turf in Mumbai from ₹1500/hour. Cricket, Football courts, Floodlights, Cafe, Locker, Parking. Live slot availability and instant booking.",
+   "robots": "noindex",
+   "title": "Book Skyline Rooftop Turf in Mumbai | PlayTurf",
+   "description": "Explore Skyline Rooftop Turf in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Skyline Rooftop Turf",
    "sections": [
     {
@@ -1417,25 +1210,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1500 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Lower Parel",
-     "/turfs/mumbai/lower-parel"
     ],
     [
      "Arena 360 — Mumbai",
@@ -1477,128 +1258,12 @@
      "Homepage",
      "/"
     ]
-   ],
-   "jsonld": [
-    {
-     "@context": "https://schema.org",
-     "@type": "SportsActivityLocation",
-     "name": "Skyline Rooftop Turf",
-     "url": "https://play-turf.in/turf/skyline-rooftop-turf-turf-2/",
-     "description": "Rooftop turf with skyline views and cafe lounge.",
-     "image": [
-      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=1200",
-      "https://images.unsplash.com/photo-1459865264687-595d652de67e?auto=format&fit=crop&q=80&w=800",
-      "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&q=80&w=800"
-     ],
-     "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "Lower Parel, Mumbai",
-      "addressLocality": "Mumbai",
-      "addressCountry": "IN"
-     },
-     "sport": [
-      "Cricket",
-      "Football"
-     ],
-     "publicAccess": true,
-     "priceRange": "₹1500/hour",
-     "isAccessibleForFree": false,
-     "geo": {
-      "@type": "GeoCoordinates",
-      "latitude": 18.9936,
-      "longitude": 72.8258
-     },
-     "openingHoursSpecification": [
-      {
-       "@type": "OpeningHoursSpecification",
-       "dayOfWeek": [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday"
-       ],
-       "opens": "06:00",
-       "closes": "00:00"
-      }
-     ],
-     "amenityFeature": [
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Floodlights",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Cafe",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Locker",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Parking",
-       "value": true
-      }
-     ],
-     "potentialAction": {
-      "@type": "ReserveAction",
-      "target": {
-       "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf.in/turf/skyline-rooftop-turf-turf-2/",
-       "inLanguage": "en-IN",
-       "actionPlatform": [
-        "http://schema.org/DesktopWebPlatform",
-        "http://schema.org/MobileWebPlatform"
-       ]
-      },
-      "result": {
-       "@type": "Reservation",
-       "name": "Book Skyline Rooftop Turf"
-      }
-     }
-    },
-    {
-     "@context": "https://schema.org",
-     "@type": "BreadcrumbList",
-     "itemListElement": [
-      {
-       "@type": "ListItem",
-       "position": 1,
-       "name": "Home",
-       "item": "https://play-turf.in/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 2,
-       "name": "Turfs",
-       "item": "https://play-turf.in/turfs/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 3,
-       "name": "Mumbai",
-       "item": "https://play-turf.in/turfs/mumbai/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 4,
-       "name": "Skyline Rooftop Turf",
-       "item": "https://play-turf.in/turf/skyline-rooftop-turf-turf-2/"
-      }
-     ]
-    }
    ]
   },
   "/turf/turf-india-turf-11": {
    "robots": "index",
-   "title": "Turf India — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Turf India in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Turf India in Mumbai | PlayTurf",
+   "description": "Explore Turf India in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Turf India",
    "sections": [
     {
@@ -1611,25 +1276,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in 66 Shanta Jog Compd",
-     "/turfs/mumbai/66-shanta-jog-compd"
     ],
     [
      "Arena 360 — Mumbai",
@@ -1702,22 +1355,6 @@
       "latitude": 19.0642,
       "longitude": 72.898251
      },
-     "openingHoursSpecification": [
-      {
-       "@type": "OpeningHoursSpecification",
-       "dayOfWeek": [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday"
-       ],
-       "opens": "06:00",
-       "closes": "23:00"
-      }
-     ],
      "amenityFeature": [
       {
        "@type": "LocationFeatureSpecification",
@@ -1791,8 +1428,8 @@
   },
   "/turf/neel-at-tote-on-the-turf-restaurant-turf-12": {
    "robots": "index",
-   "title": "Neel At Tote On The Turf Restaurant — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Neel At Tote On The Turf Restaurant in Mumbai from ₹1500/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Neel At Tote On The Turf Restaurant in Mumbai | PlayTurf",
+   "description": "Explore Neel At Tote On The Turf Restaurant in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Neel At Tote On The Turf Restaurant",
    "sections": [
     {
@@ -1805,25 +1442,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1500 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Opposite Gate No 5 & 6",
-     "/turfs/mumbai/opposite-gate-no-5-6"
     ],
     [
      "Arena 360 — Mumbai",
@@ -1896,22 +1521,6 @@
       "latitude": 18.981221,
       "longitude": 72.819547
      },
-     "openingHoursSpecification": [
-      {
-       "@type": "OpeningHoursSpecification",
-       "dayOfWeek": [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday"
-       ],
-       "opens": "06:00",
-       "closes": "23:00"
-      }
-     ],
      "amenityFeature": [
       {
        "@type": "LocationFeatureSpecification",
@@ -1995,8 +1604,8 @@
   },
   "/turf/fieldturf-tarkett-india-turf-13": {
    "robots": "index",
-   "title": "Fieldturf Tarkett India — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Fieldturf Tarkett India in Mumbai from ₹1500/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Fieldturf Tarkett India in Mumbai | PlayTurf",
+   "description": "Explore Fieldturf Tarkett India in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Fieldturf Tarkett India",
    "sections": [
     {
@@ -2009,18 +1618,10 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1500 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
-    [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
     [
      "Turfs in Mumbai",
      "/turfs/mumbai"
@@ -2179,8 +1780,8 @@
   },
   "/turf/versiturf-pvt-ltd-turf-14": {
    "robots": "index",
-   "title": "Versiturf Pvt Ltd — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Versiturf Pvt Ltd in Mumbai from ₹1500/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Versiturf Pvt Ltd in Mumbai | PlayTurf",
+   "description": "Explore Versiturf Pvt Ltd in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Versiturf Pvt Ltd",
    "sections": [
     {
@@ -2193,25 +1794,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1500 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in 404",
-     "/turfs/mumbai/404"
     ],
     [
      "Arena 360 — Mumbai",
@@ -2367,8 +1956,8 @@
   },
   "/turf/green-spaces-turf-turf-15": {
    "robots": "index",
-   "title": "Green Spaces Turf — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Green Spaces Turf in Mumbai from ₹1500/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Green Spaces Turf in Mumbai | PlayTurf",
+   "description": "Explore Green Spaces Turf in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Green Spaces Turf",
    "sections": [
     {
@@ -2381,25 +1970,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1500 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Shah Industrial",
-     "/turfs/mumbai/shah-industrial"
     ],
     [
      "Arena 360 — Mumbai",
@@ -2555,8 +2132,8 @@
   },
   "/turf/totally-turf-turf-16": {
    "robots": "index",
-   "title": "Totally Turf — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Totally Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Totally Turf in Mumbai | PlayTurf",
+   "description": "Explore Totally Turf in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Totally Turf",
    "sections": [
     {
@@ -2569,25 +2146,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in K Star",
-     "/turfs/mumbai/k-star"
     ],
     [
      "Arena 360 — Mumbai",
@@ -2733,8 +2298,8 @@
   },
   "/turf/cambridge-turf-turf-17": {
    "robots": "index",
-   "title": "Cambridge Turf — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Cambridge Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Cambridge Turf in Mumbai | PlayTurf",
+   "description": "Explore Cambridge Turf in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Cambridge Turf",
    "sections": [
     {
@@ -2747,25 +2312,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Opposite Gokul Heights",
-     "/turfs/mumbai/opposite-gokul-heights"
     ],
     [
      "Arena 360 — Mumbai",
@@ -2911,8 +2464,8 @@
   },
   "/turf/hidesturff-turf-19": {
    "robots": "index",
-   "title": "Hidesturff — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Hidesturff in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Hidesturff in Mumbai | PlayTurf",
+   "description": "Explore Hidesturff in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Hidesturff",
    "sections": [
     {
@@ -2925,25 +2478,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Shop No. 3",
-     "/turfs/mumbai/shop-no-3"
     ],
     [
      "Arena 360 — Mumbai",
@@ -3089,8 +2630,8 @@
   },
   "/turf/st-andrews-turf-park-turf-20": {
    "robots": "index",
-   "title": "St Andrews Turf Park — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book St Andrews Turf Park in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book St Andrews Turf Park in Mumbai | PlayTurf",
+   "description": "Explore St Andrews Turf Park in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "St Andrews Turf Park",
    "sections": [
     {
@@ -3103,25 +2644,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Opposite Chand Terrace",
-     "/turfs/mumbai/opposite-chand-terrace"
     ],
     [
      "Arena 360 — Mumbai",
@@ -3267,8 +2796,8 @@
   },
   "/turf/furnishturf-turf-21": {
    "robots": "index",
-   "title": "Furnishturf — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Furnishturf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Furnishturf in Mumbai | PlayTurf",
+   "description": "Explore Furnishturf in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Furnishturf",
    "sections": [
     {
@@ -3281,25 +2810,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Maker Chamber 6",
-     "/turfs/mumbai/maker-chamber-6"
     ],
     [
      "Arena 360 — Mumbai",
@@ -3445,8 +2962,8 @@
   },
   "/turf/jb-turf-cricket-football-sports-ground-turf-22": {
    "robots": "index",
-   "title": "JB Turf Cricket & Football Sports Ground — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book JB Turf Cricket & Football Sports Ground in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book JB Turf Cricket & Football Sports Ground in Mumbai | PlayTurf",
+   "description": "Explore JB Turf Cricket & Football Sports Ground in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "JB Turf Cricket & Football Sports Ground",
    "sections": [
     {
@@ -3459,25 +2976,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Near SK Resort",
-     "/turfs/mumbai/near-sk-resort"
     ],
     [
      "Arena 360 — Mumbai",
@@ -3623,8 +3128,8 @@
   },
   "/turf/nsf-turf-turf-23": {
    "robots": "index",
-   "title": "NSF Turf — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book NSF Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book NSF Turf in Mumbai | PlayTurf",
+   "description": "Explore NSF Turf in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "NSF Turf",
    "sections": [
     {
@@ -3637,25 +3142,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Plot No 1",
-     "/turfs/mumbai/plot-no-1"
     ],
     [
      "Arena 360 — Mumbai",
@@ -3801,8 +3294,8 @@
   },
   "/turf/trickshot-sports-turf-turf-24": {
    "robots": "index",
-   "title": "Trickshot Sports Turf — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Trickshot Sports Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Trickshot Sports Turf in Mumbai | PlayTurf",
+   "description": "Explore Trickshot Sports Turf in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Trickshot Sports Turf",
    "sections": [
     {
@@ -3815,25 +3308,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Manohar Joshi College",
-     "/turfs/mumbai/manohar-joshi-college"
     ],
     [
      "Arena 360 — Mumbai",
@@ -3979,8 +3460,8 @@
   },
   "/turf/artificial-turf-installtion-turf-25": {
    "robots": "index",
-   "title": "Artificial Turf Installtion — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Artificial Turf Installtion in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Artificial Turf Installtion in Mumbai | PlayTurf",
+   "description": "Explore Artificial Turf Installtion in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Artificial Turf Installtion",
    "sections": [
     {
@@ -3993,25 +3474,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Building 27 New New Rna Park Room 201 Awing",
-     "/turfs/mumbai/building-27-new-new-rna-park-room-201-awing"
     ],
     [
      "Arena 360 — Mumbai",
@@ -4157,8 +3626,8 @@
   },
   "/turf/velankanni-sport-astro-turf-turf-26": {
    "robots": "index",
-   "title": "Velankanni Sport Astro Turf — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Velankanni Sport Astro Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Velankanni Sport Astro Turf in Mumbai | PlayTurf",
+   "description": "Explore Velankanni Sport Astro Turf in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Velankanni Sport Astro Turf",
    "sections": [
     {
@@ -4171,25 +3640,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in D-15",
-     "/turfs/mumbai/d-15"
     ],
     [
      "Arena 360 — Mumbai",
@@ -4335,8 +3792,8 @@
   },
   "/turf/battlefield-turf-turf-29": {
    "robots": "index",
-   "title": "Battlefield Turf — Cricket Turf in Mumbai | PlayTurf",
-   "description": "Book Battlefield Turf in Mumbai from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Battlefield Turf in Mumbai | PlayTurf",
+   "description": "Explore Battlefield Turf in Mumbai. View venue details and check booking options on PlayTurf.",
    "h1": "Battlefield Turf",
    "sections": [
     {
@@ -4349,25 +3806,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Mumbai",
      "/turfs/mumbai"
-    ],
-    [
-     "Turfs in Chintamani Plaza",
-     "/turfs/mumbai/chintamani-plaza"
     ],
     [
      "Arena 360 — Mumbai",
@@ -4535,7 +3980,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/sports/basketball/mumbai": {
    "robots": "index",
@@ -4561,7 +4007,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/sports/cricket/mumbai": {
    "robots": "index",
@@ -4587,7 +4034,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turfs/dahisar-east": {
    "robots": "index",
@@ -4613,12 +4061,13 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turf/nine-stars-turfs-x-sportvot-turf-7-re": {
    "robots": "index",
-   "title": "Nine Stars Turfs X SportVot — Cricket Turf in Dahisar East | PlayTurf",
-   "description": "Book Nine Stars Turfs X SportVot in Dahisar East from ₹1000/hour. Cricket, Football courts, Drinking Water, First Aid, Flood Lights, Washrooms. Live slot availability and instant booking.",
+   "title": "Book Nine Stars Turfs X SportVot in Dahisar East | PlayTurf",
+   "description": "Explore Nine Stars Turfs X SportVot in Dahisar East. View venue details and check booking options on PlayTurf.",
    "h1": "Nine Stars Turfs X SportVot",
    "sections": [
     {
@@ -4631,25 +4080,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Dahisar East",
      "/turfs/dahisar-east"
-    ],
-    [
-     "Turfs in Bhoir Garden",
-     "/turfs/dahisar-east/bhoir-garden"
     ],
     [
      "Futsal Hub — Delhi",
@@ -4722,22 +4159,6 @@
       "latitude": 19.2530834,
       "longitude": 72.8697619
      },
-     "openingHoursSpecification": [
-      {
-       "@type": "OpeningHoursSpecification",
-       "dayOfWeek": [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday"
-       ],
-       "opens": "06:00",
-       "closes": "23:00"
-      }
-     ],
      "amenityFeature": [
       {
        "@type": "LocationFeatureSpecification",
@@ -4843,7 +4264,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/sports/football/dahisar-east": {
    "robots": "index",
@@ -4869,7 +4291,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turfs/hyderabad": {
    "robots": "index",
@@ -4895,12 +4318,13 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turf/boxcric-cage-turf-3": {
-   "robots": "index",
-   "title": "BoxCric Cage — Cricket Turf in Hyderabad | PlayTurf",
-   "description": "Book BoxCric Cage in Hyderabad from ₹900/hour. Cricket, Football, supabase data test courts, Nets, Floodlights, Washroom. Live slot availability and instant booking.",
+   "robots": "noindex",
+   "title": "Book BoxCric Cage in Hyderabad | PlayTurf",
+   "description": "Explore BoxCric Cage in Hyderabad. View venue details and check booking options on PlayTurf.",
    "h1": "BoxCric Cage",
    "sections": [
     {
@@ -4913,25 +4337,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹900 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Hyderabad",
      "/turfs/hyderabad"
-    ],
-    [
-     "Turfs in Gachibowli",
-     "/turfs/hyderabad/gachibowli"
     ],
     [
      "Futsal Hub — Delhi",
@@ -4973,118 +4385,6 @@
      "Homepage",
      "/"
     ]
-   ],
-   "jsonld": [
-    {
-     "@context": "https://schema.org",
-     "@type": "SportsActivityLocation",
-     "name": "BoxCric Cage",
-     "url": "https://play-turf.in/turf/boxcric-cage-turf-3/",
-     "description": "Box cricket arena with pro-grade matting and nets.",
-     "image": [
-      "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&q=80&w=1200",
-      "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&q=80&w=800",
-      "https://images.unsplash.com/photo-1518063319789-7217e6706b04?auto=format&fit=crop&q=80&w=800"
-     ],
-     "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "Gachibowli, Hyderabad",
-      "addressLocality": "Hyderabad",
-      "addressCountry": "IN"
-     },
-     "sport": [
-      "Cricket",
-      "Football",
-      "supabase data test"
-     ],
-     "publicAccess": true,
-     "priceRange": "₹900/hour",
-     "isAccessibleForFree": false,
-     "geo": {
-      "@type": "GeoCoordinates",
-      "latitude": 17.4401,
-      "longitude": 78.3489
-     },
-     "openingHoursSpecification": [
-      {
-       "@type": "OpeningHoursSpecification",
-       "dayOfWeek": [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday"
-       ],
-       "opens": "06:00",
-       "closes": "23:00"
-      }
-     ],
-     "amenityFeature": [
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Nets",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Floodlights",
-       "value": true
-      },
-      {
-       "@type": "LocationFeatureSpecification",
-       "name": "Washroom",
-       "value": true
-      }
-     ],
-     "potentialAction": {
-      "@type": "ReserveAction",
-      "target": {
-       "@type": "EntryPoint",
-       "urlTemplate": "https://play-turf.in/turf/boxcric-cage-turf-3/",
-       "inLanguage": "en-IN",
-       "actionPlatform": [
-        "http://schema.org/DesktopWebPlatform",
-        "http://schema.org/MobileWebPlatform"
-       ]
-      },
-      "result": {
-       "@type": "Reservation",
-       "name": "Book BoxCric Cage"
-      }
-     }
-    },
-    {
-     "@context": "https://schema.org",
-     "@type": "BreadcrumbList",
-     "itemListElement": [
-      {
-       "@type": "ListItem",
-       "position": 1,
-       "name": "Home",
-       "item": "https://play-turf.in/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 2,
-       "name": "Turfs",
-       "item": "https://play-turf.in/turfs/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 3,
-       "name": "Hyderabad",
-       "item": "https://play-turf.in/turfs/hyderabad/"
-      },
-      {
-       "@type": "ListItem",
-       "position": 4,
-       "name": "BoxCric Cage",
-       "item": "https://play-turf.in/turf/boxcric-cage-turf-3/"
-      }
-     ]
-    }
    ]
   },
   "/sports/cricket/hyderabad": {
@@ -5111,7 +4411,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/sports/football/hyderabad": {
    "robots": "index",
@@ -5137,7 +4438,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turfs/kalyan": {
    "robots": "index",
@@ -5163,12 +4465,13 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turf/smashin-sports-turf-turf-18": {
    "robots": "index",
-   "title": "Smashin Sports Turf — Cricket Turf in Kalyan | PlayTurf",
-   "description": "Book Smashin Sports Turf in Kalyan from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Smashin Sports Turf in Kalyan | PlayTurf",
+   "description": "Explore Smashin Sports Turf in Kalyan. View venue details and check booking options on PlayTurf.",
    "h1": "Smashin Sports Turf",
    "sections": [
     {
@@ -5181,25 +4484,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Kalyan",
      "/turfs/kalyan"
-    ],
-    [
-     "Turfs in Flower Valley",
-     "/turfs/kalyan/flower-valley"
     ],
     [
      "Smashin Turf — Kalyan",
@@ -5345,8 +4636,8 @@
   },
   "/turf/smashin-turf-turf-28": {
    "robots": "index",
-   "title": "Smashin Turf — Cricket Turf in Kalyan | PlayTurf",
-   "description": "Book Smashin Turf in Kalyan from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Smashin Turf in Kalyan | PlayTurf",
+   "description": "Explore Smashin Turf in Kalyan. View venue details and check booking options on PlayTurf.",
    "h1": "Smashin Turf",
    "sections": [
     {
@@ -5359,25 +4650,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Kalyan",
      "/turfs/kalyan"
-    ],
-    [
-     "Turfs in Chikan Ghar",
-     "/turfs/kalyan/chikan-ghar"
     ],
     [
      "Smashin Sports Turf — Kalyan",
@@ -5545,7 +4824,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/sports/football/kalyan": {
    "robots": "index",
@@ -5571,7 +4851,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turfs/thane": {
    "robots": "index",
@@ -5597,12 +4878,13 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turf/lff-turf-turf-27": {
    "robots": "index",
-   "title": "Lff Turf — Cricket Turf in Thane | PlayTurf",
-   "description": "Book Lff Turf in Thane from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Lff Turf in Thane | PlayTurf",
+   "description": "Explore Lff Turf in Thane. View venue details and check booking options on PlayTurf.",
    "h1": "Lff Turf",
    "sections": [
     {
@@ -5615,25 +4897,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Thane",
      "/turfs/thane"
-    ],
-    [
-     "Turfs in Near Shivar Garden",
-     "/turfs/thane/near-shivar-garden"
     ],
     [
      "Futsal Hub — Delhi",
@@ -5801,7 +5071,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/sports/football/thane": {
    "robots": "index",
@@ -5827,7 +5098,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turfs/palghar": {
    "robots": "index",
@@ -5853,12 +5125,13 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/turf/suvidha-astroturf-turf-30": {
    "robots": "index",
-   "title": "Suvidha Astroturf — Cricket Turf in Palghar | PlayTurf",
-   "description": "Book Suvidha Astroturf in Palghar from ₹1000/hour. Cricket, Football courts, Floodlights, Parking, Washroom, Drinking water. Live slot availability and instant booking.",
+   "title": "Book Suvidha Astroturf in Palghar | PlayTurf",
+   "description": "Explore Suvidha Astroturf in Palghar. View venue details and check booking options on PlayTurf.",
    "h1": "Suvidha Astroturf",
    "sections": [
     {
@@ -5871,25 +5144,13 @@
     },
     {
      "h2": "Booking",
-     "body": "Hourly rate: ₹1000 per hour, set by the venue. Choose a date and a free slot on the venue page; consecutive hours can be reserved together. Payments currently use a simulated checkout while a live gateway is integrated."
+     "body": "Choose a date and check available slots and current rates on the venue page."
     }
    ],
    "links": [
     [
-     "Cricket Turfs",
-     "/sports/cricket"
-    ],
-    [
-     "Football Turfs",
-     "/sports/football"
-    ],
-    [
      "Turfs in Palghar",
      "/turfs/palghar"
-    ],
-    [
-     "Turfs in Ali Villa",
-     "/turfs/palghar/ali-villa"
     ],
     [
      "Futsal Hub — Delhi",
@@ -6057,7 +5318,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/sports/football/palghar": {
    "robots": "index",
@@ -6083,7 +5345,8 @@
      "Homepage",
      "/"
     ]
-   ]
+   ],
+   "includeInSitemap": false
   },
   "/terms": {
    "legal": true,

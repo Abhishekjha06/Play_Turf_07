@@ -83,9 +83,7 @@ describe("landing routes: bot HTML vs SPA (round-3 item 5b)", () => {
     const spaRobots = await page.evaluate(() => document.querySelector('meta[name="robots"]')?.getAttribute("content") || "");
     await page.close();
 
-    // robots: both indexable (exact directive strings may differ in verbosity)
-    expect(botRobots).not.toContain("noindex");
-    expect(spaRobots).not.toContain("noindex");
+    expect(spaRobots.includes("noindex")).toBe(botRobots.includes("noindex"));
 
     // title/H1/canonical: exact match
     expect(spaTitle, `title mismatch on ${routePath}`).toBe(botTitle);

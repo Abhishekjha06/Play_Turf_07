@@ -214,15 +214,17 @@ export function landingCandidates(turfs, categories, categoryAssociations, locat
   }
   for (const [locationId, list] of byLocationId) {
     const loc = locById.get(locationId);
-    if (!loc) continue;
-    candidates.push({ pageType: "location", categoryId: null, locationId, listings: list, slug: `${loc.slug}`, routePath: `/turfs/${loc.slug}/` });
+    if (!loc || !["city", "locality"].includes(loc.type)) continue;
+    const city = loc.type === "city" ? loc : locById.get(loc.parent_id);
+    if (!city || city.type !== "city") continue;
+    const locationPath = loc.type === "city" ? city.slug : `${city.slug}/${loc.slug}`;
+    candidates.push({ pageType: "location", categoryId: null, locationId, listings: list, slug: loc.slug, routePath: `/turfs/${locationPath}/` });
     for (const [catId, catList] of byCategoryId) {
       const shared = catList.filter((t) => list.some((lt) => lt.id === t.id));
       if (shared.length) {
         const cat = categories.find((c) => c.id === catId);
         if (cat) {
-          const cityLoc = loc.type === "locality" ? locById.get(loc.parent_id) : loc;
-          const citySlug = cityLoc ? slugifyBase(cityLoc.name) : "";
+          const citySlug = slugifyBase(city.name);
           if (!citySlug) continue;
           candidates.push({
             pageType: "category_location",

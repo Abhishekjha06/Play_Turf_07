@@ -1,3 +1,5 @@
+import demoTurfs from "@/config/seo-demo-turfs.json";
+import { turfMetadata } from "@/lib/seo-engine/turf-metadata.shared.mjs";
 import { bookingPolicy } from "@/lib/booking-policy.shared.mjs";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
@@ -14,7 +16,7 @@ import { useRealtimeOpenGames } from "@/lib/realtime";
 import { useSeo } from "@/hooks/use-seo";
 import { usePublicSeoMetadata } from "@/lib/seo-engine/usePublicSeoMetadata";
 import {
-  SITE_NAME, breadcrumbJsonLd, buildTurfSlug, matchTurfParam, slugify,
+  breadcrumbJsonLd, buildTurfSlug, matchTurfParam, slugify,
   turfJsonLd, turfPath,
 } from "@/lib/seo";
 import {
@@ -487,16 +489,22 @@ const TurfDetail = () => {
   // (usePublicSeoMetadata ← seo_public_metadata view); otherwise the local
   // template keeps the pre-engine behaviour. Hooks run unconditionally.
   const publicMeta = usePublicSeoMetadata(turf ? turf.slug || buildTurfSlug(turf) : null);
+  const demo = turf && (demoTurfs as Record<string, string>)[turf.id] === turf.name;
+  const defaultMetadata = turf ? turfMetadata(turf) : null;
   useSeo(
-    turf
+    turf && defaultMetadata
       ? {
-          title: publicMeta?.seo_title || `${turf.name} — ${turf.sport_types?.[0] || "Sports"} Turf in ${turf.city} | ${SITE_NAME}`,
-          description: publicMeta?.meta_description || `Book ${turf.name} in ${turf.city} from ₹${turf.price_per_hour}/hour. ${(turf.sport_types || []).join(", ")} courts, ${(turf.amenities || []).slice(0, 4).join(", ")}. Live slot availability and instant booking.`,
+          title: publicMeta?.seo_title?.trim() || defaultMetadata.title,
+          description: publicMeta?.meta_description?.trim() || defaultMetadata.description,
           path: publicMeta?.canonical_url || turfPath(turf),
-          noindex: publicMeta?.robots_index === false,
-          image: /^https?:/i.test(turf.image) ? turf.image : undefined,
+          noindex: Boolean(demo) || publicMeta?.robots_index === false,
+          image: publicMeta?.og_image || turf.image,
+          ogTitle: publicMeta?.og_title,
+          ogDescription: publicMeta?.og_description,
+          twitterTitle: publicMeta?.twitter_title,
+          twitterDescription: publicMeta?.twitter_description,
           imageAlt: `${turf.name} — sports turf in ${turf.city}`,
-          jsonLd: [
+          jsonLd: demo ? [] : [
             turfJsonLd(turf, reviews),
             breadcrumbJsonLd([
               { name: "Home", path: "/" },
@@ -602,7 +610,7 @@ const TurfDetail = () => {
         <div ref={overviewRef} className="card-panel rounded-3xl p-4 scroll-mt-16">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="font-display font-black text-2xl leading-tight">{turf.name}</h1>
+              <h1 className="font-display font-black text-2xl leading-tight">{publicMeta?.h1?.trim() || turf.name}</h1>
               <p className="text-[15px] text-foreground font-medium flex items-center gap-2 mt-2">
                 <MapPin className="h-4 w-4 text-primary shrink-0" /> {turf.address}
               </p>

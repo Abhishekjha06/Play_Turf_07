@@ -1,6 +1,11 @@
+const { buildSitemapFiles, normalizeCanonical, pageUrl, SITEMAP_PATH } = require("./sitemap.cjs");
+const demoTurfs = require("../components/src/config/seo-demo-turfs.json");
+const PRIVATE_SPA_PATH = /^\/(?:login(?:\/password)?|signup|forgot-password|bookings|avatar|theme|luxury\/theme|more|auth\/(?:callback|accept-terms|email\/(?:login|register)|phone\/login|reset-password)|account\/(?:email|phone)|booking\/(?:new\/)?[^/]+)$/;
+const SITEMAP_TTL = 5 * 60 * 1000;
+
 /** Shared SEO and SPA routing for the Vercel function and Cloudflare Worker. */
 module.exports = function createSeoHandler({
-  content, seoConfig: SEO_CFG, env, getIndexHtml, preview = false, isPrivateSpaRoute,
+  content, seoConfig: SEO_CFG, env, getIndexHtml, preview = false, sitemapCache = {}, coalesceSitemaps = true,
 }) {
   const ROUTES = content.routes || {};
   const SPA_PATHS = new Set(content.knownSpaPaths || []);
@@ -10,6 +15,7 @@ module.exports = function createSeoHandler({
   // pre-engine fallback.
   const ORIGIN = (SEO_CFG && SEO_CFG.origin) || content.origin || "https://play-turf.in";
   const PUBLIC_SITE_ALIASES = new Set([
+    "www.play-turf.in",
     "play-turf-abhishekjha06s-projects.vercel.app",
     "play-turf-git-main-abhishekjha06s-projects.vercel.app",
   ]);
@@ -34,7 +40,16 @@ module.exports = function createSeoHandler({
   // never service-role. Any failure returns null → caller falls back to the
   // build-time data.
   const SB_URL = (env.SUPABASE_URL || env.VITE_SUPABASE_URL)?.replace(/\/+$/, "");
-  const SB_ANON = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY;
+  function publicKey(key) {
+    if (key?.startsWith("sb_publishable_")) return key;
+    try {
+      const claims = JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString());
+      return claims.role === "anon" ? key : null;
+    } catch {
+      return null;
+    }
+  }
+  const SB_ANON = publicKey(env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY);
   async function fetchSeoPublic(view, qs) {
     if (!SB_URL || !SB_ANON) return null;
     try {
@@ -52,67 +67,110 @@ module.exports = function createSeoHandler({
     }
   }
 
-  // Amendment 5: /sitemap.xml served from a cached route reading the DB
-  // (published turfs only, real updated_at lastmod), static pages still from
-  // the prebuild artifact. Falls back to agent-content routes when the DB is
-  // unreachable, the engine is off, or the flag disables it.
-  function esc(str) {
-    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
   function slugifyServe(text) {
-    return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return String(text || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   }
-  const STATIC_SITEMAP_ROUTES = Object.keys(ROUTES).filter((p) => !/\.[a-z0-9]{2,5}$/i.test(p));
-  // Item 5: seo_landing_pages.is_indexable (worker-written) is the SINGLE source
-  // for landing URLs in the sitemap. Empty set when unavailable → prebuild
-  // snapshot fallback (never a 500).
-  async function fetchNoindexLandingPaths() {
-    const rows = await fetchSeoPublic("seo_public_landing_pages", new URLSearchParams({ select: "route_path,is_indexable" }));
-    if (!rows || !rows.length) return new Set();
-    return new Set(rows.filter((r) => !r.is_indexable && r.route_path).map((r) => String(r.route_path).replace(/\/+$/, "")));
-  }
-  async function buildSitemapXml() {
-    const noindexLandings = await fetchNoindexLandingPaths();
-    const [liveTurfs, liveMetadata] = SEO_FLAGS.enabled && SEO_FLAGS.sitemapEnabled
-      ? await Promise.all([
-          fetchSeoPublic("seo_public_turfs", new URLSearchParams({
-            select: "id,name,slug,city,image,updated_at",
-            order: "updated_at.desc",
-          })),
-          fetchSeoPublic("seo_public_metadata", new URLSearchParams({
-            select: "slug",
-            entity_type: "eq.turf",
-            robots_index: "eq.true",
-          })),
-        ])
-      : [null, null];
-    const useLiveTurfs = Array.isArray(liveTurfs) && Array.isArray(liveMetadata);
-    const staticRoutes = STATIC_SITEMAP_ROUTES.filter((p) =>
-      ROUTES[p].robots !== "noindex" &&
-      ROUTES[p].includeInSitemap !== false &&
-      !noindexLandings.has(p) &&
-      (!useLiveTurfs || !p.startsWith("/turf/"))
-    );
-    const staticPart = staticRoutes.map(
-      (p) => `<url><loc>${esc(ORIGIN)}${esc(p === "/" ? "/" : p + "/")}</loc><lastmod>${esc((ROUTES[p] && ROUTES[p].lastmod) || String(content.generatedAt).slice(0, 10))}</lastmod></url>`
-    ).join("");
-    let turfPart = "";
-    if (useLiveTurfs) {
-      const indexableSlugs = new Set(liveMetadata.map((row) => row.slug));
-      turfPart = liveTurfs
-        .map((t) => {
-          const legacySlug = [t.name, t.id].filter(Boolean).map(slugifyServe).filter(Boolean).join("-");
-          const slug = t.slug || legacySlug;
-          if (t.slug ? !indexableSlugs.has(slug) : !Object.hasOwn(ROUTES, `/turf/${slug}`)) return "";
-          const lastmod = String(t.updated_at || "").slice(0, 10);
-          const img = t.image ? `<image:image><image:loc>${esc(/^https?:/i.test(t.image) ? t.image : ORIGIN + t.image)}</image:loc></image:image>` : "";
-          return `<url><loc>${esc(ORIGIN)}/turf/${esc(slug)}/</loc>${lastmod ? `<lastmod>${esc(lastmod)}</lastmod>` : ""}${img}</url>`;
-        })
-        .join("");
+
+  const liveSitemap = SEO_FLAGS.enabled && SEO_FLAGS.sitemapEnabled;
+
+  async function readSitemapRows(view, select, filters = {}) {
+    const rows = [];
+    const limit = 1000;
+    let after;
+    for (;;) {
+      const page = await fetchSeoPublic(view, new URLSearchParams({
+        select, order: "id.asc", limit: String(limit), ...filters,
+        ...(after !== undefined && { id: "gt." + after }),
+      }));
+      if (!Array.isArray(page)) throw new Error("Sitemap source unavailable: " + view);
+      if (!page.length) return rows;
+      rows.push(...page);
+      const next = page.at(-1)?.id;
+      if (next == null || next === after) throw new Error("Sitemap pagination stopped: " + view);
+      after = next;
     }
-    return `<?xml version="1.0" encoding="UTF-8"?>
-  <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${staticPart}${turfPart}
-  </urlset>`;
+  }
+
+  async function refreshSitemaps() {
+    const routes = Object.fromEntries(Object.entries(ROUTES).filter(([path]) => !isPrivate(path)));
+    const liveLandings = new Map();
+    if (liveSitemap) {
+      const [turfs, metadata, landings] = await Promise.all([
+        readSitemapRows("seo_public_turfs", "id,slug,name,city,address,sport_types,updated_at"),
+        readSitemapRows("seo_public_metadata", "id,entity_id,slug,seo_title,meta_description,canonical_url", { entity_type: "eq.turf" }),
+        SEO_FLAGS.landingPagesEnabled
+          ? readSitemapRows("seo_public_landing_pages", "id,route_path,is_indexable,status,listing_count")
+          : [],
+      ]);
+      const byTurf = new Map(metadata.map(row => [String(row.entity_id), row]));
+      for (const path of Object.keys(routes)) {
+        if (path.startsWith("/turf/")) delete routes[path];
+      }
+      for (const turf of turfs) {
+        const meta = byTurf.get(String(turf.id));
+        if (!turf.slug || !meta || meta.slug !== turf.slug || demoTurfs[turf.id] === turf.name) continue;
+        routes["/turf/" + turf.slug] = {
+          title: meta.seo_title, description: meta.meta_description,
+          canonical: meta.canonical_url,
+          lastmod: turf.updated_at,
+        };
+      }
+      for (const landing of landings) {
+        const path = landing.route_path?.replace(/\/+$/, "");
+        if (!path || !/^\/(?:turfs\/[a-z0-9-]+(?:\/[a-z0-9-]+)?|sports\/[a-z0-9-]+\/[a-z0-9-]+)$/.test(path)) continue;
+        const [, directory, first, second] = path.split("/");
+        const city = directory === "sports" ? second : first;
+        const venues = (landing.is_indexable && landing.status === "approved" && landing.listing_count > 1)
+          ? turfs.filter(turf => demoTurfs[turf.id] !== turf.name && slugifyServe(turf.city) === city && (
+              directory === "sports" ? turf.sport_types?.some(sport => slugifyServe(sport) === first)
+                : !second || (turf.address || "").toLowerCase().includes(second.replaceAll("-", " "))
+            ))
+          : [];
+        // The cricket pilot has its own sport-specific content and eligibility.
+        const existing = Object.hasOwn(routes, path) ? routes[path] : undefined;
+        if (venues.length < 2 || path === "/turfs/mumbai/andheri-east") {
+          if (existing && venues.length < 2) {
+            liveLandings.set(path, { ...existing, robots: "noindex" });
+            routes[path] = liveLandings.get(path);
+          }
+          continue;
+        }
+        const place = directory === "sports" ? venues[0].city
+          : [second?.replaceAll("-", " "), venues[0].city].filter(Boolean).join(", ");
+        const sport = directory === "sports"
+          ? venues[0].sport_types.find(label => slugifyServe(label) === first) : "Sports";
+        const heading = `${sport} Turfs in ${place}`;
+        const venueLinks = venues.flatMap(venue => venue.slug ? [[venue.name, `/turf/${venue.slug}`]] : []);
+        const page = {
+          title: `${heading} | PlayTurf`, h1: heading,
+          description: `Explore ${venues.length} venues in ${place}. Compare facilities and see booking details on PlayTurf.`,
+          sections: [{ h2: "Venues", body: venues.map(venue => [venue.name, venue.address].filter(Boolean).join(" · ")) }],
+          links: [["All turfs", "/turfs"], ...venueLinks],
+        };
+        liveLandings.set(path, page);
+        routes[path] = page;
+      }
+    }
+    return { files: buildSitemapFiles(ORIGIN, routes, SEO_CFG?.sitemapMaxUrlsPerFile), liveLandings };
+  }
+
+  async function getSitemaps() {
+    if (sitemapCache.snapshot && Date.now() < sitemapCache.expires) return sitemapCache.snapshot;
+    if (!coalesceSitemaps) {
+      const snapshot = await refreshSitemaps();
+      sitemapCache.snapshot = snapshot;
+      sitemapCache.expires = Date.now() + SITEMAP_TTL;
+      return snapshot;
+    }
+    if (!sitemapCache.pending) {
+      sitemapCache.pending = refreshSitemaps().then(snapshot => {
+        sitemapCache.snapshot = snapshot;
+        sitemapCache.expires = Date.now() + SITEMAP_TTL;
+        return snapshot;
+      }).finally(() => { sitemapCache.pending = undefined; });
+    }
+    return sitemapCache.pending;
   }
 
   const BOT_UA =
@@ -154,6 +212,7 @@ module.exports = function createSeoHandler({
   }
 
   function isPrivate(path_) {
+    if (PRIVATE_SPA_PATH.test(path_)) return true;
     return PRIVATE_PREFIXES.some((p) => path_ === p || (p.endsWith("/") ? path_.startsWith(p) : path_.startsWith(p + "/") || path_ === p));
   }
 
@@ -210,7 +269,11 @@ module.exports = function createSeoHandler({
         return `<section${id}>${heading ? `<h2>${escapeHtml(heading)}</h2>` : ""}${body}</section>`;
       })
       .join("\n");
-    const renderLink = ([label, href]) => `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`;
+    const renderLink = ([label, href]) => {
+      const normalized = href.startsWith("/") && !href.startsWith("//") && !/[.?#]/.test(href) && !href.endsWith("/")
+        ? href + "/" : href;
+      return `<li><a href="${escapeHtml(normalized)}">${escapeHtml(label)}</a></li>`;
+    };
     const headerLinks = (route.headerLinks || []).map(renderLink).join("");
     const links = [...(route.links || []), ...(route.externalLinks || [])]
       .map(renderLink)
@@ -225,52 +288,59 @@ module.exports = function createSeoHandler({
   </main>`;
   }
 
-  function legalSpaHtml(html, route, path_, robots) {
-    const canonical = `${ORIGIN}${path_}/`;
+  function routeHead(route, path_, robots) {
+    const canonical = normalizeCanonical(ORIGIN, pageUrl(ORIGIN, path_), route.canonical);
+    let image = new URL("/og-image.jpg", ORIGIN).href;
+    try {
+      const url = new URL(route.image || image, ORIGIN);
+      if (url.protocol === "https:" && !url.username && !url.password &&
+          !/\.(?:vercel\.app|workers\.dev|pages\.dev)$/.test(url.hostname)) image = url.href;
+    } catch {
+      // Retain the site sharing image when the listing image is malformed.
+    }
     const head = [
       `<title>${escapeHtml(route.title)}</title>`,
       `<meta name="description" content="${escapeHtml(route.description)}">`,
       `<meta name="robots" content="${escapeHtml(robots)}">`,
       `<link rel="canonical" href="${escapeHtml(canonical)}">`,
-      ...Object.entries({ "og:title": route.title, "og:description": route.description, "og:url": canonical })
+      ...Object.entries({
+        "og:title": route.ogTitle || route.title, "og:description": route.ogDescription || route.description,
+        "og:url": canonical, "og:image": image, "og:site_name": "PlayTurf",
+        "og:type": path_.startsWith("/blog/") ? "article" : "website",
+      })
         .map(([property, value]) => `<meta property="${property}" content="${escapeHtml(value)}">`),
-      `<meta name="twitter:title" content="${escapeHtml(route.title)}">`,
-      `<meta name="twitter:description" content="${escapeHtml(route.description)}">`,
+      `<meta name="twitter:card" content="summary_large_image">`,
+      `<meta name="twitter:title" content="${escapeHtml(route.twitterTitle || route.title)}">`,
+      `<meta name="twitter:description" content="${escapeHtml(route.twitterDescription || route.description)}">`,
+      `<meta name="twitter:image" content="${escapeHtml(image)}">`,
+      ...(route.jsonld || []).filter(Boolean).map(data =>
+        `<script type="application/ld+json" data-seo-page>${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`),
     ].join("\n  ");
+    return head;
+  }
+
+  function publicSpaHtml(html, route, path_, robots) {
+    const head = routeHead(route, path_, robots);
     return html.replace(/<title>[\s\S]*?<\/title>/i, "")
-      .replace(/<(?:meta|link)\b[^>]*(?:name|property|rel)="(?:description|robots|canonical|og:title|og:description|og:url|twitter:title|twitter:description)"[^>]*>/gi, "")
+      .replace(/<(?:meta|link)\b[^>]*(?:name|property|rel)="(?:description|robots|canonical|og:[^"]+|twitter:[^"]+)"[^>]*>/gi, "")
       .replace(/<noscript>(?:(?!<\/noscript>)[\s\S])*?JavaScript Required[\s\S]*?<\/noscript>/i, "")
       .replace("</head>", () => `${head}\n</head>`)
-      .replace('<div id="root"></div>', () => `<div id="root" data-static-legal><div class="mx-auto max-w-3xl space-y-4 p-6">${routeBody(route)}</div></div>`);
+      .replace('<div id="root"></div>', () => {
+        const indexPolicy = robots === "noindex, nofollow" ? "preview"
+          : robots.startsWith("noindex") && path_ !== "/" ? "excluded" : "default";
+        return `<div id="root" data-static-seo="${indexPolicy}"${route.legal ? " data-static-legal" : ""}><div class="mx-auto max-w-3xl space-y-4 p-6">${routeBody(route)}</div></div>`;
+      });
   }
 
   function toHtml(route, path_, { status = 200 } = {}) {
-    const robots = IS_PREVIEW ? "noindex, nofollow" : route.robots === "noindex" || isPrivate(path_) ? "noindex, follow" : "index, follow, max-image-preview:large";
-    // Phase 2: per-route canonical (from seo_metadata) overrides ORIGIN+path;
-    // per-route JSON-LD (built at build time from the shared builder) joins the
-    // Organization block. `</` is escaped so JSON can never close the script tag.
-    // Canonical trailing-slash policy (amendment 7): page paths end with "/",
-    // file paths don't — same rules as canonicalizeUrl in the shared builder.
-    const isFile = /\.[a-z0-9]{2,5}$/i.test(path_);
-    const canonicalHref = route.canonical || `${ORIGIN}${escapeHtml(path_)}${!isFile && !path_.endsWith("/") && path_ !== "/" ? "/" : ""}`;
-    const routeJsonLd = (route.jsonld || [])
-      .map((obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/<\//g, "<\\/")}</script>`)
-      .join("\n");
+    const robots = IS_PREVIEW ? "noindex, nofollow" : route.robots === "noindex" || route.includeInSitemap === false || isPrivate(path_) ? "noindex, follow" : "index, follow, max-image-preview:large";
     return `<!doctype html>
   <html lang="en">
   <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${escapeHtml(route.title)}</title>
-  <meta name="description" content="${escapeHtml(route.description)}">
-  <meta name="robots" content="${robots}">
-  <link rel="canonical" href="${escapeHtml(canonicalHref)}">
-  <meta property="og:title" content="${escapeHtml(route.title)}">
-  <meta property="og:description" content="${escapeHtml(route.description)}">
-  <meta property="og:url" content="${escapeHtml(canonicalHref)}">
-  <meta property="og:site_name" content="PlayTurf">
-  <script type="application/ld+json">${JSON.stringify(content.organization || {})}</script>
-  ${routeJsonLd}
+  ${routeHead(route, path_, robots)}
+  ${content.organization ? `<script type="application/ld+json">${JSON.stringify(content.organization).replace(/</g, "\\u003c")}</script>` : ""}
   <style>
     body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#070808;color:#e7eceb;line-height:1.6}
     main{max-width:760px;margin:0 auto;padding:2.5rem 1.25rem 4rem}
@@ -372,7 +442,7 @@ module.exports = function createSeoHandler({
     const path_ = normalizePath(requestUrl.pathname.replace(/\/+$/, "") || "/");
 
     // Finish sign-in on the origin that holds the PKCE verifier.
-    if (path_ === "/" && requestUrl.searchParams.get("code")) {
+    if (path_ === "/" && requestUrl.searchParams.get("code") && req.headers.host?.toLowerCase() !== "www.play-turf.in") {
       res.statusCode = 307;
       res.setHeader("Location", `/auth/callback/${requestUrl.search}`);
       res.setHeader("Cache-Control", "no-store");
@@ -383,7 +453,7 @@ module.exports = function createSeoHandler({
     // Only page requests reach this handler. Static assets and auth APIs stay
     // on the same host as the login pages that load them.
     const host = req.headers.host?.toLowerCase();
-    if (PUBLIC_SITE_ALIASES.has(host) && !isPrivate(path_.toLowerCase())) {
+    if (PUBLIC_SITE_ALIASES.has(host) && (host === "www.play-turf.in" || !isPrivate(path_.toLowerCase()))) {
       const canonical = new URL("https://play-turf.in");
       canonical.pathname = requestUrl.pathname;
       canonical.search = requestUrl.search;
@@ -421,28 +491,36 @@ module.exports = function createSeoHandler({
       res.end(body);
     };
 
-    // 0. Amendment 5: dynamic sitemap — cached at the CDN, refreshed hourly
-    //    without a deploy (DB read with 2s timeout; prebuild statics always kept).
-    if (path_ === "/sitemap.xml") {
-      let xml;
-      try {
-        xml = await buildSitemapXml();
-      } catch (err) {
-        console.error("[serve] sitemap build failed:", err && err.message);
-        xml = null;
+    if (path_ === "/sitemap.xml" || SITEMAP_PATH.test(path_)) {
+      res.setHeader("X-Robots-Tag", "noindex");
+      if (IS_PREVIEW) {
+        res.statusCode = 404;
+        res.setHeader("Cache-Control", "no-store");
+        return res.end();
       }
-      if (xml) {
+      if (requestUrl.pathname.endsWith("/")) {
+        res.statusCode = 308;
+        res.setHeader("Location", path_ + requestUrl.search);
+        return res.end();
+      }
+      try {
+        const xml = (await getSitemaps()).files.get(path_);
+        if (!xml) {
+          res.statusCode = 404;
+          res.setHeader("Cache-Control", "no-store");
+          return res.end();
+        }
         res.statusCode = 200;
         res.setHeader("Content-Type", "application/xml; charset=utf-8");
-        res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
-        res.setHeader("X-Robots-Tag", "noindex"); // sitemaps are not indexable pages
-        res.end(xml);
-        return;
+        res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=60");
+        return res.end(req.method === "HEAD" ? undefined : xml);
+      } catch (error) {
+        console.error("[serve] sitemap refresh failed:", error.message);
+        res.statusCode = 503;
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("Retry-After", "60");
+        return res.end();
       }
-      res.statusCode = 503;
-      res.setHeader("Retry-After", "60");
-      res.end();
-      return;
     }
 
     // 0.7 Phase 2: /turf/:slug — DB-backed metadata (engine-gated), 301/410
@@ -469,9 +547,10 @@ module.exports = function createSeoHandler({
           if (wantsMarkdown) return sendMarkdown(410, notFoundMarkdown(path_));
           return sendHtml(410, notFoundHtml(path_), "noindex");
         }
-        if (rd.reason === "resolved" && rd.to_path) {
+        const destination = rd.to_path?.replace(/\/+$/, "");
+        if (rd.reason === "resolved" && /^\/turf\/[a-z0-9-]+$/.test(destination) && destination !== path_) {
           res.statusCode = 301;
-          res.setHeader("Location", `${ORIGIN}${rd.to_path}/`);
+          res.setHeader("Location", `${ORIGIN}${destination}/${requestUrl.search}`);
           res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
           res.setHeader("X-Robots-Tag", "noindex");
           res.end();
@@ -494,22 +573,36 @@ module.exports = function createSeoHandler({
       const meta = metaRows && metaRows[0];
       const turf = turfRows && turfRows[0];
       if (turf) {
+        const demo = demoTurfs[turf.id] === turf.name;
         const citySlug = slugifyServe(turf.city || "");
+        const { buildTurfJsonLd, buildBreadcrumbJsonLd } = await import("../components/src/lib/seo-engine/jsonld.turf.shared.mjs");
+        const { turfMetadata } = await import("../components/src/lib/seo-engine/turf-metadata.shared.mjs");
+        const defaults = turfMetadata(turf);
+        const schemaOptions = { absoluteUrl: value => new URL(value, ORIGIN).href };
         const routeObj = {
-          title: meta?.seo_title || `${turf.name} | PlayTurf`,
-          description: meta?.meta_description || turf.description || `View booking details for ${turf.name} on PlayTurf.`,
-          h1: meta?.h1 || turf.name,
-          robots: meta?.robots_index ? "index" : "noindex",
+          title: meta?.seo_title?.trim() || defaults.title,
+          description: meta?.meta_description?.trim() || defaults.description,
+          h1: meta?.h1?.trim() || defaults.h1,
+          robots: meta?.robots_index && !demo ? "index" : "noindex",
+          nofollow: meta?.robots_follow === false,
           canonical: meta?.canonical_url,
-          jsonld: (ROUTES[path_] && ROUTES[path_].jsonld) || [],
+          image: meta?.og_image || turf.image,
+          ogTitle: meta?.og_title,
+          ogDescription: meta?.og_description,
+          twitterTitle: meta?.twitter_title,
+          twitterDescription: meta?.twitter_description,
+          jsonld: demo ? [] : [
+            buildTurfJsonLd(turf, [], schemaOptions),
+            buildBreadcrumbJsonLd([["Home", "/"], ["Turfs", "/turfs/"], [turf.name, path_ + "/"]], schemaOptions),
+          ],
           sections: [
-            { h2: "About this venue", body: turf.description || turf.name },
+            { h2: "About this venue", body: [turf.description || turf.name, turf.address].filter(Boolean) },
             { h2: "Facilities", body: turf.amenities || [] },
             { h2: "Supported sports", body: turf.sport_types || [] },
             {
               h2: "Booking",
               body: [
-                `Starting at ₹${turf.price_per_hour}/hour — 1-hour slots.`,
+                ...(Number(turf.price_per_hour) > 0 ? [`Hourly rate: ₹${turf.price_per_hour}.`] : []),
                 turf.timing ? `Open ${turf.timing}.` : "Timings as listed on the venue page.",
               ],
             },
@@ -517,20 +610,17 @@ module.exports = function createSeoHandler({
           links: [
             ["Homepage", "/"],
             ["All turfs", "/turfs"],
-            ...(citySlug ? [[`Turfs in ${turf.city}`, `/turfs/${citySlug}`]] : []),
+            ...(citySlug && Object.hasOwn(ROUTES, `/turfs/${citySlug}`) ? [[`Turfs in ${turf.city}`, `/turfs/${citySlug}`]] : []),
           ],
         };
         // Amendment 2: previews stay noindexed even for published metadata.
-        const robotsTag = IS_PREVIEW
-          ? "noindex, nofollow"
-          : routeObj.robots === "index"
-            ? "index, follow, max-image-preview:large"
-            : "noindex, follow";
+        const robotsTag = IS_PREVIEW ? "noindex, nofollow"
+          : [routeObj.robots, routeObj.nofollow ? "nofollow" : "follow",
+            ...(routeObj.robots === "index" ? ["max-image-preview:large"] : [])].join(", ");
         if (wantsMarkdown) return sendMarkdown(200, toMarkdown(routeObj, path_));
-        if (BOT_UA.test(ua)) return sendHtml(200, toHtml(routeObj, path_), robotsTag);
         try {
           const html = await getIndexHtml();
-          return sendHtml(200, html, robotsTag);
+          return sendHtml(200, publicSpaHtml(html, routeObj, path_, robotsTag), robotsTag);
         } catch (err) {
           return sendHtml(200, toHtml(routeObj, path_), robotsTag);
         }
@@ -542,19 +632,40 @@ module.exports = function createSeoHandler({
         "seo_public_turfs",
         new URLSearchParams({ select: "slug", id: `eq.${slug}` })
       );
-      if (legacy && legacy[0] && legacy[0].slug) {
+      if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(legacy?.[0]?.slug || "") && legacy[0].slug !== slug) {
         res.statusCode = 301;
-        res.setHeader("Location", `${ORIGIN}/turf/${legacy[0].slug}/`);
+        res.setHeader("Location", `${ORIGIN}/turf/${legacy[0].slug}/${requestUrl.search}`);
         res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
         res.setHeader("X-Robots-Tag", "noindex");
         res.end();
         return;
       }
-      // otherwise → real 404 below (pre-engine behaviour)
+      if (Array.isArray(turfRows) && Array.isArray(legacy)) {
+        const target = Object.hasOwn(content.venueAliases || {}, path_) && content.venueAliases[path_];
+        if (target && /^\/turf\/[a-z0-9-]+$/.test(target)) {
+          const rows = await fetchSeoPublic("seo_public_turfs", new URLSearchParams({
+            select: "slug", slug: `eq.${target.split("/").at(-1)}`,
+          }));
+          if (rows?.length) {
+            res.statusCode = 301;
+            res.setHeader("Location", `${ORIGIN}${target}/${requestUrl.search}`);
+            return res.end();
+          }
+        }
+        if (wantsMarkdown) return sendMarkdown(404, notFoundMarkdown(path_));
+        return sendHtml(404, notFoundHtml(path_), "noindex");
+      }
     }
 
     // 1. Real content route
-    const route = Object.hasOwn(ROUTES, path_) ? ROUTES[path_] : undefined;
+    let route = Object.hasOwn(ROUTES, path_) ? ROUTES[path_] : undefined;
+    if (liveSitemap && SEO_FLAGS.landingPagesEnabled && /^\/(?:turfs|sports)\//.test(path_)) {
+      try {
+        route = (await getSitemaps()).liveLandings.get(path_) || route;
+      } catch {
+        if (route) route = { ...route, robots: "noindex" };
+      }
+    }
     const aliases = content.venueAliases || {};
     if (!route && Object.hasOwn(aliases, path_)) {
       res.statusCode = 301;
@@ -565,15 +676,16 @@ module.exports = function createSeoHandler({
     if (route) {
       if (wantsMarkdown) return sendMarkdown(200, toMarkdown(route, path_));
       // Amendment 2: preview deployments are noindexed regardless of route.
+      const filteredHome = path_ === "/" && ["q", "city", "area", "sport", "amenity", "maxPrice", "minRating", "openNow", "nearby"].some(key =>
+        requestUrl.searchParams.has(key));
       const robotsTag = IS_PREVIEW
         ? "noindex, nofollow"
-        : route.robots === "noindex" || isPrivate(path_)
+        : filteredHome || route.robots === "noindex" || route.includeInSitemap === false || isPrivate(path_)
           ? "noindex, follow"
           : "index, follow, max-image-preview:large";
-      if (BOT_UA.test(ua)) return sendHtml(200, toHtml(route, path_), robotsTag);
       try {
         const html = await getIndexHtml();
-        return sendHtml(200, route.legal ? legalSpaHtml(html, route, path_, robotsTag) : html, robotsTag);
+        return sendHtml(200, publicSpaHtml(html, route, path_, robotsTag), robotsTag);
       } catch (err) {
         return sendHtml(200, toHtml(route, path_), robotsTag);
       }
@@ -581,7 +693,7 @@ module.exports = function createSeoHandler({
 
     // 2. Valid browser-only routes (private app pages)
     if (SPA_PATHS.has(path_) || path_ === "/index.html" ||
-        (isPrivate(path_) && (!isPrivateSpaRoute || isPrivateSpaRoute(path_)))) {
+        PRIVATE_SPA_PATH.test(path_)) {
       if (wantsMarkdown) return sendMarkdown(200, privateMarkdown(path_));
       const robotsTag = IS_PREVIEW ? "noindex, nofollow" : "noindex, follow";
       if (BOT_UA.test(ua)) {

@@ -109,9 +109,8 @@ describe("seo-engine canonical builder", () => {
 
   it("assertProductionOrigin fails production builds on *.vercel.app origins (amendment 2)", () => {
     const prodEnv = { NODE_ENV: "production", VITE_SITE_ORIGIN: "https://play-turf-git-main-x.vercel.app" };
-    expect(() => assertProductionOrigin(prodEnv)).toThrow(/real production domain/);
-    // custom domain passes
-    expect(assertProductionOrigin({ NODE_ENV: "production", VITE_SITE_ORIGIN: "https://playturf.in" })).toBe("https://playturf.in");
+    expect(() => assertProductionOrigin(prodEnv)).toThrow(/production requires VITE_SITE_ORIGIN/);
+    expect(assertProductionOrigin({ NODE_ENV: "production", VITE_SITE_ORIGIN: "https://play-turf.in" })).toBe("https://play-turf.in");
     // dev/preview builds never throw, even on vercel origins
     expect(assertProductionOrigin({ VITE_SITE_ORIGIN: "https://play-turf-git-main-x.vercel.app" })).toBe("https://play-turf-git-main-x.vercel.app");
     expect(assertProductionOrigin({ VERCEL_ENV: "preview", VITE_SITE_ORIGIN: "https://play-turf-git-main-x.vercel.app" }))

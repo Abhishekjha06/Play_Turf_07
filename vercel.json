@@ -14,6 +14,10 @@
       "destination": "/api/serve"
     },
     {
+      "source": "/sitemaps/:file",
+      "destination": "/api/serve"
+    },
+    {
       "source": "/((?!api/|assets/|.*\\.(?:js|css|svg|png|jpg|jpeg|gif|ico|webp|woff|woff2|ttf|otf|eot|json|xml|txt|webmanifest|map)).*)",
       "destination": "/api/serve"
     }
@@ -63,15 +67,6 @@
         {
           "key": "Service-Worker-Allowed",
           "value": "/"
-        }
-      ]
-    },
-    {
-      "source": "/sitemap.xml",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600, must-revalidate"
         }
       ]
     },

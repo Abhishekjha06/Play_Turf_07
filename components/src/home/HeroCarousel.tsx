@@ -197,7 +197,8 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
                 <motion.img
                   src={banner.image}
                   alt={banner.title}
-                  loading="lazy"
+                  loading={idx === 0 ? "eager" : "lazy"}
+                  fetchPriority={idx === 0 ? "high" : "auto"}
                   decoding="async"
                   draggable={false}
                   className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"

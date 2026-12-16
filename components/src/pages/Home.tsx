@@ -61,13 +61,14 @@ function LoadError({ message, retry }: { message: string; retry: () => void }) {
 }
 
 const Home = () => {
+  const [params] = useSearchParams();
   useSeo({
     title: `Book Sports Turfs & Tournaments Near You — ${SITE_NAME}`,
     description: "Find and book football grounds, cricket pitches, futsal and box-cricket turfs near you with live slot availability, real hourly rates and instant confirmation.",
     path: "/",
+    noindex: ["q", "city", "area", "sport", "amenity", "maxPrice", "minRating", "openNow", "nearby"].some(key => params.has(key)),
   });
 
-  const [params] = useSearchParams();
   const navigate = useNavigate();
   const q = params.get("q") || "";
   const nearby = params.get("nearby") === "1";
