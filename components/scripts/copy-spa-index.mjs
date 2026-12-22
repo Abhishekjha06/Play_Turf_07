@@ -31,8 +31,10 @@ fs.copyFileSync(distIndex, apiTarget);
 fs.rmSync(distIndex);
 
 // Vercel serves existing static files before rewrites. The SEO function
-// owns this URL on Vercel; ordinary builds keep the generated static sitemap.
+// owns the entire sitemap tree on Vercel. A static child can otherwise
+// override the matching child from the live index.
 fs.rmSync(path.join(path.dirname(distIndex), "sitemap.xml"), { force: true });
+fs.rmSync(path.join(path.dirname(distIndex), "sitemaps"), { recursive: true, force: true });
 
 // The compression plugin leaves precompressed siblings (index.html.br/.gz) —
 // without this, Vercel serves the .br binary at `/` instead of the function.

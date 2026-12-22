@@ -43,10 +43,14 @@ async function get(path, bot = false) {
 }
 
 async function readSitemap(path, root, item) {
-  const response = await get(path);
+  const [response, crawler] = await Promise.all([get(path), get(path, true)]);
   if (response.statusCode !== 200 || !/^application\/xml\b/i.test(response.headers["content-type"] || "")) {
     failures.push(`${path}: expected 200 application/xml, got ${response.statusCode}`);
     return [];
+  }
+  if (crawler.statusCode !== 200 || !/^application\/xml\b/i.test(crawler.headers["content-type"] || "") ||
+      crawler.body !== response.body) {
+    failures.push(`${path}: Googlebot did not receive the same 200 XML response`);
   }
   if (!base && readFileSync(new URL("." + path, publicDir), "utf8") !== response.body) {
     failures.push(`${path}: build output differs from the serving handler`);
@@ -95,15 +99,17 @@ for (const path of await readSitemap("/sitemap.xml", "sitemapindex", "sitemap"))
   }
 }
 for (const path of required) if (!publicUrls.has(path)) failures.push(`${path}: missing required public URL`);
-const robots = await get("/robots.txt");
-if (!robots.body.includes(`Sitemap: ${origin}/sitemap.xml`) || /^Disallow:\s*\/\s*$/m.test(robots.body)) {
-  failures.push("/robots.txt: invalid sitemap declaration or site-wide crawl block");
+const robotsResponses = await Promise.all([get("/robots.txt"), get("/robots.txt", true)]);
+for (const robots of robotsResponses) {
+  if (robots.statusCode !== 200 || !robots.body.split(/\r?\n/).includes(`Sitemap: ${origin}/sitemap.xml`) ||
+      /^Disallow:[ \t]*\/[ \t]*$/im.test(robots.body)) {
+    failures.push("/robots.txt: invalid sitemap declaration or site-wide crawl block");
+  }
 }
 
 if (!process.argv.includes("--sitemap-only")) {
   for (const path of publicUrls) {
-    const response = await get(path);
-    const crawler = await get(path, true);
+    const [response, crawler] = await Promise.all([get(path), get(path, true)]);
     if (response.statusCode !== 200 || crawler.statusCode !== 200 ||
         [response, crawler].some(result => /noindex/i.test(result.headers["x-robots-tag"]))) {
       failures.push(`${path}: sitemap URL returns a redirect, error or noindex`);

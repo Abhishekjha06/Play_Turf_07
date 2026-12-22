@@ -73,6 +73,10 @@ module.exports = function createSeoHandler({
   }
 
   const liveSitemap = SEO_FLAGS.enabled && SEO_FLAGS.sitemapEnabled;
+  const staticRoutes = Object.fromEntries(Object.entries(ROUTES).filter(([path]) => !isPrivate(path)));
+  const fallbackRoutes = Object.fromEntries(Object.entries(staticRoutes).filter(([path]) =>
+    !/^\/(?:turf|turfs|sports)\//.test(path)
+  ));
 
   async function readSitemapRows(view, select, filters = {}) {
     const rows = [];
@@ -93,12 +97,14 @@ module.exports = function createSeoHandler({
   }
 
   async function refreshSitemaps() {
-    const routes = Object.fromEntries(Object.entries(ROUTES).filter(([path]) => !isPrivate(path)));
+    const routes = { ...staticRoutes };
     const liveLandings = new Map();
     if (liveSitemap) {
       const [turfs, metadata, landings] = await Promise.all([
         readSitemapRows("seo_public_turfs", "id,slug,name,city,address,sport_types,updated_at"),
-        readSitemapRows("seo_public_metadata", "id,entity_id,slug,seo_title,meta_description,canonical_url", { entity_type: "eq.turf" }),
+        readSitemapRows("seo_public_metadata", "id,entity_id,slug,seo_title,meta_description,canonical_url", {
+          entity_type: "eq.turf", robots_index: "eq.true",
+        }),
         SEO_FLAGS.landingPagesEnabled
           ? readSitemapRows("seo_public_landing_pages", "id,route_path,is_indexable,status,listing_count")
           : [],
@@ -491,9 +497,9 @@ module.exports = function createSeoHandler({
       res.end(body);
     };
 
-    if (path_ === "/sitemap.xml" || SITEMAP_PATH.test(path_)) {
+    if (path_ === "/sitemap.xml" || path_ === "/sitemaps" || path_.startsWith("/sitemaps/")) {
       res.setHeader("X-Robots-Tag", "noindex");
-      if (IS_PREVIEW) {
+      if (IS_PREVIEW || (path_ !== "/sitemap.xml" && !SITEMAP_PATH.test(path_))) {
         res.statusCode = 404;
         res.setHeader("Cache-Control", "no-store");
         return res.end();
@@ -503,16 +509,27 @@ module.exports = function createSeoHandler({
         res.setHeader("Location", path_ + requestUrl.search);
         return res.end();
       }
+      let degraded = false;
       try {
-        const xml = (await getSitemaps()).files.get(path_);
+        let files;
+        try {
+          files = (await getSitemaps()).files;
+        } catch (error) {
+          console.error("[serve] sitemap refresh failed:", error.message);
+          degraded = true;
+          files = buildSitemapFiles(ORIGIN, fallbackRoutes, SEO_CFG?.sitemapMaxUrlsPerFile);
+        }
+        const xml = files.get(path_);
         if (!xml) {
-          res.statusCode = 404;
+          res.statusCode = degraded ? 503 : 404;
           res.setHeader("Cache-Control", "no-store");
+          if (degraded) res.setHeader("Retry-After", "60");
           return res.end();
         }
         res.statusCode = 200;
         res.setHeader("Content-Type", "application/xml; charset=utf-8");
-        res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=60");
+        res.setHeader("Cache-Control", degraded ? "public, max-age=0, s-maxage=30"
+          : "public, max-age=0, s-maxage=300, stale-while-revalidate=60");
         return res.end(req.method === "HEAD" ? undefined : xml);
       } catch (error) {
         console.error("[serve] sitemap refresh failed:", error.message);

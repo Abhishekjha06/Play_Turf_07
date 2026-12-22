@@ -23,13 +23,36 @@ describe("SEO serving and sitemap index", () => {
   it("splits pages and omits alternate canonicals, noindex pages and invented timestamps", () => {
     const files = buildSitemapFiles(origin, {
       "/": home,
-      "/about": { ...home, lastmod: "2026-01-31" },
+      "/about": { ...home, lastmod: "2026-01-31", canonical: "https://preview.vercel.app/about/" },
       "/other": { ...home, canonical: origin + "/about/" },
       "/turfs/empty": { ...home, includeInSitemap: false },
+      "/admin/dashboard": home,
+      "/client": home,
+      "/payments/receipt": home,
     }, 1);
     expect([...files.keys()]).toEqual(["/sitemaps/pages.xml", "/sitemaps/pages-2.xml", "/sitemap.xml"]);
     expect(files.get("/sitemaps/pages.xml")).not.toContain("lastmod");
     expect(files.get("/sitemaps/pages-2.xml")).toContain("<lastmod>2026-01-31</lastmod>");
+    expect(files.get("/sitemaps/pages-2.xml")).toContain(`<loc>${origin}/about/</loc>`);
+  });
+
+  it("keeps core sitemap XML available during a cold Supabase outage", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 503 }));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const serve = handler({
+      content: { routes: { "/": home, "/turf/old-venue": home, "/turfs/old-city": home } },
+      seoConfig: { origin, flags: { enabled: true, sitemapEnabled: true } },
+      env: { SUPABASE_URL: "https://fixture.example", SUPABASE_ANON_KEY: "sb_publishable_fixture" },
+    });
+    const index = await request(serve, "/sitemap.xml", "Googlebot");
+    expect(index.statusCode).toBe(200);
+    expect(index.headers.get("content-type")).toContain("application/xml");
+    expect(index.headers.get("cache-control")).toContain("s-maxage=30");
+    expect(index.body).toContain("/sitemaps/pages.xml");
+    expect(index.body).not.toMatch(/(?:turfs|cities)\.xml/);
+    expect((await request(serve, "/sitemaps/pages.xml")).statusCode).toBe(200);
+    expect((await request(serve, "/sitemaps/turfs.xml")).headers.get("retry-after")).toBe("60");
+    expect((await request(serve, "/sitemaps/unknown.xml")).statusCode).toBe(404);
   });
 
   it("serves identical content before JS, excludes filters and preserves a www redirect query", async () => {

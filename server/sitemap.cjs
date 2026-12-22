@@ -36,6 +36,7 @@ function pageGroup(path) {
 }
 
 function sitemapExclusion(origin, path, route) {
+  if (/^\/(?:account|admin|api|auth|avatar|booking|bookings|checkout|client|forgot-password|login|luxury\/theme|more|owner|payments?|receipts?|signup|theme)(?:\/|$)/.test(path)) return "private route";
   if (route.robots === "noindex" || route.includeInSitemap === false) return "noindex";
   if (!/^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/.test(path)) return "invalid path";
   if (!route.title?.trim() || !route.description?.trim()) return "missing metadata";

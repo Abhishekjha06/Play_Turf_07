@@ -7,12 +7,7 @@
   "regions": ["bom1", "sin1", "hkg1"],
 
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/sitemap.xml" },
-    { "source": "/robots.txt", "destination": "/robots.txt" },
-    { "source": "/manifest.webmanifest", "destination": "/manifest.webmanifest" },
-    { "source": "/sw.js", "destination": "/sw.js" },
-    { "source": "/offline.html", "destination": "/offline.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!sitemaps(?:/|$)|.*\\.[^/]+$).*)", "destination": "/index.html" }
   ],
 
   "headers": [
