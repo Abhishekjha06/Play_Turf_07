@@ -19,11 +19,12 @@ export function BottomNav() {
   return (
       <>
         <div
+          className="md:hidden"
           style={{ height: "calc(7rem + env(safe-area-inset-bottom, 0px))" }}
           aria-hidden
         />
         <nav
-          className="fixed bottom-0 left-1/2 -translate-x-1/2 z-40 w-full max-w-[480px] md:max-w-[640px] lg:max-w-[min(94vw,1600px)] flex items-center justify-between"
+          className="fixed bottom-0 left-1/2 -translate-x-1/2 z-40 flex w-full max-w-[480px] items-center justify-between md:relative md:left-auto md:z-auto md:mt-8 md:max-w-none md:translate-x-0 md:rounded-b-[2rem]"
           style={{
             height: "auto",
             minHeight: "66px",

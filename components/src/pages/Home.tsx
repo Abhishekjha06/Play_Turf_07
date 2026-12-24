@@ -106,8 +106,10 @@ const Home = () => {
   const bannersQuery = useQuery({ queryKey: ["home", "banners"], queryFn: api.listBanners, retry: false });
   const offersQuery = useQuery({ queryKey: ["home", "offers"], queryFn: () => getOffers(10), retry: false });
   const allTurfs = venuesQuery.data ?? [];
-  const popular = allTurfs.filter((turf) => turf.is_popular).sort((a, b) => b.rating - a.rating).slice(0, 4);
-  const near = allTurfs.filter((turf) => turf.is_nearby).slice(0, 10);
+  const popular = allTurfs.filter((turf) => turf.is_popular)
+    .sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id)).slice(0, 4);
+  const near = allTurfs.filter((turf) => turf.is_nearby)
+    .sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id)).slice(0, 10);
   const [upcoming, setUpcoming] = useState<Booking[]>([]);
   const [locating, setLocating] = useState(false);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -378,7 +380,7 @@ const Home = () => {
         )}
       </AnimatePresence>
 
-      <footer className="border-t border-border px-5 pb-28 pt-6">
+      <footer className="border-t border-border px-5 py-6">
         <LegalLinks />
       </footer>
       <BottomNav />

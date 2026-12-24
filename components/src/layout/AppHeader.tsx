@@ -4,8 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { MascotAvatar } from "@/ui/MascotAvatar";
 import { CoolThemeToggle } from "@/ui/CoolThemeToggle";
 import { useState, useEffect, useMemo, useCallback } from "react";
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
-import { fadeSlideDown } from "@/lib/motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -19,7 +18,7 @@ const BANNER_ROTATE_MS = 5000;
 export function AppHeader({ withEventBanners = false }: { withEventBanners?: boolean }) {
   const { user } = useAuth();
 
-  return <CollapsingHeader user={user} withEventBanners={withEventBanners} />;
+  return <HeaderContent user={user} withEventBanners={withEventBanners} />;
 }
 
 import {
@@ -33,37 +32,18 @@ import {
   type NotificationCategory
 } from "@/lib/notifications";
 
-/* ─── Collapsing Header ─────────────────────────────────────────────── */
-
-function CollapsingHeader({
+function HeaderContent({
   user,
   withEventBanners,
 }: {
   user: any;
   withEventBanners?: boolean;
 }) {
-  const { scrollY } = useScroll();
   const navigate = useNavigate();
 
   // Header gradient + accent come from the active theme's tokens. The header
   // keeps its dark cinematic look in BOTH themes (white artwork is a constant).
   const bgGradient = "var(--header-gradient)";
-
-  // Interpolate header height from 300px down to 80px over a scroll distance of 220px
-  const headerHeight = useTransform(scrollY, [0, 220], [300, 80]);
-  
-  // Scale logo from 1.0 down to 0.85
-  const logoScale = useTransform(scrollY, [0, 220], [1.0, 0.85]);
-  
-  // Fade out greeting, subtitle, and search bar
-  const greetingOpacity = useTransform(scrollY, [0, 100], [1, 0]);
-  const searchBarOpacity = useTransform(scrollY, [0, 140], [1, 0]);
-  const waveOpacity = useTransform(scrollY, [0, 150], [0.08, 0]);
-  const logoSubtitleOpacity = useTransform(scrollY, [0, 80], [1, 0]);
-
-  // Translate elements up as we scroll (search bar scrolls away with content)
-  const greetingY = useTransform(scrollY, [0, 220], [0, -100]);
-  const searchBarY = useTransform(scrollY, [0, 220], [0, -180]);
 
   // Event banner backdrop (Home only, via withEventBanners): rotating
   // admin-uploaded PNGs render behind the header content as its background.
@@ -238,16 +218,9 @@ const markAllNotificationsAsRead = useCallback(() => {
 
   return (
     <>
-      <motion.header
-        variants={fadeSlideDown}
-        initial="hidden"
-        animate="visible"
-        className="fixed top-0 md:top-4 left-1/2 w-full max-w-[480px] md:max-w-[640px] lg:max-w-[min(94vw,1600px)] md:rounded-t-[2rem] z-40 overflow-hidden"
-        style={{
-          height: headerHeight,
-          x: "-50%",
-          background: bgGradient,
-        }}
+      <header
+        className="relative isolate overflow-hidden md:rounded-t-[2rem]"
+        style={{ background: bgGradient }}
         data-testid="app-header"
       >
         {/* Event banner backdrop — pure background artwork, content renders above it */}
@@ -272,7 +245,7 @@ const markAllNotificationsAsRead = useCallback(() => {
         {!hasEventBanners && (
         <motion.svg
           className="absolute inset-0 w-full h-full pointer-events-none"
-          style={{ opacity: waveOpacity }}
+          style={{ opacity: 0.08 }}
           viewBox="0 0 480 280"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
@@ -296,8 +269,7 @@ const markAllNotificationsAsRead = useCallback(() => {
         )}
 
         {/* Main container */}
-        <div className="relative z-10 h-full flex flex-col justify-between px-5 pt-4 pb-5">
-          {/* Top row: logo + actions (remains visible in collapsed header) */}
+        <div className="relative z-10 flex flex-col gap-4 px-5 pt-4 pb-5">
           <div className="flex items-center justify-between h-[48px] min-h-[48px]">
             <Link
               to="/"
@@ -308,10 +280,7 @@ const markAllNotificationsAsRead = useCallback(() => {
               className="leading-tight origin-left"
               data-testid="header-logo"
             >
-              <motion.div
-                style={{ scale: logoScale, transformOrigin: "left center" }}
-                className="flex flex-col justify-center"
-              >
+              <div className="flex flex-col justify-center">
                 <h1
                   className="text-3xl"
                   style={{
@@ -325,19 +294,18 @@ const markAllNotificationsAsRead = useCallback(() => {
                   Play
                   <span style={{ color: "hsl(var(--primary))" }}>Turf</span>
                 </h1>
-                <motion.p
+                <p
                   className="text-xs"
                   style={{
                     letterSpacing: "0.2em",
                     color: "rgba(255,255,255,0.55)",
                     textTransform: "uppercase",
                     marginTop: "2px",
-                    opacity: logoSubtitleOpacity,
                   }}
                 >
                   BookMySports
-                </motion.p>
-              </motion.div>
+                </p>
+              </div>
             </Link>
 
             <div className="flex items-center gap-2.5">
@@ -396,10 +364,7 @@ const markAllNotificationsAsRead = useCallback(() => {
           </div>
 
           {/* Greeting + Subtitle */}
-          <motion.div
-            style={{ opacity: greetingOpacity, y: greetingY }}
-            className="flex flex-col justify-center my-3 select-none pointer-events-none"
-          >
+          <div className="flex flex-col justify-center select-none pointer-events-none">
             <p
               className="text-sm"
               style={{
@@ -416,18 +381,14 @@ const markAllNotificationsAsRead = useCallback(() => {
                 Find your perfect turf
               </p>
             </div>
-          </motion.div>
+          </div>
 
           {/* Search Bar */}
-          <motion.div
-            style={{ opacity: searchBarOpacity, y: searchBarY }}
-            className="w-full"
-          >
+          <div className="w-full">
             <HeaderSearchBar />
-          </motion.div>
+          </div>
         </div>
-      </motion.header>
-      <div style={{ height: "300px" }} aria-hidden />
+      </header>
 
       {/* Notifications Drawer */}
       <AnimatePresence>

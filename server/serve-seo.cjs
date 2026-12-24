@@ -14,11 +14,9 @@ module.exports = function createSeoHandler({
   // (generated from the single config source); agent-content.origin is the
   // pre-engine fallback.
   const ORIGIN = (SEO_CFG && SEO_CFG.origin) || content.origin || "https://play-turf.in";
-  const PUBLIC_SITE_ALIASES = new Set([
-    "www.play-turf.in",
-    "play-turf-abhishekjha06s-projects.vercel.app",
-    "play-turf-git-main-abhishekjha06s-projects.vercel.app",
-  ]);
+  const { productionOrigin, productionAliases } = require("../components/src/config/site-aliases.json");
+  const PUBLIC_SITE_ALIASES = new Set(productionAliases);
+  const AUTH_CONTINUATION_PATHS = new Set(["/auth/callback", "/auth/reset-password", "/auth/accept-terms"]);
   const SEO_FLAGS = (SEO_CFG && SEO_CFG.flags) || { enabled: false, sitemapEnabled: false, redirectsEnabled: false };
 
   // Amendment 2: preview deployments are noindexed at the edge. Preview = a
@@ -456,11 +454,11 @@ module.exports = function createSeoHandler({
       return;
     }
 
-    // Only page requests reach this handler. Static assets and auth APIs stay
-    // on the same host as the login pages that load them.
+    // Start new visits and sign-ins on the public domain. In-flight auth
+    // pages on the Vercel hosts still need their original browser storage.
     const host = req.headers.host?.toLowerCase();
-    if (PUBLIC_SITE_ALIASES.has(host) && (host === "www.play-turf.in" || !isPrivate(path_.toLowerCase()))) {
-      const canonical = new URL("https://play-turf.in");
+    if (PUBLIC_SITE_ALIASES.has(host) && (host === "www.play-turf.in" || !AUTH_CONTINUATION_PATHS.has(path_.toLowerCase()))) {
+      const canonical = new URL(productionOrigin);
       canonical.pathname = requestUrl.pathname;
       canonical.search = requestUrl.search;
       res.statusCode = 308;

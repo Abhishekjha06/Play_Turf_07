@@ -9,6 +9,7 @@ export async function getOffers(limit = 10): Promise<Offer[]> {
           .select("*")
           .eq("is_active", true)
           .order("created_at", { ascending: false })
+          .order("id", { ascending: true })
           .limit(limit)
     );
     if (error) throw error;

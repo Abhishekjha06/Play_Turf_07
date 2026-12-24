@@ -28,8 +28,10 @@ import { trackEvent, identifyUser } from "@/lib/analytics";
 
 const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }) => {
   const navigate = useNavigate();
-  const { pathname, state } = useLocation();
-  const returnTo = safeAuthReturn(state?.from);
+  const { pathname, search, state } = useLocation();
+  const params = new URLSearchParams(search);
+  const retryingCallback = params.get("auth") === "retry";
+  const returnTo = safeAuthReturn(state?.from ?? (retryingCallback ? params.get("next") : undefined));
   const usingPhone = method === "phone";
   const methodLink = "flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold text-soft hover:bg-white/5 aria-[current=true]:bg-primary/15 aria-[current=true]:text-foreground";
   useSeo({
@@ -51,6 +53,10 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }
   useEffect(() => {
     trackEvent("Login Started");
   }, []);
+
+  useEffect(() => {
+    if (retryingCallback) toast.error("Could not finish signing in. Please start sign-in again.");
+  }, [retryingCallback]);
 
   // Resend-confirmation cooldown countdown; interval cleans itself up when it hits 0.
   useEffect(() => {

@@ -164,8 +164,21 @@ describe("edge fallback: no 500s when Supabase env is missing (owner round-2 ite
     expect(r.headers["cache-control"]).toBe("no-store");
   });
 
-  it.each(["/bookings/", "/login/", "/auth/callback/?code=test"])("serves %s on the Vercel alias", async path => {
+  it.each(["/bookings/?tab=upcoming", "/login/", "/login/password/", "/signup/", "/forgot-password/", "/auth/email/register/"])("moves %s to the public site before sign-in", async path => {
     const r = await serve(path, BROWSER_UA, NO_ENV, "play-turf-abhishekjha06s-projects.vercel.app");
+    expect(r.status).toBe(308);
+    expect(r.headers.location).toBe(`https://play-turf.in${path}`);
+  });
+
+  it.each(["/auth/callback/?code=test", "/auth/reset-password/", "/auth/accept-terms/"])("serves in-flight auth page %s on the Vercel alias", async path => {
+    const r = await serve(path, BROWSER_UA, NO_ENV, "play-turf-abhishekjha06s-projects.vercel.app");
+    expect(r.status).toBe(200);
+    expect(r.headers.location).toBeUndefined();
+    expect(r.headers["x-robots-tag"]).toContain("noindex");
+  });
+
+  it("keeps sign-in on an independent preview host", async () => {
+    const r = await serve("/login/", BROWSER_UA, { ...NO_ENV, VERCEL_ENV: "preview" }, "isolated-preview.vercel.app");
     expect(r.status).toBe(200);
     expect(r.headers.location).toBeUndefined();
     expect(r.headers["x-robots-tag"]).toContain("noindex");

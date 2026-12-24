@@ -6,6 +6,7 @@ import { getUser, refreshUser } from "@/lib/auth";
 import { takeOAuthReturn } from "@/lib/oauth-return";
 import { prepareSignInProfile } from "@/lib/session-profile";
 import { hasCurrentTerms, termsAcceptancePath } from "@/lib/terms-acceptance";
+import { productionAliases, productionOrigin } from "@/config/site-aliases.json";
 
 export default function AuthCallbackRoute() {
   const navigate = useNavigate();
@@ -53,6 +54,13 @@ export default function AuthCallbackRoute() {
         const returnTo = destination ?? "/";
         redirectUrl = needsAcceptance ? termsAcceptancePath(returnTo) : returnTo;
       } catch {
+        if (productionAliases.includes(window.location.hostname)) {
+          const login = new URL("/login/", productionOrigin);
+          login.searchParams.set("auth", "retry");
+          if (destination) login.searchParams.set("next", destination);
+          window.location.replace(login.href);
+          return;
+        }
         toast.error("Could not finish signing in. Please start sign-in again.");
       }
       navigate(redirectUrl, { replace: true, state: redirectUrl === "/login" ? { from: destination } : undefined });
