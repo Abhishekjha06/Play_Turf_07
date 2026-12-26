@@ -1,8 +1,8 @@
-import { getSupabase, withTimeout } from "@/lib/supabase";
+import { getPublicSupabase, getSupabase, withTimeout } from "@/lib/supabase";
 import { type Offer } from "@/data/seed";
 
 export async function getOffers(limit = 10): Promise<Offer[]> {
-    const supabase = await getSupabase();
+    const supabase = getPublicSupabase();
     const { data, error } = await withTimeout(
         supabase
           .from("offers")

@@ -39,6 +39,12 @@ Password recovery uses Supabase’s dedicated PKCE recovery link. The reset form
 
 The Turnstile secret belongs in Supabase Auth. The Resend SMTP password belongs in Supabase SMTP settings. `BOOKING_FROM_EMAIL` is reserved for a future booking email workflow.
 
+### Production verification
+
+On December 26, Chrome showed that the production email-code form had no Turnstile widget and disabled **Send code**. The deployed app displays that state when `VITE_TURNSTILE_SITE_KEY` is unset. An `OPTIONS` request to `https://play-turf.in/api/email-otp/` with origin `https://play-turf.in` also returned `503`. In the current handler, an allowed preflight returns `204` before feature flags, Redis, or Supabase requests are checked. Check that `APP_URL` is set to `https://play-turf.in` and any extra allowed origins are valid URLs.
+
+After updating Production variables and redeploying, repeat the preflight and submit an empty JSON object to the endpoint with the same origin. Expect `204` for the preflight and `400` with `invalid` for the empty object. Neither probe sends an email. Then use a controlled test inbox in Chrome to confirm the security widget loads, an email code arrives, verification creates a session, and the browser remains on `play-turf.in`.
+
 For a Cloudflare Pages frontend, set `VITE_EMAIL_OTP_API_ORIGIN=https://play-turf-abhishekjha06s-projects.vercel.app` in Pages and include the Pages origin in `APP_URL` or `EMAIL_OTP_ALLOWED_ORIGINS` on Vercel. The frontend uses `/api/email-otp/` with the trailing slash expected by Vercel. If you use a different API hostname, add it to `connect-src` in the frontend's Content Security Policy.
 
 ### Supabase Auth, Resend and Turnstile

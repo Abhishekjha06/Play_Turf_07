@@ -23,6 +23,20 @@ export function getRecoveryAccessToken() {
 
 let _client: SupabaseClient | null = null;
 let _initPromise: Promise<SupabaseClient> | null = null;
+let publicClient: SupabaseClient | undefined;
+
+/** Public catalog queries always run with the same role, even after sign-in. */
+export function getPublicSupabase(): SupabaseClient {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    throw new Error("Supabase is not configured for the public catalog.");
+  }
+  publicClient ??= createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    // The SDK falls back to the public key and does not initialize Auth.
+    accessToken: async () => null,
+    global: { fetch: (input, options) => fetch(input, { ...options, cache: "no-store" }) },
+  });
+  return publicClient;
+}
 
 /**
  * Get or create the singleton Supabase client with optimized settings:

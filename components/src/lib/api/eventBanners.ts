@@ -1,4 +1,4 @@
-import { getSupabase, withTimeout } from "../supabase";
+import { getPublicSupabase, withTimeout } from "../supabase";
 
 export type EventBannerStatus = "active" | "inactive";
 
@@ -21,7 +21,7 @@ const TABLE = "event_banners";
  */
 export async function listActiveEventBanners(): Promise<EventBanner[]> {
   try {
-    const supabase = await getSupabase();
+    const supabase = getPublicSupabase();
     const { data, error } = await withTimeout(
       supabase
         .from(TABLE)
@@ -29,6 +29,7 @@ export async function listActiveEventBanners(): Promise<EventBanner[]> {
         .eq("status", "active")
         .order("display_order", { ascending: true })
         .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
     );
     if (error) throw error;
     return (data || []) as EventBanner[];

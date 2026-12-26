@@ -2,7 +2,7 @@ import {
   type Turf,
   type Review,
 } from "@/data/seed";
-import { getSupabase, withTimeout } from "../supabase";
+import { getPublicSupabase, getSupabase, withTimeout } from "../supabase";
 import { uid } from "./core";
 import {
   type RecommendationCandidate,
@@ -50,7 +50,7 @@ export async function listTurfs(opts: {
   openNow?: boolean;
   userLocation?: { lat: number; lng: number };
 } = {}): Promise<Turf[]> {
-  const supabase = await getSupabase();
+  const supabase = getPublicSupabase();
   // SEO amendment 1 + owner round-2 req 1: archived / pending_approval turfs
   // must never surface on public surfaces (00-audit.md §5.9). STRICT by
   // default — a failing status-filtered read throws (see the try/catch below;
