@@ -404,7 +404,8 @@ export async function listReviewStats(): Promise<Map<string, { avg: number; coun
   if (_reviewStatsCache && Date.now() - _reviewStatsCache.at < REVIEW_STATS_TTL) {
     return _reviewStatsCache.data;
   }
-  const supabase = await getSupabase();
+  // Venue cards should only count reviews visible to the public.
+  const supabase = getPublicSupabase();
   const out = new Map<string, { avg: number; count: number }>();
   const { data, error } = await supabase.from('reviews').select('turf_id, rating');
   if (!error) {

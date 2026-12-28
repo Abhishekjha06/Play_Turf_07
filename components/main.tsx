@@ -1,4 +1,5 @@
 import { createRoot, hydrateRoot } from "react-dom/client";
+import { isSupabasePublicKey } from "@/lib/supabase-public-key";
 import AppWrapper from "./src/components/AppWrapper";
 import "./index.css";
 
@@ -61,11 +62,12 @@ initGA4();
 const MISSING_ENVS: string[] = [];
 if (!import.meta.env.VITE_SUPABASE_URL) MISSING_ENVS.push("VITE_SUPABASE_URL");
 if (!import.meta.env.VITE_SUPABASE_ANON_KEY) MISSING_ENVS.push("VITE_SUPABASE_ANON_KEY");
+const validPublicKey = isSupabasePublicKey(import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Root element not found");
 
-if ((hasSeoFallback || hasLegalFallback) && (MISSING_ENVS.length > 0 || !import.meta.env.VITE_SUPABASE_ANON_KEY?.startsWith("eyJ"))) {
+if ((hasSeoFallback || hasLegalFallback) && (MISSING_ENVS.length > 0 || !validPublicKey)) {
   // Keep the useful initial HTML when the interactive app is unavailable.
 } else if (MISSING_ENVS.length > 0) {
   rootElement.innerHTML = `
@@ -83,30 +85,13 @@ if ((hasSeoFallback || hasLegalFallback) && (MISSING_ENVS.length > 0 || !import.
   `;
   console.error("Missing env vars:", MISSING_ENVS);
 } else {
-  // Key-format diagnostics are computed unconditionally (the wrong-key error
-  // page below needs them) but only PRINTED in dev — never log env details
-  // to production visitors' consoles.
-  const url = import.meta.env.VITE_SUPABASE_URL;
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-  const keyPrefix = key?.slice(0, 20) + "..." || "undefined";
-  const isJwt = key?.startsWith("eyJ") || false;
-
-  if (import.meta.env.DEV) {
-    console.log("[ENV DEBUG] VITE_SUPABASE_URL:", url);
-    console.log("[ENV DEBUG] VITE_SUPABASE_ANON_KEY prefix:", keyPrefix);
-    console.log("[ENV DEBUG] Is JWT format (starts with eyJ):", isJwt);
-  }
-
-  // If key is NOT in JWT format (eyJ...), show a warning
-  if (!isJwt) {
+  if (!validPublicKey) {
     rootElement.innerHTML = `
       <div style="padding:2rem;font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
         <h1 style="color:#fbbf24;font-size:1.5rem;margin-bottom:1rem">⚠️ Wrong API Key Format</h1>
-        <p style="margin-bottom:1rem;max-width:500px">Your <code>VITE_SUPABASE_ANON_KEY</code> is set, but it's not the correct key.</p>
-        <p style="margin-bottom:0.5rem"><strong>Current value starts with:</strong> <code style="background:#1e293b;padding:0.25rem;border-radius:4px">${keyPrefix}</code></p>
-        <p style="margin-bottom:1.5rem;color:#f87171"><strong>It should start with:</strong> <code style="background:#1e293b;padding:0.25rem;border-radius:4px">eyJhbG...</code></p>
+        <p style="margin-bottom:1rem;max-width:500px"><code>VITE_SUPABASE_ANON_KEY</code> requires a Supabase publishable key or a legacy anon key.</p>
         <p style="color:#94a3b8;font-size:0.875rem;max-width:500px;margin-bottom:1rem">
-          Go to Supabase → Project Settings → API → copy the <strong>anon</strong> key (not publishable key).
+          Go to Supabase → Project Settings → API Keys → copy the <strong>publishable key</strong>.
         </p>
         <p style="color:#94a3b8;font-size:0.875rem;max-width:500px">
           Then paste it in Vercel: <code>VITE_SUPABASE_ANON_KEY</code> → Save → Redeploy.
