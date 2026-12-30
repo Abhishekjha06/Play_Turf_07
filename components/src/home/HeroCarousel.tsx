@@ -1,5 +1,7 @@
+import { MotionImage } from '@/ui/OptimizedImage';
 import { useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { HERO_SIZES } from '@/lib/responsive-image.shared.mjs';
 import { Link } from "react-router-dom";
 import type { Banner } from "@/data/seed";
 import { ArrowRight } from "lucide-react";
@@ -26,6 +28,11 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [selected, setSelected] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [autoplayStopped, setAutoplayStopped] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const [loadedSlides, setLoadedSlides] = useState(() => new Set([0]));
+  useEffect(() => { setLoadedSlides(previous => new Set([...previous, selected])); }, [selected]);
   const lastInteractionRef = useRef(0);
   const suppressClickRef = useRef(false);
   const dragState = useRef<{ startX: number; startScrollLeft: number; moved: boolean } | null>(null);
@@ -70,9 +77,10 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
       if (!el) return;
       lastInteractionRef.current = Date.now();
       const clamped = Math.max(0, Math.min(index, banners.length - 1));
-      el.scrollTo({ left: clamped * el.clientWidth, behavior: "smooth" });
+      setLoadedSlides(previous => new Set([...previous, clamped]));
+      el.scrollTo({ left: clamped * el.clientWidth, behavior: reducedMotion ? "auto" : "smooth" });
     },
-    [banners.length],
+    [banners.length, reducedMotion],
   );
 
   const goPrev = useCallback(
@@ -86,16 +94,17 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
 
   /* ── Autoplay: 4.5s, wraps, pauses when hidden or right after manual navigation ── */
   useEffect(() => {
-    if (banners.length <= 1 || paused) return;
+    if (banners.length <= 1 || paused || autoplayStopped || focused || reducedMotion) return;
     const t = setInterval(() => {
       if (Date.now() - lastInteractionRef.current < MANUAL_GRACE_MS) return;
       const el = scrollerRef.current;
       if (!el) return;
       const target = selected >= banners.length - 1 ? 0 : selected + 1;
+      setLoadedSlides(previous => new Set([...previous, target]));
       el.scrollTo({ left: target * el.clientWidth, behavior: "smooth" });
     }, AUTOPLAY_MS);
     return () => clearInterval(t);
-  }, [banners.length, paused, selected]);
+  }, [banners.length, paused, selected, autoplayStopped, focused, reducedMotion]);
 
   /* ── Mouse drag-to-scroll (touch swiping is native via scroll-snap) ── */
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -167,7 +176,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
   return (
     <motion.section
       className="px-4 mt-4 outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
-      initial={{ opacity: 0, y: 16 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       data-testid="hero-carousel"
@@ -175,6 +184,10 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
       aria-label="Featured banners"
       tabIndex={0}
       onKeyDown={onKeyDown}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
+      onMouseEnter={() => setFocused(true)}
+      onMouseLeave={() => setFocused(false)}
     >
       <div className="relative">
         {/* Native scroll-snap viewport — swipe (touch) and drag (mouse) surface */}
@@ -194,8 +207,10 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
             return (
               <div key={banner.id} data-testid="hero-slide" className="relative h-full w-full shrink-0 grow-0 basis-full snap-center overflow-hidden">
                 {/* Background image with subtle zoom that restarts when the slide becomes active */}
-                <motion.img
+                {loadedSlides.has(idx) && <MotionImage
                   src={banner.image}
+                  sizes={HERO_SIZES}
+                  width={1600} height={900}
                   alt={banner.title}
                   loading={idx === 0 ? "eager" : "lazy"}
                   fetchPriority={idx === 0 ? "high" : "auto"}
@@ -203,15 +218,15 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
                   draggable={false}
                   className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
                   initial={{ scale: 1 }}
-                  animate={{ scale: idx === selected ? 1.04 : 1 }}
+                  animate={{ scale: !reducedMotion && idx === selected ? 1.04 : 1 }}
                   transition={{ duration: 4.5, ease: "linear" }}
-                />
+                />}
                 {/* Token-driven scrim — adapts to the active theme */}
                 <div className="absolute inset-0 bg-gradient-overlay" />
 
                 {/* Badge */}
                 <motion.span
-                  initial={{ opacity: 0, x: -12 }}
+                  initial={false}
                   animate={{ opacity: idx === selected ? 1 : 0, x: idx === selected ? 0 : -12 }}
                   transition={{ delay: 0.2, duration: 0.4 }}
                   className="absolute top-4 left-4 inline-flex items-center px-3 py-1 rounded-full bg-primary/15 border border-primary/45 text-primary text-[10px] font-bold uppercase tracking-wider z-10"
@@ -221,7 +236,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
 
                 {/* Content */}
                 <motion.div
-                  initial={{ opacity: 0, y: 14 }}
+                  initial={false}
                   animate={{ opacity: idx === selected ? 1 : 0, y: idx === selected ? 0 : 14 }}
                   transition={{ delay: 0.15, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                   className="absolute bottom-4 left-4 right-4 z-20 flex flex-col"
@@ -238,9 +253,10 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
                     <motion.div whileTap={{ scale: 0.93 }} whileHover={{ scale: 1.03 }}>
                       <Link
                         to={banner.cta_link}
+                        tabIndex={idx === selected ? 0 : -1}
                         onClick={handleCtaClick}
                         draggable={false}
-                        className="inline-flex items-center gap-1.5 bg-gradient-neon text-primary-foreground font-bold rounded-full px-5 py-2 text-xs shadow-neon"
+                        className="inline-flex min-h-11 items-center gap-1.5 bg-gradient-neon text-primary-foreground font-bold rounded-full px-5 py-2 text-xs shadow-neon"
                         data-testid="hero-cta"
                       >
                         {banner.cta_text}{" "}
@@ -256,7 +272,11 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
 
       </div>
 
-      {banners.length > 1 && <HeroDots count={banners.length} selected={selected} onSelect={scrollToIndex} />}
+      {banners.length > 1 && <div className="flex items-center justify-center">
+        <HeroDots count={banners.length} selected={selected} onSelect={scrollToIndex} />
+        {!reducedMotion && <button type="button" className="min-h-11 min-w-11 px-2 text-xs text-foreground" aria-pressed={autoplayStopped}
+          onClick={() => setAutoplayStopped(value => !value)}>{autoplayStopped ? 'Play' : 'Pause'}<span className="sr-only"> slideshow</span></button>}
+      </div>}
     </motion.section>
   );
 }
@@ -272,23 +292,20 @@ function HeroDots({
   onSelect: (index: number) => void;
 }) {
   return (
-    <div className="flex items-center justify-center gap-1.5 mt-3" role="tablist">
+    <div className="flex items-center justify-center" role="group" aria-label="Choose featured banner">
       {Array.from({ length: count }).map((_, idx) => (
         <motion.button
           key={idx}
           type="button"
-          role="tab"
-          aria-selected={idx === selected}
+          aria-pressed={idx === selected}
           aria-label={`Slide ${idx + 1}`}
           onClick={() => onSelect(idx)}
-          animate={{ width: idx === selected ? "28px" : "6px" }}
-          transition={{ type: "spring", stiffness: 400, damping: 28 }}
-          className="h-1.5 rounded-full transition-colors duration-300"
-          style={{
+          className="h-11 w-11 flex items-center justify-center"
+        ><span className="block h-1.5 w-7 rounded-full transition-transform" style={{
+            transform: `scaleX(${idx === selected ? 1 : 0.22})`,
             background: idx === selected ? "hsl(var(--primary))" : "hsl(var(--foreground-muted))",
             boxShadow: idx === selected ? "0 0 8px hsl(var(--primary) / 0.50)" : "none",
-          }}
-        />
+          }} /></motion.button>
       ))}
     </div>
   );

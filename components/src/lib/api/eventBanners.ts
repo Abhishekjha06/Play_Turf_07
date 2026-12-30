@@ -25,7 +25,7 @@ export async function listActiveEventBanners(): Promise<EventBanner[]> {
     const { data, error } = await withTimeout(
       supabase
         .from(TABLE)
-        .select("*")
+        .select("id,title,image_url,status,display_order,created_at")
         .eq("status", "active")
         .order("display_order", { ascending: true })
         .order("created_at", { ascending: true })
@@ -34,7 +34,6 @@ export async function listActiveEventBanners(): Promise<EventBanner[]> {
     if (error) throw error;
     return (data || []) as EventBanner[];
   } catch (e) {
-    console.warn("event_banners unavailable:", e);
-    return [];
+    throw Object.assign(new Error("Event banners could not be loaded. Verify the event_banners migration and public schema permissions."), { cause: e });
   }
 }

@@ -1,23 +1,21 @@
-import posthog from "posthog-js";
-import * as Sentry from "@sentry/react";
+import { monitoringReady } from './monitoring';
 
 export const trackEvent = (eventName: string, properties?: Record<string, any>) => {
-  if (typeof posthog !== "undefined" && (posthog as any).__loaded) {
-    posthog.capture(eventName, properties);
-  }
+  void monitoringReady().then(({ posthog }) => posthog?.capture(eventName, properties));
 };
 
 export const identifyUser = (userId: string, properties?: Record<string, any>) => {
-  posthog.identify(userId, properties);
-  Sentry.setUser({ id: userId, ...properties });
+  void monitoringReady().then(({ posthog, sentry }) => {
+    posthog?.identify(userId, properties);
+    sentry?.setUser({ id: userId, ...properties });
+  });
 };
 
 export const resetAnalyticsUser = () => {
-  posthog.reset();
-  Sentry.setUser(null);
+  void monitoringReady().then(({ posthog, sentry }) => { posthog?.reset(); sentry?.setUser(null); });
 };
 
 export const logError = (error: unknown, context?: Record<string, any>) => {
   console.error(error, context);
-  Sentry.captureException(error, { extra: context });
+  void monitoringReady().then(({ sentry }) => sentry?.captureException(error, { extra: context }));
 };

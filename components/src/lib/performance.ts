@@ -215,11 +215,5 @@ export function initPerformanceOptimizations() {
     injectPreconnect(origin, origin.includes("gstatic"));
   });
 
-  // Prefetch likely next routes
-  deferUntilInteractive(() => {
-    const likelyRoutes = ["/tournaments", "/open-games", "/offers"];
-    likelyRoutes.forEach((route) => {
-      prefetchResource(route, "document");
-    });
-  });
+
 }

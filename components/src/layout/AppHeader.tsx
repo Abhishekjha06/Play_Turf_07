@@ -1,3 +1,4 @@
+import { OptimizedImage, MotionImage } from '@/ui/OptimizedImage';
 import { Bell, MapPin, Search, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
@@ -8,7 +9,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import type { EventBanner } from "@/lib/api/eventBanners";
+import { useQuery } from "@tanstack/react-query";
 import { useSlotAlertNotifications } from "@/hooks/use-slot-alert-notifications";
 import { getSupabase } from "@/lib/supabase";
 
@@ -49,24 +50,11 @@ function HeaderContent({
   // admin-uploaded PNGs render behind the header content as its background.
   // Error-tolerant — while supabase_event_banners.sql hasn't been run yet,
   // the themed gradient + wave show exactly as before.
-  const [eventBanners, setEventBanners] = useState<EventBanner[]>([]);
+  const { data: eventBanners = [] } = useQuery({
+    queryKey: ['event-banners'], queryFn: api.listEventBanners, enabled: !!withEventBanners,
+    staleTime: 60000, retry: false, retryOnMount: false, refetchOnReconnect: false,
+  });
   const [bannerIndex, setBannerIndex] = useState(0);
-
-  useEffect(() => {
-    if (!withEventBanners) return;
-    let cancelled = false;
-    api
-      .listEventBanners()
-      .then((data) => {
-        if (!cancelled) setEventBanners(data);
-      })
-      .catch(() => {
-        /* banner table not provisioned — gradient fallback */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [withEventBanners]);
 
   useEffect(() => {
     if (eventBanners.length < 2) return;
@@ -226,7 +214,7 @@ const markAllNotificationsAsRead = useCallback(() => {
         {/* Event banner backdrop — pure background artwork, content renders above it */}
         {hasEventBanners &&
           eventBanners.map((banner, i) => (
-            <motion.img
+            <MotionImage
               key={banner.id}
               src={banner.image_url}
               alt=""
@@ -595,7 +583,7 @@ const markAllNotificationsAsRead = useCallback(() => {
               {/* Banner */}
               {selectedNotifForDetail.bannerImage && (
                 <div className="w-full h-40 rounded-2xl overflow-hidden border border-border bg-panel-2">
-                  <img src={selectedNotifForDetail.bannerImage} alt="Banner" className="w-full h-full object-cover" />
+                  <OptimizedImage src={selectedNotifForDetail.bannerImage} alt="Banner" className="w-full h-full object-cover" />
                 </div>
               )}
 

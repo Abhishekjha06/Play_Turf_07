@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-11-27T17:51:35.943Z",
+ "generatedAt": "2026-12-30T16:51:35.067Z",
  "origin": "https://play-turf.in",
  "flags": {
   "enabled": false,
@@ -7,7 +7,7 @@
   "landingPagesEnabled": false,
   "sitemapEnabled": false,
   "redirectsEnabled": false,
-  "allowUnfilteredTurfsFallback": true,
+  "allowUnfilteredTurfsFallback": false,
   "ratingMarkupEnabled": false,
   "gscEnabled": false
  },

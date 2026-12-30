@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Trophy, MapPin, Calendar, Users, ChevronLeft, ChevronRight } from "lucide-react";
@@ -275,7 +276,7 @@ function TournamentCard({
         data-testid={`tournament-${t.id}`}
       >
         <div className="relative h-44">
-          <img
+          <OptimizedImage
             src={t.image}
             alt={t.name}
             loading="lazy"

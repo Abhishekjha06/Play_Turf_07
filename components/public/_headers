@@ -10,7 +10,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: accelerometer=(), autoplay=(self), camera=(), encrypted-media=(), fullscreen=(self), geolocation=(self), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(self), speaker=(), sync-xhr=(), usb=(), vr=()
   Cross-Origin-Embedder-Policy: credentialless
-  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
   Cross-Origin-Resource-Policy: cross-origin
   Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'unsafe-inline' 'unsafe-eval' https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googletagmanager.com https://*.posthog.com https://*.sentry.io; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://images.unsplash.com https://images.pexels.com https://api.dicebear.com https://compulsory-red-bcsumray.edgeone.dev https://*.supabase.co https://*.storage.googleapis.com https://*.googleusercontent.com https://*.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https://play-turf-abhishekjha06s-projects.vercel.app https://*.supabase.co wss://*.supabase.co https://*.googleapis.com https://*.posthog.com https://*.sentry.io; frame-src 'self' blob: https://challenges.cloudflare.com https://*.google.com; manifest-src 'self'; media-src 'self' https://*.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;
 

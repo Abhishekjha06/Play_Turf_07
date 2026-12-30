@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import demoTurfs from "@/config/seo-demo-turfs.json";
 import { turfMetadata } from "@/lib/seo-engine/turf-metadata.shared.mjs";
 import { bookingPolicy } from "@/lib/booking-policy.shared.mjs";
@@ -446,7 +447,8 @@ const TurfDetail = () => {
       ["location", locationRef],
       ["nearby", nearbyRef],
     ];
-    const onScroll = () => {
+    let frame = 0;
+    const updateScroll = () => {
       let current = "overview";
       for (const [id, ref] of targets) {
         if (ref.current && ref.current.getBoundingClientRect().top <= 120) current = id;
@@ -461,9 +463,10 @@ const TurfDetail = () => {
         setNavPinned(navMarkerRef.current.getBoundingClientRect().top <= 0);
       }
     };
+    const onScroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(updateScroll); };
     window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+    updateScroll();
+    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(frame); };
   }, [turf]);
 
   // ── Booking quick-pick date (passed as ?date= to the booking flow) ──
@@ -538,10 +541,13 @@ const TurfDetail = () => {
           <CarouselContent className="h-full ml-0">
             {headerImages.map((src, idx) => (
               <CarouselItem key={idx} className="relative h-full pl-0">
-                <img
+                <OptimizedImage
                   src={src}
                   alt={`${turf.name} ${idx + 1}`}
-                  loading="lazy"
+                  loading={idx === 0 ? "eager" : "lazy"}
+                  fetchPriority={idx === 0 ? "high" : "auto"}
+                  width={1600} height={900}
+                  sizes="(min-width: 1703px) 1600px, (min-width: 1024px) 94vw, (min-width: 768px) 640px, (min-width: 480px) 480px, 100vw"
                   decoding="async"
                   className="h-full w-full object-cover"
                 />

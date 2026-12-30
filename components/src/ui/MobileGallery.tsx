@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import React, { useState, useEffect } from "react";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/ui/carousel";
 import { cn } from "@/lib/utils";
@@ -15,9 +16,9 @@ export function MobileGallery({ images, altPrefix = "Gallery Image" }: MobileGal
     if (!api) return;
     
     setCurrent(api.selectedScrollSnap());
-    api.on("select", () => {
-      setCurrent(api.selectedScrollSnap());
-    });
+    const onSelect = () => setCurrent(api.selectedScrollSnap());
+    api.on("select", onSelect);
+    return () => { api.off("select", onSelect); };
   }, [api]);
 
   if (!images || images.length === 0) return null;
@@ -33,8 +34,9 @@ export function MobileGallery({ images, altPrefix = "Gallery Image" }: MobileGal
           {images.map((src, i) => (
             <CarouselItem key={i} className="pl-3 basis-[88%]">
               <div className="relative overflow-hidden rounded-[20px] h-[240px] shadow-sm bg-panel-2 border border-white/5">
-                <img 
+                <OptimizedImage
                   src={src} 
+                  sizes="(min-width: 1024px) 83vw, (min-width: 768px) 563px, 88vw"
                   alt={`${altPrefix} ${i + 1}`} 
                   loading="lazy" 
                   decoding="async" 
@@ -51,13 +53,11 @@ export function MobileGallery({ images, altPrefix = "Gallery Image" }: MobileGal
         {images.map((_, i) => (
           <button
             key={i}
-            className={cn(
-              "rounded-full transition-all duration-300",
-              current === i ? "w-5 h-1.5 bg-primary shadow-neon" : "w-1.5 h-1.5 bg-foreground/20 hover:bg-foreground/40"
-            )}
+            className="h-11 w-11 flex items-center justify-center"
             onClick={() => api?.scrollTo(i)}
             aria-label={`Go to slide ${i + 1}`}
-          />
+            aria-pressed={current === i}
+          ><span className={cn("block h-1.5 w-5 rounded-full transition-transform", current === i ? "bg-primary scale-x-100" : "bg-foreground/40 scale-x-[0.3]")} /></button>
         ))}
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import { memo } from "react";
 import type { Booking } from "@/data/seed";
 import { Calendar, Clock, Copy } from "lucide-react";
@@ -101,8 +102,9 @@ export const BookingRow = memo(function BookingRow({
           ...cardStyle
         }}
         data-testid={`booking-row-${booking.id}`}>
-        <img
+        <OptimizedImage
           src={booking.turf_image}
+          sizes="56px" maxWidth={240} width={56} height={56}
           alt={booking.turf_name}
           loading="lazy"
           decoding="async" className="h-14 w-14 rounded-xl object-cover flex-shrink-0 border border-[hsl(var(--color-border-default))]"

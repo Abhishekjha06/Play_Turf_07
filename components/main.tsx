@@ -27,10 +27,10 @@ function sendToAnalytics(metric: { name: string; value: number; id: string; delt
   }
 
   // Send to analytics in production (configure your endpoint)
-  if (!hasLegalFallback && import.meta.env.PROD && "sendBeacon" in navigator) {
+  if (!hasLegalFallback && import.meta.env.PROD && import.meta.env.VITE_VITALS_ENDPOINT && "sendBeacon" in navigator) {
     try {
       navigator.sendBeacon(
-        "/api/vitals",
+        import.meta.env.VITE_VITALS_ENDPOINT,
         JSON.stringify({
           ...metric,
           url: window.location.href,
@@ -150,16 +150,3 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
       });
   });
 }
-
-// ── Prefetch visible links on hover ───────────────────────────
-document.addEventListener("mouseover", (e) => {
-  const target = e.target as HTMLElement;
-  const link = target.closest("a[href^='/']") as HTMLAnchorElement | null;
-  if (link && !link.hasAttribute("data-prefetched")) {
-    link.setAttribute("data-prefetched", "true");
-    const prefetchLink = document.createElement("link");
-    prefetchLink.rel = "prefetch";
-    prefetchLink.href = link.href;
-    document.head.appendChild(prefetchLink);
-  }
-});

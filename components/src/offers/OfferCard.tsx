@@ -1,3 +1,4 @@
+import { MotionImage } from '@/ui/OptimizedImage';
 import { Link } from "react-router-dom";
 import type { Offer } from "@/data/seed";
 import { motion } from "framer-motion";
@@ -35,8 +36,9 @@ export function OfferCard({ offer, index = 0 }: { offer: Offer; index?: number }
         style={{ border: "1px solid hsl(var(--border))", boxShadow: "var(--shadow-card)" }}
         data-testid={`offer-${offer.id}`}
       >
-        <motion.img
+        <MotionImage
           src={offer.image}
+          sizes="(min-width: 360px) 288px, 80vw" width={288} height={144}
           alt={offer.title}
           loading="lazy"
           decoding="async"
@@ -53,7 +55,7 @@ export function OfferCard({ offer, index = 0 }: { offer: Offer; index?: number }
             {offer.badge}
           </span>
           <div>
-            <h4 className="font-semibold leading-tight text-sm text-white">{offer.title}</h4>
+            <h3 className="font-semibold leading-tight text-sm text-white">{offer.title}</h3>
             <p className="line-clamp-1 mt-0.5 text-xs text-white/75">{offer.subtitle}</p>
             <p className="mt-1 font-bold text-base" style={{ color: "var(--l-badge-text)" }}>
               {offer.discount} OFF

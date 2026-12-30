@@ -8,7 +8,7 @@ const items = [
   { to: "/", label: "Home", icon: Home, testid: "nav-home" },
   { to: "/bookings", label: "Bookings", icon: CalendarCheck, testid: "nav-bookings" },
   { to: "/open-games", label: "Open Games", icon: Users, testid: "nav-open-games" },
-  { to: "/more", label: "More", icon: MoreHorizontal, testid: "nav-more" },
+  { to: "/more", label: "Account", icon: MoreHorizontal, testid: "nav-more" },
 ];
 
 export function BottomNav() {
@@ -129,7 +129,7 @@ function NavItem({
 
       <span
         className={cn("text-[11px] tracking-wide whitespace-nowrap", active ? "font-bold" : "font-medium")}
-        style={{ color: active ? "hsl(var(--color-primary))" : "hsl(var(--color-text-tertiary))", letterSpacing: "0.03em" }}
+        style={{ color: active ? "hsl(var(--primary))" : "hsl(var(--color-text-tertiary))", letterSpacing: "0.03em" }}
       >
         {label}
       </span>

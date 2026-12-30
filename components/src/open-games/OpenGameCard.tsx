@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import { memo, useState } from "react";
 import { motion } from "framer-motion";
 import {
@@ -135,7 +136,7 @@ const getSportIcon = (sport: string, className?: string) => {
 
 /* Play Turf Logo */
 const PlayTurfLogo = ({ className = "w-7 h-7" }: { className?: string }) => (
-  <img src={playTurfLogo} alt="Play Turf" className={className} style={{ objectFit: "contain" }} />
+  <OptimizedImage src={playTurfLogo} alt="Play Turf" className={className} style={{ objectFit: "contain" }} />
 );
 
 /* ── Skeleton Shimmer Card ───────────────────────────────────── */
@@ -246,7 +247,7 @@ export const OpenGameCard = memo(function OpenGameCard({
          ═══════════════════════ */}
       <div className="relative h-32 bg-black overflow-hidden">
         <div className="absolute inset-0">
-          <img
+          <OptimizedImage
             src={turfImage}
             alt={game.venue}
             loading="lazy"
@@ -299,7 +300,7 @@ export const OpenGameCard = memo(function OpenGameCard({
             <div className="flex items-center -space-x-2">
               {visiblePlayers.map((p, idx) => (
                 <div key={idx} className="w-6 h-6 rounded-full border border-white/10 overflow-hidden" style={{ zIndex: visiblePlayers.length - idx }}>
-                  <img src={p.avatar} alt={p.name} className="w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).src = "https://api.dicebear.com/7.x/initials/svg?seed=" + encodeURIComponent(p.name); }} />
+                  <OptimizedImage src={p.avatar} alt={p.name} className="w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).src = "https://api.dicebear.com/7.x/initials/svg?seed=" + encodeURIComponent(p.name); }} />
                 </div>
               ))}
             </div>

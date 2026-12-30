@@ -1,6 +1,7 @@
-﻿import React, { lazy, Suspense, Profiler } from "react";
+﻿import React, { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import { toast } from "sonner";
 
 import { Toaster as Sonner } from "@/ui/sonner";
@@ -12,7 +13,12 @@ import { GA4RouteTracker } from "@/components/GA4RouteTracker";
 import { LuxuryThemeProvider, useLuxuryTheme } from "@/luxury/LuxuryThemeProvider";
 
 const ThemeSelect = lazy(() => import("@/pages/ThemeSelect"));
-const Home = lazy(() => import("@/pages/Home"));
+import Home from "@/pages/Home";
+const ScoreRoomHome = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({ default: m.ScoreRoomHome })));
+const CreateRoomWizard = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({ default: m.CreateRoomWizard })));
+const JoinRoom = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({ default: m.JoinRoom })));
+const MultiplayerLobby = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({ default: m.MultiplayerLobby })));
+const LiveCricketScoreboard = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({ default: m.LiveCricketScoreboard })));
 const TurfDetail = lazy(() => import("@/pages/TurfDetail"));
 const Booking = lazy(() => import("@/pages/Booking"));
 const BookingDetail = lazy(() => import("@/pages/BookingDetail"));
@@ -105,6 +111,7 @@ function ThemedToaster() {
 export default function App() {
   return (
     <GlobalErrorBoundary>
+      <MotionConfig reducedMotion="user">
       <LuxuryThemeProvider>
         <QueryClientProvider client={queryClient}>
           <TooltipProvider>
@@ -156,6 +163,11 @@ export default function App() {
                       <Route path="/auth/callback" element={<AuthCallbackRoute />} />
                       <Route path="/auth/accept-terms" element={<AcceptTerms />} />
                       <Route path="/more" element={<More />} />
+                      <Route path="/score-room" element={<ScoreRoomHome />} />
+                      <Route path="/score-room/create" element={<CreateRoomWizard />} />
+                      <Route path="/score-room/join" element={<JoinRoom />} />
+                      <Route path="/score-room/:id" element={<MultiplayerLobby />} />
+                      <Route path="/score-room/:id/live" element={<LiveCricketScoreboard />} />
                       <Route path="/avatar" element={<ChooseAvatar />} />
                       <Route path="/theme" element={<ThemeSelect />} />
                       <Route path="/luxury/theme" element={<ThemeSelect />} />
@@ -169,6 +181,7 @@ export default function App() {
           </TooltipProvider>
         </QueryClientProvider>
       </LuxuryThemeProvider>
+    </MotionConfig>
     </GlobalErrorBoundary>
   );
 }

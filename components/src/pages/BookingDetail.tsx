@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import { useSeo } from "@/hooks/use-seo";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
@@ -275,7 +276,7 @@ const BookingDetail = () => {
                         transition={{ delay: 0.05 }}
                     >
                         <Link to={`/turf/${booking.turf_id}`} className="flex items-center gap-3 card-panel rounded-2xl p-3 pressable">
-                            <img
+                            <OptimizedImage
                                 src={booking.turf_image}
                                 alt={booking.turf_name}
                                 loading="lazy"

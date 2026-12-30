@@ -1,6 +1,6 @@
 const { buildSitemapFiles, normalizeCanonical, pageUrl, SITEMAP_PATH } = require("./sitemap.cjs");
 const demoTurfs = require("../components/src/config/seo-demo-turfs.json");
-const PRIVATE_SPA_PATH = /^\/(?:login(?:\/password)?|signup|forgot-password|bookings|avatar|theme|luxury\/theme|more|auth\/(?:callback|accept-terms|email\/(?:login|register)|phone\/login|reset-password)|account\/(?:email|phone)|booking\/(?:new\/)?[^/]+)$/;
+const PRIVATE_SPA_PATH = /^\/(?:login(?:\/password)?|signup|forgot-password|bookings|avatar|theme|luxury\/theme|more|score-room(?:\/.*)?|auth\/(?:callback|accept-terms|email\/(?:login|register)|phone\/login|reset-password)|account\/(?:email|phone)|booking\/(?:new\/)?[^/]+)$/;
 const SITEMAP_TTL = 5 * 60 * 1000;
 
 /** Shared SEO and SPA routing for the Vercel function and Cloudflare Worker. */
@@ -48,6 +48,27 @@ module.exports = function createSeoHandler({
     }
   }
   const SB_ANON = publicKey(env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY);
+  async function withHomeBanners(html) {
+    if (!SB_URL || !SB_ANON) return html;
+    // Short-lived public content only; never cache bookings or authenticated data.
+    if (!sitemapCache.banners || Date.now() - sitemapCache.banners.at > 60000) {
+      sitemapCache.bannerRequest ||= fetchSeoPublic('banners', new URLSearchParams({
+        select: 'id,title,highlight,subtitle,image,badge,cta_text,cta_link,order', order: 'order.asc,id.asc',
+      })).then(rows => {
+        if (Array.isArray(rows)) sitemapCache.banners = { rows, at: Date.now() };
+        return rows;
+      }).finally(() => { delete sitemapCache.bannerRequest; });
+      await sitemapCache.bannerRequest;
+    }
+    const rows = sitemapCache.banners?.rows;
+    if (!Array.isArray(rows)) return html;
+    const { responsiveImage, HERO_SIZES } = await import('../components/src/lib/responsive-image.shared.mjs');
+    const image = rows[0]?.image && responsiveImage(rows[0].image, HERO_SIZES);
+    const escape = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const preload = image ? `<link rel="preload" as="image" fetchpriority="high" href="${escape(image.src)}"${image.crossOrigin ? ' crossorigin="anonymous"' : ''}${image.srcSet ? ` imagesrcset="${escape(image.srcSet)}" imagesizes="${escape(image.sizes)}"` : ''}>` : '';
+    const data = JSON.stringify(rows).replace(/</g, '\\u003c');
+    return html.replace('<!-- HOME_BANNER_PRELOAD -->', `${preload}<script id="home-banners" type="application/json">${data}</script>`);
+  }
   async function fetchSeoPublic(view, qs) {
     if (!SB_URL || !SB_ANON) return null;
     try {
@@ -700,7 +721,8 @@ module.exports = function createSeoHandler({
           : "index, follow, max-image-preview:large";
       try {
         const html = await getIndexHtml();
-        return sendHtml(200, publicSpaHtml(html, route, path_, robotsTag), robotsTag);
+        const prepared = path_ === '/' && !filteredHome ? await withHomeBanners(html) : html;
+        return sendHtml(200, publicSpaHtml(prepared, route, path_, robotsTag), robotsTag);
       } catch (err) {
         return sendHtml(200, toHtml(route, path_), robotsTag);
       }

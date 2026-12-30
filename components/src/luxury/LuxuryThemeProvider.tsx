@@ -153,26 +153,26 @@ export const THEMES: Record<LuxuryThemeId, LuxuryTheme> = {
         hsl: {
             background: "210 40% 96%",    // #F1F5F9
             foreground: "222 47% 11%",    // #0F172A
-            foregroundSoft: "215 16% 47%", // #64748B
-            foregroundMuted: "215 20% 65%",
+            foregroundSoft: "215 20% 40%", // #64748B
+            foregroundMuted: "215 20% 40%",
             panel: "214 32% 91%",          // #E2E8F0
             panel2: "0 0% 100%",           // #FFFFFF
             panel3: "210 40% 98%",
             card: "0 0% 100%",             // #FFFFFF
             cardForeground: "222 47% 11%",
-            primary: "177 77% 40%",        // #14B8B0
+            primary: "177 77% 25%",        // #14B8B0
             primaryForeground: "0 0% 100%",
             primaryGlow: "177 77% 40%",
-            accent: "177 77% 40%",
+            accent: "177 77% 25%",
             accentForeground: "0 0% 100%",
             muted: "214 32% 91%",
-            mutedForeground: "215 16% 47%",
+            mutedForeground: "215 20% 40%",
             border: "214 32% 91%",         // #E2E8F0
             input: "0 0% 100%",
             ring: "177 77% 40%",
             gradientBg: "linear-gradient(135deg, #F1F5F9 0%, #E8F4F8 100%)",
             gradientCard: "linear-gradient(180deg, #FFFFFF, #F8FAFC)",
-            gradientNeon: "linear-gradient(135deg, #14B8B0, #0D9488)",
+            gradientNeon: "linear-gradient(135deg, #08756F, #0B7068)",
             gradientOverlay: "linear-gradient(180deg, rgba(0,0,0,0.10) 0%, rgba(0,0,0,0.50) 100%)",
             shadowNeon: "0 0 16px rgba(20,184,176,0.30)",
             shadowNeonLg: "0 10px 30px rgba(20,184,176,0.35), 0 0 10px rgba(20,184,176,0.20)",
@@ -185,15 +185,15 @@ export const THEMES: Record<LuxuryThemeId, LuxuryTheme> = {
             colorSurfaceOverlay: "210 40% 98%",
             colorSurfaceSubtle: "210 40% 94%",
             colorTextPrimary: "215 28% 11%",
-            colorTextSecondary: "215 16% 47%",
-            colorTextTertiary: "215 14% 60%",
-            colorTextInverse: "210 40% 98%",
+            colorTextSecondary: "215 20% 40%",
+            colorTextTertiary: "215 20% 40%",
+            colorTextInverse: "215 28% 11%",
             colorBorderDefault: "214 32% 91%",
             colorBorderSubtle: "214 32% 88%",
             colorBorderInverse: "215 28% 11%",
-            colorNeutral: "215 16% 47%",
+            colorNeutral: "215 20% 40%",
             colorNeutralForeground: "210 40% 98%",
-            colorNeutralSurface: "215 16% 47% / 0.12",
+            colorNeutralSurface: "215 20% 40% / 0.12",
             shadowSm: "0 1px 2px hsl(215 28% 11% / 0.05)",
             shadowMd: "0 4px 6px hsl(215 28% 11% / 0.08)",
             shadowLg: "0 10px 15px hsl(215 28% 11% / 0.1)",

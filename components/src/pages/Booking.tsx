@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import { useSeo } from "@/hooks/use-seo";
 
 import { useNavigate, useParams, useLocation,   useSearchParams } from "react-router-dom";
@@ -822,7 +823,7 @@ const handleToggleReminder = async (slot: string) => {
                             <Card className="p-4 flex flex-col gap-3.5 transition-all duration-300" bordered hoverable>
                                 <div className="flex gap-4">
                                     <div className="relative w-28 h-20 rounded-2xl overflow-hidden border border-border/20 flex-shrink-0">
-                                        <img src={turf.image} alt={turf.name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+                                        <OptimizedImage src={turf.image} alt={turf.name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-1.5">

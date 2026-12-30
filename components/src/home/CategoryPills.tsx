@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { CalendarCheck, Tag, Trophy, MoreHorizontal, Users } from "lucide-react";
 import { motion } from "framer-motion";
-import { TossModal } from "./TossModal";
+const TossModal = lazy(() => import("./TossModal").then(m => ({ default: m.TossModal })));
 import { LocationPill } from "./LocationFilter";
 import { staggerContainer, scaleIn, ease } from "@/lib/motion";
 import type { Turf } from "@/data/seed";
@@ -11,7 +11,7 @@ const cats = [
   { label: "My Bookings", icon: CalendarCheck, to: "/bookings" },
   { label: "Offers", icon: Tag, to: "/offers" },
   { label: "Open Games", icon: Users, to: "/open-games" },
-  { label: "More", icon: MoreHorizontal, to: "/more" },
+  { label: "Account", icon: MoreHorizontal, to: "/more" },
 ];
 
 interface CategoryPillsProps {
@@ -80,7 +80,6 @@ export function CategoryPills({
           whileHover={prefersReducedMotion ? {} : { y: -3 }}
           transition={ease.springBounce}
           onClick={() => setTossOpen(true)}
-          aria-label="Open Toss Time coin flip"
           className="shrink-0 flex flex-col items-center bg-transparent border-none outline-none cursor-pointer"
           style={{ width: "72px", minWidth: "64px" }}
         >
@@ -124,7 +123,7 @@ export function CategoryPills({
         ))}
       </motion.div>
 
-      <TossModal open={tossOpen} onClose={() => setTossOpen(false)} />
+      <Suspense fallback={null}>{tossOpen && <TossModal open onClose={() => setTossOpen(false)} />}</Suspense>
     </section>
   );
 }

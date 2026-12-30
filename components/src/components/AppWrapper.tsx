@@ -1,35 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import SplashScreen from './SplashScreen';
+import React, { useState, lazy, Suspense } from 'react';
 import App from '../../App';
 import { OfflineIndicator } from '@/ui/OfflineIndicator';
-import { FeedbackModal } from '@/ui/FeedbackModal';
+const FeedbackModal = lazy(() => import('@/ui/FeedbackModal').then(m => ({ default: m.FeedbackModal })));
 import { ServiceWorkerUpdateBanner } from './ServiceWorkerUpdateBanner';
 import { MessageSquarePlus } from 'lucide-react';
 
 const AppWrapper: React.FC = () => {
-    const [showSplash, setShowSplash] = useState(() => {
-        if (typeof window === "undefined") return true;
-        return !document.getElementById("root")?.matches("[data-static-seo], [data-static-legal]") &&
-            !/^\/(?:login(?:\/password)?|auth\/(?:accept-terms|callback|(?:email|phone)\/login)\/?$)/i.test(window.location.pathname);
-    });
     const [feedbackOpen, setFeedbackOpen] = useState(false);
-
-    useEffect(() => {
-        if (!showSplash) return;
-        // Set a timeout to hide the splash screen after 3.5 seconds (slightly longer than animation)
-        const timer = setTimeout(() => {
-            setShowSplash(false);
-        }, 3500);
-
-        return () => clearTimeout(timer);
-    }, [showSplash]);
 
     return (
         <>
             <ServiceWorkerUpdateBanner />
             <OfflineIndicator />
-            {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
-            {!showSplash && <App />}
+            <App />
             
             {/* Global Feedback Trigger */}
             <button
@@ -39,7 +22,7 @@ const AppWrapper: React.FC = () => {
             >
               <MessageSquarePlus className="h-5 w-5" />
             </button>
-            <FeedbackModal isOpen={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+            <Suspense fallback={null}>{feedbackOpen && <FeedbackModal isOpen onClose={() => setFeedbackOpen(false)} />}</Suspense>
         </>
     );
 };

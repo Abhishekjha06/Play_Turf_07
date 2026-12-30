@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import { useSeo } from "@/hooks/use-seo";
 import { SITE_NAME, turfPath } from "@/lib/seo";
 import { useEffect, useMemo, useState, useCallback } from "react";
@@ -22,6 +23,7 @@ import type { Booking, Turf } from "@/data/seed";
 import { toast } from "sonner";
 import { pageEnter, sectionReveal, staggerContainer, fadeSlideUp } from "@/lib/motion";
 import { trackEvent } from "@/lib/analytics";
+import { readHomeBanners } from "@/lib/home-bootstrap";
 
 const cityCoords: Record<string, { lat: number; lon: number }> = {
   Bangalore: { lat: 12.9716, lon: 77.5946 },
@@ -45,7 +47,7 @@ function closestCity(lat: number, lon: number, cities: string[]) {
 function CompactTurfCardLike({ item }: { item: Turf }) {
   return (
     <Link to={turfPath(item)} className="pressable block w-40 shrink-0 rounded-2xl border border-[hsl(var(--color-border-default))] overflow-hidden bg-panel">
-      <img src={item.image} alt={item.name} loading="lazy" className="h-24 w-full object-cover" />
+      <OptimizedImage src={item.image} alt={item.name} sizes="160px" maxWidth={480} width={160} height={96} loading="lazy" className="h-24 w-full object-cover" />
       <p className="truncate px-2.5 py-2 text-[11px] font-bold text-foreground">{item.name}</p>
     </Link>
   );
@@ -103,7 +105,7 @@ const Home = () => {
   }, [params, navigate]);
 
   const venuesQuery = useQuery({ queryKey: ["home", "venues"], queryFn: () => api.listTurfs(), retry: false });
-  const bannersQuery = useQuery({ queryKey: ["home", "banners"], queryFn: api.listBanners, retry: false });
+  const bannersQuery = useQuery({ queryKey: ["home", "banners"], queryFn: api.listBanners, initialData: readHomeBanners, staleTime: 60000, retry: false });
   const offersQuery = useQuery({ queryKey: ["home", "offers"], queryFn: () => getOffers(10), retry: false });
   const allTurfs = venuesQuery.data ?? [];
   const popular = allTurfs.filter((turf) => turf.is_popular)
@@ -245,7 +247,7 @@ const Home = () => {
           <motion.div
             key="results"
             variants={pageEnter}
-            initial="hidden"
+            initial={false}
             animate="visible"
             exit="exit"
           >
@@ -273,7 +275,7 @@ const Home = () => {
           <motion.div
             key="home"
             variants={pageEnter}
-            initial="hidden"
+            initial={false}
             animate="visible"
             exit="exit"
           >

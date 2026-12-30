@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 /**
  * Shared building blocks for the SEO landing pages.
  *
@@ -97,7 +98,7 @@ export function VenueGrid({ turfs, landingPath, showVenueDetails = false }: {
           state={landingPath ? { landingPath } : undefined}
           className="pressable flex gap-3 rounded-2xl border border-[hsl(var(--color-border-default))] bg-panel p-3"
         >
-          <img
+          <OptimizedImage
             src={t.image}
             alt={`${t.name} — ${t.sport_types?.[0] || "sports"} turf in ${t.city}`}
             loading="lazy"

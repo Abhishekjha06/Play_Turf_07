@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import { Link } from "react-router-dom";
 import type { Turf } from "@/data/seed";
 import { turfPath } from "@/lib/seo";
@@ -32,8 +33,10 @@ export function CompactTurfCard({
             className="relative overflow-hidden flex-shrink-0"
             style={{ height: "110px", borderRadius: "var(--radius-2xl) var(--radius-2xl) 0 0" }}
           >
-            <img
+            <OptimizedImage
               src={turf.image}
+              sizes="(min-width: 400px) 160px, 40vw" maxWidth={480}
+              width={160} height={110}
               alt={turf.name}
               loading="lazy"
               decoding="async"
@@ -59,7 +62,7 @@ export function CompactTurfCard({
               </p>
             )}
             <p className="text-xs mt-1">
-              <span style={{ fontWeight: 700, color: "hsl(var(--color-primary))" }}>₹{turf.price_per_hour}</span>
+              <span style={{ fontWeight: 700, color: "hsl(var(--primary))" }}>₹{turf.price_per_hour}</span>
               <span className="text-xs" style={{ color: "hsl(var(--color-text-tertiary))" }}>/hr</span>
             </p>
           </div>

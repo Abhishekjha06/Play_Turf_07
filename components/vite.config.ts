@@ -62,6 +62,7 @@ export default defineConfig(({ mode }) => ({
     // BUILD-4: Progressive Web App
     VitePWA({
       registerType: "autoUpdate",
+      injectRegister: false,
       strategies: "generateSW",
       workbox: {
         importScripts: ["push-sw.js"],
@@ -69,7 +70,7 @@ export default defineConfig(({ mode }) => ({
         navigateFallback: "",
         directoryIndex: "",
         globPatterns: [
-          "index.html", "offline.html", "registerSW.js", "push-sw.js",
+          "index.html", "offline.html", "push-sw.js",
           "favicon.ico", "pwa-*.png", "playturf-logo.webp",
           "assets/**/*.{js,css,woff,woff2}", "assets/images/play-turf-logo-*.webp",
         ],
@@ -227,7 +228,7 @@ export default defineConfig(({ mode }) => ({
 
     terserOptions: {
       compress: {
-        drop_console: mode === "production",
+        drop_console: false,
         drop_debugger: true,
         passes: 2,
       },
@@ -344,8 +345,7 @@ export default defineConfig(({ mode }) => ({
           }
           // Sentry / monitoring
           if (
-            id.includes("node_modules/@sentry/") ||
-            id.includes("node_modules/web-vitals/")
+            id.includes("node_modules/@sentry/")
           ) {
             return "vendor-monitoring";
           }

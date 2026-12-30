@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import { useSeo } from "@/hooks/use-seo";
 import { SITE_NAME } from "@/lib/seo";
 import { useQuery } from "@tanstack/react-query";
@@ -33,7 +34,7 @@ const Offers = () => {
             transition={{ delay: i * 0.05 }}
             className="relative h-44 rounded-3xl overflow-hidden card-panel"
           >
-            <img src={o.image} alt={o.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+            <OptimizedImage src={o.image} alt={o.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-overlay" />
             <div className="absolute inset-0 p-4 flex flex-col justify-between">
               <span className="self-start inline-flex items-center px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold">

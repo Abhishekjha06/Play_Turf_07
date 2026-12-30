@@ -1,8 +1,16 @@
-import * as Sentry from "@sentry/react";
-import posthog from "posthog-js";
+type Monitoring = { sentry?: typeof import('@sentry/react'); posthog?: typeof import('posthog-js').default };
+let ready: Promise<Monitoring> | undefined;
+export function monitoringReady(): Promise<Monitoring> {
+  ready ??= initialize().catch(error => { console.error('Monitoring initialization failed', error); return {}; });
+  return ready;
+}
+export function initMonitoring() { void monitoringReady(); }
 
-export function initMonitoring() {
+async function initialize(): Promise<Monitoring> {
+  const result: Monitoring = {};
   if (import.meta.env.VITE_SENTRY_DSN) {
+    const Sentry = await import('@sentry/react');
+    result.sentry = Sentry;
     Sentry.init({
       dsn: import.meta.env.VITE_SENTRY_DSN,
       integrations: [
@@ -16,6 +24,8 @@ export function initMonitoring() {
   }
 
   if (import.meta.env.VITE_POSTHOG_KEY) {
+    const { default: posthog } = await import('posthog-js');
+    result.posthog = posthog;
     posthog.init(import.meta.env.VITE_POSTHOG_KEY, {
       api_host: import.meta.env.VITE_POSTHOG_HOST || 'https://app.posthog.com',
       cross_subdomain_cookie: false,
@@ -30,4 +40,5 @@ export function initMonitoring() {
       },
     });
   }
+  return result;
 }

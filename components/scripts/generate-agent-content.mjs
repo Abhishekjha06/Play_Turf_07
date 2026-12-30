@@ -325,12 +325,12 @@ for (const [routePath, route] of Object.entries(routes)) {
 }
 
 const knownSpaPaths = [
-  "/login", "/signup", "/forgot-password", "/bookings", "/more", "/avatar", "/theme",
+  "/login", "/signup", "/forgot-password", "/bookings", "/more", "/score-room", "/avatar", "/theme",
   "/tournaments", "/offers", "/auth/callback", "/auth/accept-terms", 
 ];
 const privatePrefixes = [
   "/booking/", "/bookings", "/login", "/signup",
-  "/forgot-password", "/avatar", "/theme", "/luxury/theme", "/more", "/auth", "/account/email", "/account/phone", "/api/",
+  "/forgot-password", "/avatar", "/theme", "/luxury/theme", "/more", "/score-room", "/auth", "/account/email", "/account/phone", "/api/",
 ];
 
 // ── Write ──────────────────────────────────────────────────────────────────

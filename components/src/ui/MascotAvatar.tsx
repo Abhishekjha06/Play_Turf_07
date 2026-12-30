@@ -44,6 +44,7 @@ export function MascotAvatar({
     >
       <img
         src={src}
+        width={512} height={512}
         alt={alt ?? `${avatar.name} mascot`}
         loading="lazy"
         decoding="async"

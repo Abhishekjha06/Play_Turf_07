@@ -18,6 +18,7 @@ import {
   MapPin,
   Activity,
   BookOpen,
+  Radio,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -32,6 +33,7 @@ const More = () => {
     { label: "Choose Avatar", icon: Smile, to: "/avatar" },
     { label: "App Appearance", icon: Palette, to: "/theme" },
     { label: "Tournaments", icon: Trophy, to: "/tournaments" },
+    { label: "ScoreRoom", icon: Radio, to: "/score-room" },
     { label: "Browse Turfs", icon: MapPin, to: "/turfs" },
     { label: "Sports Directory", icon: Activity, to: "/sports" },
     { label: "Playing Guides", icon: BookOpen, to: "/blog" },

@@ -1,3 +1,4 @@
+import { MotionImage } from '@/ui/OptimizedImage';
 import { motion } from "framer-motion";
 import { Heart, Star, Clock, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -93,7 +94,7 @@ export const TurfCard = React.memo(function TurfCard({
           />
           {/* Image with zoom on card hover */}
           <div className="relative overflow-hidden flex-shrink-0" style={{ height: "140px" }}>
-            <motion.img
+            <MotionImage
               src={turf.image}
               alt={turf.name}
               loading="lazy"
@@ -107,8 +108,9 @@ export const TurfCard = React.memo(function TurfCard({
             <motion.button
               whileTap={{ scale: 0.85 }}
               onClick={toggleFav}
-              aria-label="Favourite"
-              className="absolute top-2.5 right-2.5 z-20 h-8 w-8 grid place-items-center rounded-full"
+              aria-label={`${fav ? "Remove" : "Add"} ${turf.name} ${fav ? "from" : "to"} favorites`}
+              aria-pressed={fav}
+              className="absolute top-2.5 right-2.5 z-20 h-11 w-11 grid place-items-center rounded-full"
               style={{ background: "hsl(var(--color-surface-elevated) / 0.92)", border: "1px solid hsl(var(--color-border-default))" }}
               data-testid={`fav-${turf.id}`}
             >

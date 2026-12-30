@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import { useRef, useState } from "react";
 import { Calendar, Clock, IndianRupee, ShieldCheck } from "lucide-react";
 import { Card } from "@/ui/card";
@@ -68,7 +69,7 @@ export function BookingConfirmPay({
         <div className="mt-4 px-4 pb-32">
             {/* Logo header */}
             <div className="flex items-center gap-2.5 mb-5 px-1">
-                <img src={playTurfLogo} alt="Play Turf Logo" className="w-8 h-8 object-contain drop-shadow-[0_0_8px_hsl(var(--primary)/0.5)]" />
+                <OptimizedImage src={playTurfLogo} alt="Play Turf Logo" className="w-8 h-8 object-contain drop-shadow-[0_0_8px_hsl(var(--primary)/0.5)]" />
                 <div>
                     <h2 className="font-display font-black text-base text-foreground tracking-tight leading-none">PLAYTURF</h2>
                     <p className="text-[9px] text-muted-foreground font-extrabold mt-1 uppercase tracking-widest">Demo checkout</p>
@@ -102,7 +103,7 @@ export function BookingConfirmPay({
             >
                 <div className="flex items-center gap-3.5 pb-2 border-b border-[var(--border-primary)]">
                     <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-border/20 flex-shrink-0">
-                        <img src={turf.image} alt={turf.name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
+                        <OptimizedImage src={turf.image} alt={turf.name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                     </div>
                     <div>
                         <p className="font-black text-foreground font-display text-sm">{turf.name}</p>

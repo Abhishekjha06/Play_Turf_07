@@ -1,3 +1,4 @@
+import { OptimizedImage } from '@/ui/OptimizedImage';
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Star, MapPin, AlertCircle, ChevronRight } from "lucide-react";
@@ -124,7 +125,7 @@ function RecommendationCard({ rec }: { rec: SimilarTurfRecommendation }) {
       data-testid={`similar-turf-${rec.turf_id}`}
     >
       <div className="relative">
-        <img
+        <OptimizedImage
           src={rec.image}
           alt={rec.name}
           loading="lazy"
