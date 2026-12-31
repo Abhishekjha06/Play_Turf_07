@@ -14,6 +14,12 @@ The Worker `play-turf-07` uses the root [`wrangler.jsonc`](../wrangler.jsonc), t
 
 Wrangler 4.173.1 is pinned in the root lockfile. The production script invokes the installed Wrangler with `deploy --config wrangler.jsonc`. The build validates the config before Vite starts. Preflight then checks the output, blocks dependency and source paths, rejects files over 25 MiB and reports the total asset bytes. The root configuration controls the output directory. [Workers Builds settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Workers Builds API](https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/) · [Workers build image](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
 
+## Recover when `components/dist` is missing
+
+If the log goes directly from the root dependency install to `npx wrangler deploy`, set the **Build command** and validation-only **Deploy command** from the table under **Settings → Build**, then retry. This also works on earlier commits that contain the build scripts. With automatic root dependency installation enabled, `npm run build` is sufficient for the Build command.
+
+On revisions with the Wrangler build hook, the default `npx wrangler deploy` also runs the Cloudflare frontend build when Workers Builds has installed the root dependencies. The deploy and dry-run npm scripts in the table use the output from the separate Build command. [Cloudflare build commands](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Wrangler custom builds](https://developers.cloudflare.com/workers/wrangler/custom-builds/)
+
 ## Recover from an old build retry
 
 Build `f2a4ecbe` on December 12 ran commit `392e5455`. Its old commands ran Vite 5 and `npx wrangler deploy`. Because that commit has no root Wrangler config, Wrangler selected `components/`, scanned 46,346 files, and failed on the 32 MiB SWC dependency. The current `main` has the root config and the pinned deployment commands in the table above. [GitHub checks for 392e5455](https://github.com/Abhishekjha06/Play_Turf_07/commit/392e5455cf2c6248f669f97e964117da49a6d22c/checks)

@@ -1,11 +1,15 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "play-turf-07",
+  "name": "play-turf",
   "main": "./worker/index.mjs",
   "compatibility_date": "2026-12-10",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "keep_vars": true,
+  "build": {
+    "command": "node components/scripts/build-from-root.mjs --wrangler",
+    "watch_dir": ["worker", "api", "server", "supabase/templates", "components/src", "components/public/_headers"]
+  },
   "assets": {
     "directory": "./components/dist",
     "binding": "ASSETS",
