@@ -84,6 +84,18 @@ create policy "Room members read roster" on public.score_room_players for select
 create policy "Room members read deliveries" on public.score_room_deliveries for select to authenticated
   using (public.score_room_member(room_id) or exists(select 1 from public.score_rooms r where r.id=room_id and r.is_public));
 
+create or replace function public.score_room_snapshot(p_room uuid)
+returns jsonb language sql stable security invoker set search_path = '' as $$
+  select jsonb_build_object(
+    'room', to_jsonb(r),
+    'players', coalesce((select jsonb_agg(to_jsonb(p) order by p.joined_at,p.id)
+      from public.score_room_players p where p.room_id=r.id), '[]'::jsonb),
+    'deliveries', coalesce((select jsonb_agg((to_jsonb(d)-'before_state') order by d.sequence)
+      from public.score_room_deliveries d where d.room_id=r.id and d.active), '[]'::jsonb)
+  )
+  from public.score_rooms r where r.id=p_room
+$$;
+
 create or replace function public.score_room_create(
   p_name text, p_team_a text, p_team_b text, p_team_size integer, p_max_overs integer, p_public boolean, p_display_name text
 ) returns uuid language plpgsql security definer set search_path = '' as $$
@@ -91,10 +103,13 @@ declare v_id uuid; v_code text;
 begin
   if auth.uid() is null then raise exception 'Sign in to create a room'; end if;
   if p_team_size not between 2 and 15 or p_max_overs not between 2 and 20 then raise exception 'Invalid match settings'; end if;
-  v_code := upper(substr(replace(gen_random_uuid()::text,'-',''),1,6));
-  insert into public.score_rooms(code,host_id,scorer_id,name,team_a,team_b,team_size,max_overs,is_public)
-  values(v_code,auth.uid(),auth.uid(),trim(p_name),trim(p_team_a),trim(p_team_b),p_team_size,p_max_overs,coalesce(p_public,false))
-  returning id into v_id;
+  loop
+    v_code := upper(substr(replace(gen_random_uuid()::text,'-',''),1,6));
+    insert into public.score_rooms(code,host_id,scorer_id,name,team_a,team_b,team_size,max_overs,is_public)
+    values(v_code,auth.uid(),auth.uid(),trim(p_name),trim(p_team_a),trim(p_team_b),p_team_size,p_max_overs,coalesce(p_public,false))
+    on conflict (code) do nothing returning id into v_id;
+    exit when found;
+  end loop;
   insert into public.score_room_players(room_id,user_id,display_name,team,ready)
   values(v_id,auth.uid(),trim(p_display_name),1,true);
   return v_id;
@@ -109,8 +124,9 @@ begin
   if not found then raise exception 'Room code not found'; end if;
   select id into v_id from public.score_room_players where room_id=r.id and user_id=auth.uid();
   if v_id is not null then return r.id; end if;
+  if r.status='abandoned' then raise exception 'This room was abandoned'; end if;
   if r.status <> 'lobby' and p_team <> 0 then raise exception 'Match has started; join as spectator'; end if;
-  if p_team not in (0,1,2) then raise exception 'Invalid team'; end if;
+  if p_team is null or p_team not in (0,1,2) then raise exception 'Invalid team'; end if;
   if p_team=0 and not r.allow_spectators then raise exception 'Spectators are disabled'; end if;
   if p_team>0 and (select count(*) from public.score_room_players where room_id=r.id and team=p_team)>=r.team_size then
     raise exception 'Team is full';
@@ -135,9 +151,10 @@ end $$;
 create or replace function public.score_room_ready(p_room uuid,p_ready boolean)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
+  perform 1 from public.score_rooms where id=p_room and status='lobby' for update;
+  if not found then raise exception 'Lobby membership required'; end if;
   update public.score_room_players p set ready=p_ready
-  where room_id=p_room and user_id=auth.uid()
-    and exists(select 1 from public.score_rooms r where r.id=p_room and r.status='lobby');
+  where room_id=p_room and user_id=auth.uid() and team>0;
   if not found then raise exception 'Lobby membership required'; end if;
 end $$;
 
@@ -147,6 +164,9 @@ declare r public.score_rooms%rowtype;
 begin
   select * into r from public.score_rooms where id=p_room for update;
   if r.host_id is distinct from auth.uid() or r.status<>'lobby' then raise exception 'Host lobby access required'; end if;
+  if exists(select 1 from generate_series(1,2) as t(team)
+    where (select count(*) from public.score_room_players p where p.room_id=p_room and p.team=t.team)<2)
+  then raise exception 'Each team needs at least two players'; end if;
   if p_striker=p_non_striker or
      not exists(select 1 from public.score_room_players where id=p_striker and room_id=p_room and team=1) or
      not exists(select 1 from public.score_room_players where id=p_non_striker and room_id=p_room and team=1) or
@@ -211,18 +231,22 @@ begin
   select * into r from public.score_rooms where id=p_room for update;
   if not found or r.scorer_id is distinct from auth.uid() then raise exception 'Scorer access required'; end if;
   if exists(select 1 from public.score_room_deliveries where room_id=p_room and client_id=p_client_id) then return r; end if;
-  if r.version<>p_version then raise exception 'Score changed; refresh and retry'; end if;
+  if r.version is distinct from p_version then raise exception 'Score changed; refresh and retry'; end if;
   if r.status<>'live' or r.awaiting_bowler then raise exception 'Match is not ready for a delivery'; end if;
-  if p_kind not in ('run','wide','no_ball','bye','leg_bye','wicket') or
+  if p_kind is null or p_bat_runs is null or p_completed_runs is null or
+     p_kind not in ('run','wide','no_ball','bye','leg_bye','wicket') or
      p_bat_runs not between 0 and 6 or p_completed_runs not between 0 and 6
   then raise exception 'Invalid delivery'; end if;
   if (p_kind='run' and p_bat_runs<>p_completed_runs) or
      (p_kind in ('wide','bye','leg_bye','wicket') and p_bat_runs<>0) or
      (p_kind='no_ball' and p_completed_runs<p_bat_runs)
   then raise exception 'Invalid run breakdown'; end if;
+  if p_kind<>'wicket' and (p_dismissal is not null or p_dismissed is not null or p_incoming is not null)
+  then raise exception 'Dismissal details require a wicket'; end if;
   if p_kind='wicket' then
     if p_dismissal is null or p_dismissal not in ('Bowled','Caught','Run Out','LBW','Stumped','Hit Wicket','Retired Out') or
-       p_dismissed is null or p_dismissed not in (r.striker_id,r.non_striker_id) or r.free_hit and p_dismissal<>'Run Out'
+       p_dismissed is null or p_dismissed not in (r.striker_id,r.non_striker_id) or r.free_hit and p_dismissal<>'Run Out' or
+       (p_dismissal<>'Run Out' and (p_completed_runs<>0 or p_dismissed<>r.striker_id))
     then raise exception 'Invalid dismissal'; end if;
     v_team := case when r.innings=1 then 1 else 2 end;
     if p_incoming is null and r.wickets+1 < (select count(*)-1 from public.score_room_players where room_id=p_room and team=v_team)
@@ -248,7 +272,7 @@ begin
   v_status := 'live';
   if r.innings=2 and r.runs+v_total>=r.target then v_status:='finished';
   elsif v_wickets >= (select count(*)-1 from public.score_room_players where room_id=p_room and team=case when r.innings=1 then 1 else 2 end)
-    or r.legal_balls+case when v_legal then 1 else 0 end >= r.max_overs*6 then
+    or r.legal_balls+(case when v_legal then 1 else 0 end) >= r.max_overs*6 then
     v_status:=case when r.innings=1 then 'innings_break' else 'finished' end;
   end if;
   v_await := v_status='live' and v_legal and (r.legal_balls+1)%6=0;
@@ -269,7 +293,8 @@ returns public.score_rooms language plpgsql security definer set search_path = '
 declare r public.score_rooms%rowtype; d public.score_room_deliveries%rowtype;
 begin
   select * into r from public.score_rooms where id=p_room for update;
-  if r.scorer_id is distinct from auth.uid() or r.version<>p_version then raise exception 'Scorer access or score version changed'; end if;
+  if r.scorer_id is distinct from auth.uid() or r.version is distinct from p_version then raise exception 'Scorer access or score version changed'; end if;
+  if r.status not in ('live','paused','innings_break','finished') then raise exception 'Undo unavailable'; end if;
   select * into d from public.score_room_deliveries where room_id=p_room and active order by sequence desc limit 1 for update;
   if not found then raise exception 'No delivery to undo'; end if;
   if d.innings<>r.innings then raise exception 'Previous innings cannot be undone'; end if;
@@ -278,12 +303,14 @@ begin
     legal_balls=(d.before_state->>'legal_balls')::integer,extras=(d.before_state->>'extras')::integer,
     striker_id=(d.before_state->>'striker_id')::uuid,non_striker_id=(d.before_state->>'non_striker_id')::uuid,
     bowler_id=(d.before_state->>'bowler_id')::uuid,free_hit=(d.before_state->>'free_hit')::boolean,
-    awaiting_bowler=(d.before_state->>'awaiting_bowler')::boolean,status=d.before_state->>'status',
+    awaiting_bowler=(d.before_state->>'awaiting_bowler')::boolean,status=case when r.status='paused' then 'paused' else d.before_state->>'status' end,
     version=r.version+1,updated_at=now() where id=p_room returning * into r;
   return r;
 end $$;
 
-revoke all on function public.score_room_member(uuid) from public;
+revoke all on public.score_rooms, public.score_room_players, public.score_room_deliveries from anon, authenticated;
+revoke all on function public.score_room_member(uuid) from public, anon;
+revoke all on function public.score_room_snapshot(uuid) from public, anon;
 revoke all on function public.score_room_create(text,text,text,integer,integer,boolean,text) from public;
 revoke all on function public.score_room_join(text,text,integer) from public;
 revoke all on function public.score_room_add_guest(uuid,text,integer) from public;
@@ -296,6 +323,7 @@ revoke all on function public.score_room_record(uuid,uuid,integer,text,integer,i
 revoke all on function public.score_room_undo(uuid,integer) from public;
 grant select on public.score_rooms, public.score_room_players, public.score_room_deliveries to authenticated;
 grant execute on function public.score_room_member(uuid) to authenticated;
+grant execute on function public.score_room_snapshot(uuid) to authenticated;
 grant execute on function public.score_room_create(text,text,text,integer,integer,boolean,text) to authenticated;
 grant execute on function public.score_room_join(text,text,integer) to authenticated;
 grant execute on function public.score_room_add_guest(uuid,text,integer) to authenticated;

@@ -1,6 +1,6 @@
 import { useState, lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
-import { CalendarCheck, Tag, Trophy, MoreHorizontal, Users } from "lucide-react";
+import { CalendarCheck, Tag, Radio, MoreHorizontal, Users } from "lucide-react";
 import { motion } from "framer-motion";
 const TossModal = lazy(() => import("./TossModal").then(m => ({ default: m.TossModal })));
 import { LocationPill } from "./LocationFilter";
@@ -8,6 +8,7 @@ import { staggerContainer, scaleIn, ease } from "@/lib/motion";
 import type { Turf } from "@/data/seed";
 
 const cats = [
+  { label: "ScoreRoom", icon: Radio, to: "/score-room" },
   { label: "My Bookings", icon: CalendarCheck, to: "/bookings" },
   { label: "Offers", icon: Tag, to: "/offers" },
   { label: "Open Games", icon: Users, to: "/open-games" },
