@@ -482,12 +482,18 @@ try {
   await scorer.getByRole('button', { name: 'Manage Temporary' }).waitFor({ state: 'hidden' });
   await removed.context().close();
 
+  await scorer.setViewportSize({ width: 1536, height: 695 });
   await scorer.getByRole('button', { name: 'Toss Time', exact: true }).click();
   const toss = scorer.getByRole('dialog', { name: 'Coin Toss' });
   await assertCrest(toss, 'boundary_breakers');
   await toss.getByRole('button', { name: 'Click to flip', exact: true }).click();
-  await toss.getByText(/^(HEADS|TAILS)$/).waitFor();
+  const tossResult = toss.getByText(/^(HEADS|TAILS)$/);
+  await tossResult.waitFor();
+  const face = (await tossResult.innerText()).trim().toLowerCase();
+  await toss.getByRole('img', { name: new RegExp(`^${face}$`, 'i') }).evaluate((image) => image.decode());
+  await screenshot(scorer, 'lobby-toss-time');
   await toss.getByRole('button', { name: 'Close toss modal' }).click();
+  await scorer.setViewportSize(layouts['mobile-portrait']);
   await scorer.getByRole('button', { name: 'Invite players' }).click();
   const invite = scorer.getByRole('dialog', { name: 'Invite players' });
   await invite.getByAltText('Scan to open the room invite').waitFor();
@@ -605,13 +611,92 @@ try {
   assert.equal(await watcher.getByRole('button', { name: '4', exact: true }).count(), 0);
   await scorer.getByRole('button', { name: '4', exact: true }).filter({ visible: true }).click();
   await watcher.getByText('4/0', { exact: true }).waitFor();
+  const chart = watcher.getByRole('region', { name: 'Match progression' });
+  await chart.locator('[data-innings-line="1"]').waitFor();
+  await chart.getByText(/4 runs · 0 wickets · 0 extras/).waitFor();
   await watcher.getByRole('button', { name: 'Scorecard', exact: true }).click();
   await assertCrest(watcher.getByRole('heading', { name: /Boundary Breakers.*4\/0/ }), 'boundary_breakers');
   await scorer.getByRole('button', { name: 'Undo', exact: true }).filter({ visible: true }).click();
   await scorer.getByRole('button', { name: 'Confirm undo' }).click();
   await watcher.getByText('0/0', { exact: true }).first().waitFor();
+  await watcher.getByRole('button', { name: 'Live', exact: true }).click();
+  await chart.getByText('The chart starts with the first delivery.', { exact: true }).waitFor();
 
-  Object.assign(room, { status: 'finished', innings: 2, target: 5, first_runs: 4, first_wickets: 0, runs: 5 });
+  players.push(
+    { id: 'extra-a', user_id: null, team: 1, display_name: 'Ishaan' },
+    { id: 'extra-b', user_id: null, team: 2, display_name: 'Leena' },
+  );
+  function seedInnings(innings, balls, batter, bowler) {
+    let runs = 0;
+    let wickets = 0;
+    let legalBalls = 0;
+    for (const ball of balls) {
+      const sequence = deliveries.length + 1;
+      const legal = ball !== 'WD';
+      const kind = ball === 'W' ? 'wicket' : legal ? 'run' : 'wide';
+      const batRuns = Number.isInteger(ball) ? ball : 0;
+      const totalRuns = legal ? batRuns : 1;
+      deliveries.push({
+        sequence, innings, id: 'chart-fixture-' + sequence, active: true, legal, kind,
+        batter_id: batter, bowler_id: bowler, bat_runs: batRuns, total_runs: totalRuns,
+      });
+      runs += totalRuns;
+      wickets += Number(kind === 'wicket');
+      legalBalls += Number(legal);
+    }
+    return { runs, wickets, legalBalls };
+  }
+  const first = seedInnings(1, [
+    4, 2, 0, 4, 2, 1, 'WD', 1, 1, 6, 'W', 0, 0, 0, 0, 4, 2, 1, 1,
+    1, 1, 4, 6, 0, 0, 4, 1, 4, 2, 1, 2, 2, 4, 1, 4, 4, 1,
+  ], 'host-player', viewer);
+  const chase = seedInnings(2, [
+    0, 0, 4, 1, 1, 4, 'WD', 4, 0, 4, 6, 'W', 1,
+    0, 0, 4, 1, 1, 4, 0, 4, 4, 0, 1, 2,
+  ], viewer, 'host-player');
+  const target = first.runs + 1;
+  Object.assign(room, {
+    status: 'live', innings: 2, target, first_runs: first.runs, first_wickets: first.wickets,
+    runs: chase.runs, wickets: chase.wickets, legal_balls: chase.legalBalls,
+    striker_id: viewer, non_striker_id: 'guest-2', bowler_id: 'host-player',
+  });
+  sendUpdate();
+  await chart.locator('[data-innings-line="2"]').waitFor();
+  assert.equal(await chart.locator('[data-wicket-marker]').count(), 2);
+  assert.equal(await chart.locator('[data-target-line]').count(), 1);
+  await chart.getByText(((target - chase.runs) * 6 / (36 - chase.legalBalls)).toFixed(2), { exact: true }).waitFor();
+  await chart.getByRole('button', { name: 'Over 2', exact: true }).hover();
+  await chart.getByRole('heading', { name: 'Over 2 breakdown' }).waitFor();
+  assert.equal(await chart.getByText(/1 wicket · 1 extra/).count(), 2);
+  await chart.getByRole('button', { name: 'Over 2', exact: true }).click();
+  await chart.getByRole('button', { name: 'Over 2', exact: true }).press('ArrowRight');
+  await chart.getByRole('heading', { name: 'Over 3 breakdown' }).waitFor();
+  await chart.getByRole('button', { name: 'Next over', exact: true }).click();
+  await chart.getByRole('heading', { name: 'Over 4 breakdown' }).waitFor();
+  for (const theme of themes) {
+    await toggleTheme(watcher, theme);
+    for (const viewport of [layouts['mobile-landscape'], layouts.tablet]) {
+      await watcher.setViewportSize(viewport);
+      await noOverflow(watcher);
+    }
+    for (const [view, viewport] of [['mobile', { width: 320, height: 740 }], ['desktop', { width: 1536, height: 695 }]]) {
+      await watcher.setViewportSize(viewport);
+      await watcher.evaluate(() => window.scrollTo(0, 0));
+      await noOverflow(watcher);
+      await screenshot(watcher, 'live-worm-' + theme + '-' + view, view === 'mobile');
+    }
+  }
+  await scorer.setViewportSize({ width: 320, height: 740 });
+  await noOverflow(scorer);
+  await scorer.setViewportSize({ width: 1536, height: 695 });
+  await toggleTheme(scorer, 'amoled-black');
+  await scorer.getByRole('heading', { name: 'Scorer console' }).waitFor();
+  await scorer.getByRole('region', { name: 'Match progression' }).locator('[data-innings-line="2"]').waitFor();
+  await scorer.evaluate(() => window.scrollTo(0, 0));
+  await noOverflow(scorer);
+  await screenshot(scorer, 'live-worm-scorer-amoled');
+  await watcher.setViewportSize(layouts['mobile-portrait']);
+  Object.assign(room, { status: 'finished', runs: target });
   sendUpdate();
   const result = watcher.getByRole('heading', { name: 'Match complete' }).locator('..');
   await result.getByText(/won by/).waitFor().catch(async (error) => {
@@ -654,7 +739,7 @@ try {
   }
   assert.deepEqual(roomTopics(), [], 'Room subscriptions after client navigation');
   assert.deepEqual(pageErrors, []);
-  console.log('ScoreRoom passed: both themes and responsive layouts, catalogue, invites, team switching, host and captain controls, private-room removal, presence, reconnect, duplicate submissions, start, scoring, history and result.');
+  console.log('ScoreRoom passed: both themes and responsive layouts, invites, roster management, presence, reconnect, scoring, the interactive live worm chart, scorecard, history and result.');
   console.log('Screenshots: ' + screenshots);
 } finally {
   await browser.close();

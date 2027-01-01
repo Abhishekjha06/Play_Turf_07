@@ -46,6 +46,9 @@ import {
   type RoomPlayer,
 } from '@/scoreroom/api';
 import { Matchup, TeamBranding, TeamCrest } from '@/scoreroom/TeamBranding';
+import { LiveMatchSummary } from '@/scoreroom/LiveMatchSummary';
+import { buildMatchProgress, chaseMetrics, formatOvers as fmtOvers } from '@/scoreroom/match-progress';
+import { WormChart } from '@/scoreroom/WormChart';
 import { savedTeam, teamCatalogue, type TeamChoice } from '@/cricket/team-catalogue';
 import { Button } from '@/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/ui/dialog';
@@ -64,7 +67,6 @@ const appName = 'PlayTurf ScoreRoom';
 const sortedTeams = [...teamCatalogue].sort((a, b) => a.name.localeCompare(b.name));
 const defaultTeamA = savedTeam('Cricket Titans');
 const defaultTeamB = savedTeam('Night Riders');
-const fmtOvers = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
 const playerName = (players: RoomPlayer[], id: string | null) =>
   players.find((p) => p.id === id)?.display_name ?? 'Select player';
 const initials = (name: string) =>
@@ -1673,10 +1675,10 @@ function Timeline({
   return (
     <section className={card}>
       <div className="flex items-center justify-between">
-        <h2 className="font-black uppercase">Ball by ball</h2>
+        <h2 className="text-base font-extrabold">Ball by ball</h2>
         <button
           onClick={() => setAll(!all)}
-          className="text-xs font-bold text-primary"
+          className="min-h-11 rounded-lg px-2 text-xs font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {all ? 'Recent' : 'Previous overs'}
         </button>
@@ -1746,6 +1748,7 @@ export function LiveCricketScoreboard() {
   const multiplayer = players.some((player) => player.is_captain !== undefined);
   const present = useRoomPresence(multiplayer ? room?.id : undefined, room?.presence_epoch ?? 0, players.find((player) => player.user_id === userId)?.id ?? null, online, refresh);
   const deliveries = useMemo(() => data?.deliveries ?? [], [data]);
+  const progress = useMemo(() => buildMatchProgress(deliveries), [deliveries]);
   const stats = useMemo(
     () => deriveStats(deliveries, players, room?.innings ?? 1),
     [deliveries, players, room?.innings],
@@ -1816,10 +1819,10 @@ export function LiveCricketScoreboard() {
     )
       setSheet(null);
   };
-  const striker = stats.get(room.striker_id ?? '');
   const bowlerStats = stats.get(room.bowler_id ?? '');
   const last = deliveries.filter((d) => d.innings === room.innings).at(-1);
-  const remaining = Math.max(0, room.max_overs * 6 - room.legal_balls);
+  const chase = chaseMetrics(room);
+  const mobileScorer = isScorer && room.status === 'live' && !room.awaiting_bowler;
   const blockedPlayers = data?.blocked_players ?? [];
   const blockedUsers = new Set(blockedPlayers.map((player) => player.user_id));
   const eligibleAccounts = players.filter((player) => player.user_id && !blockedUsers.has(player.user_id));
@@ -1839,9 +1842,9 @@ export function LiveCricketScoreboard() {
         }
       />
       <main
-        className={`grid min-w-0 gap-4 px-4 py-4 ${isScorer ? 'pb-48' : 'pb-10'} lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]`}
+        className={`grid min-w-0 items-start gap-4 px-3 py-4 sm:px-5 ${mobileScorer ? 'pb-64 min-[370px]:pb-40 lg:pb-10' : 'pb-10'} lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]`}
       >
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-3 lg:col-span-2">
           {(!online || connection !== 'SUBSCRIBED' || error) && (
             <Notice tone="info">
               <WifiOff className="mr-1 inline size-4" />
@@ -1853,75 +1856,18 @@ export function LiveCricketScoreboard() {
             </Notice>
           )}
           {actionError && <Notice>{actionError}</Notice>}
-          <section
+          <LiveMatchSummary
+            room={room}
+            teams={[teamA, teamB]}
+            firstInningsBalls={progress[0].legalBalls}
+            batterCount={players.filter((player) => player.team === batTeam).length}
             className={`${card} ${stadium}`}
-          >
-            <div className="flex justify-between text-xs font-black uppercase text-primary">
-              <span>
-                {room.innings === 1 ? '1st' : '2nd'} innings{' '}
-                {room.target ? '· Target ' + room.target : ''}
-              </span>
-              <span>
-                CRR{' '}
-                {room.legal_balls
-                  ? ((room.runs * 6) / room.legal_balls).toFixed(2)
-                  : '0.00'}
-              </span>
-            </div>
-            <div className="mt-4"><Matchup teamA={teamA} teamB={teamB} /></div>
-            <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] items-center gap-2 text-center">
-              <div className="min-w-0 rounded-xl bg-panel p-2 text-left">
-                <Avatar name={playerName(players, room.bowler_id)} />
-                <p className="mt-1 truncate text-xs font-bold">
-                  {playerName(players, room.bowler_id)}
-                </p>
-                <p className="text-xs text-primary">
-                  {fmtOvers(bowlerStats?.bowlerBalls ?? 0)}-
-                  {bowlerStats?.bowlerRuns ?? 0}-
-                  {bowlerStats?.bowlerWickets ?? 0}
-                </p>
-              </div>
-              <div>
-                <p className="truncate text-xs font-black uppercase text-primary">
-                  {room.innings === 1 ? room.team_a : room.team_b}
-                </p>
-                <p className="text-[clamp(2.2rem,9vw,5rem)] font-black leading-none tabular-nums">
-                  {room.runs}/{room.wickets}
-                </p>
-                <p className="mt-1 text-xs font-bold text-muted-foreground">
-                  {fmtOvers(room.legal_balls)} / {room.max_overs} ov
-                </p>
-              </div>
-              <div className="min-w-0 rounded-xl border border-primary bg-primary/10 p-2 text-left">
-                <Avatar name={playerName(players, room.striker_id)} />
-                <p className="mt-1 truncate text-xs font-bold">
-                  {playerName(players, room.striker_id)}*
-                </p>
-                <p className="text-xs text-primary">
-                  {striker?.runs ?? 0} ({striker?.balls ?? 0})
-                </p>
-              </div>
-            </div>
-            <div className="mt-4 rounded-xl bg-panel p-3 text-center text-sm font-bold">
-              {room.target
-                ? room.runs >= room.target
-                  ? 'Target reached'
-                  : `Need ${room.target - room.runs} runs from ${remaining} balls`
-                : `${remaining} balls remaining · ${Math.max(0, players.filter((p) => p.team === batTeam).length - 1 - room.wickets)} wickets in hand`}
-            </div>
-            {room.free_hit && (
-              <p className="mt-2 text-center text-xs font-black text-primary">
-                FREE HIT
-              </p>
-            )}
-          </section>
-          <Timeline
-            deliveries={deliveries.filter((d) => d.innings === room.innings)}
-            balls={room.legal_balls}
           />
+        </div>
+        <div className="min-w-0 space-y-4">
           <nav
             aria-label="Scorecard sections"
-            className="flex gap-1 overflow-x-auto rounded-full bg-panel p-1"
+            className="flex flex-wrap gap-1 rounded-xl border border-border bg-panel/65 p-1"
           >
             {(
               ['Live', 'Scorecard', 'Commentary', 'Teams', 'Stats'] as Tab[]
@@ -1930,42 +1876,24 @@ export function LiveCricketScoreboard() {
                 key={t}
                 onClick={() => setTab(t)}
                 aria-current={tab === t ? 'page' : undefined}
-                className={`min-h-11 shrink-0 rounded-full px-3 text-xs font-bold ${tab === t ? 'bg-primary text-primary-foreground' : ''}`}
+                className={`min-h-11 shrink-0 rounded-lg px-3 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4 ${tab === t ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-card hover:text-foreground'}`}
               >
                 {t}
               </button>
             ))}
           </nav>
           {tab === 'Live' && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <section className={card}>
-                <h2 className="mb-2 font-black uppercase">At the crease</h2>
-                {[room.striker_id, room.non_striker_id].map((pid) => (
-                  <div
-                    key={pid}
-                    className="flex justify-between border-t border-border py-2 text-sm"
-                  >
-                    <span>
-                      {playerName(players, pid)}
-                      {pid === room.striker_id ? ' *' : ''}
-                    </span>
-                    <strong>
-                      {stats.get(pid ?? '')?.runs ?? 0} (
-                      {stats.get(pid ?? '')?.balls ?? 0})
-                    </strong>
-                  </div>
-                ))}
-              </section>
-              <section className={card}>
-                <h2 className="mb-2 font-black uppercase">Bowling</h2>
-                <p className="text-sm">
-                  {playerName(players, room.bowler_id)} ·{' '}
-                  {fmtOvers(bowlerStats?.bowlerBalls ?? 0)} ov ·{' '}
-                  {bowlerStats?.bowlerRuns ?? 0} R ·{' '}
-                  {bowlerStats?.bowlerWickets ?? 0} W
-                </p>
-              </section>
-            </div>
+            <>
+              <WormChart
+                teamNames={[room.team_a, room.team_b]}
+                progress={progress}
+                currentInnings={room.innings}
+                maxOvers={room.max_overs}
+                target={chase.target}
+                requiredRate={chase.requiredRate}
+              />
+              <Timeline deliveries={deliveries.filter((delivery) => delivery.innings === room.innings)} balls={room.legal_balls} />
+            </>
           )}
           {tab === 'Scorecard' && (
             <div className="space-y-3">
@@ -1979,16 +1907,50 @@ export function LiveCricketScoreboard() {
                       <TeamBranding team={innings === 1 ? teamA : teamB} size="small" />
                       <span className="shrink-0 font-black tabular-nums">{total}/{wickets}</span>
                     </h2>
-                    <h3 className="text-xs font-bold text-muted-foreground">Batting · Runs (balls)</h3>
-                    {players.filter(p => p.team === innings).map(p => {
-                      const batting = inningsStats.get(p.id);
-                      return <div key={p.id} className="flex justify-between gap-2 py-2 text-sm"><span>{p.display_name}{batting?.outs ? ' · out' : ''}</span><span className="shrink-0 tabular-nums">{batting?.runs ?? 0} ({batting?.balls ?? 0})</span></div>;
-                    })}
-                    <h3 className="mt-2 border-t border-border pt-3 text-xs font-bold text-muted-foreground">Bowling · Overs / runs / wickets</h3>
-                    {players.filter(p => p.team > 0 && p.team !== innings).map(p => {
-                      const bowling = inningsStats.get(p.id);
-                      return <div key={p.id} className="flex justify-between gap-2 py-2 text-sm"><span>{p.display_name}</span><span className="shrink-0 tabular-nums">{fmtOvers(bowling?.bowlerBalls ?? 0)} / {bowling?.bowlerRuns ?? 0} / {bowling?.bowlerWickets ?? 0}</span></div>;
-                    })}
+                    <table className="w-full table-fixed text-sm">
+                      <thead className="bg-panel/65 text-xs text-muted-foreground">
+                        <tr>
+                          <th scope="col" className="px-2 py-2 text-left">Batter</th>
+                          {['R', 'B', '4s', '6s', 'SR'].map((metric) => <th scope="col" className={metric === 'SR' ? 'w-12 text-right pr-1' : 'w-7 text-right pr-1 sm:w-10'} key={metric}>{metric}</th>)}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {players.filter((player) => player.team === innings).map((player) => {
+                          const batting = inningsStats.get(player.id);
+                          return (
+                            <tr key={player.id} className="border-b border-border">
+                              <th scope="row" className="px-2 py-2 text-left font-semibold [overflow-wrap:anywhere]">{player.display_name}{batting?.outs ? ' · out' : ''}</th>
+                              <td className="pr-1 text-right font-bold tabular-nums">{batting?.runs ?? 0}</td>
+                              <td className="pr-1 text-right tabular-nums">{batting?.balls ?? 0}</td>
+                              <td className="pr-1 text-right tabular-nums">{batting?.fours ?? 0}</td>
+                              <td className="pr-1 text-right tabular-nums">{batting?.sixes ?? 0}</td>
+                              <td className="pr-1 text-right tabular-nums">{batting?.balls ? (batting.runs * 100 / batting.balls).toFixed(1) : '—'}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                    <table className="mt-4 w-full table-fixed text-sm">
+                      <thead className="bg-panel/65 text-xs text-muted-foreground">
+                        <tr>
+                          <th scope="col" className="px-2 py-2 text-left">Bowler</th>
+                          {['Overs', 'Runs', 'Wkts'].map((metric) => <th scope="col" className="w-12 pr-1 text-right" key={metric}>{metric}</th>)}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {players.filter((player) => player.team > 0 && player.team !== innings).map((player) => {
+                          const bowling = inningsStats.get(player.id);
+                          return (
+                            <tr key={player.id} className="border-b border-border">
+                              <th scope="row" className="px-2 py-2 text-left font-semibold [overflow-wrap:anywhere]">{player.display_name}</th>
+                              <td className="pr-1 text-right tabular-nums">{fmtOvers(bowling?.bowlerBalls ?? 0)}</td>
+                              <td className="pr-1 text-right tabular-nums">{bowling?.bowlerRuns ?? 0}</td>
+                              <td className="pr-1 text-right font-bold tabular-nums">{bowling?.bowlerWickets ?? 0}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </section>
                 );
               })}
@@ -2068,26 +2030,15 @@ export function LiveCricketScoreboard() {
           )}
         </div>
         <aside className="min-w-0 space-y-3">
-          {isHost && room.presence_epoch !== undefined && (
-            <>
-              <BlockMatchPlayer players={eligibleAccounts.filter((player) => player.user_id !== room.host_id)} disabled={busy || !online} error={actionError} block={(playerId) =>
-                run('score_room_block_player', { p_room: room.id, p_player: playerId })
-              } />
-              <BlockedPlayers players={blockedPlayers} disabled={busy || !online} unblock={(blockedUser) => {
-                void run('score_room_unblock_player', { p_room: room.id, p_user: blockedUser });
-              }} />
-            </>
-          )}
-          {room.status === 'innings_break' && (
-            <Notice tone="info">
-              Innings break. {room.team_b} needs {room.runs + 1} to win.
-            </Notice>
+          {mobileScorer && (
+            <div className={`${card} hidden lg:block`}>
+              <h2 className="mb-1 text-base font-extrabold">Scorer console</h2>
+              <p className="mb-3 text-xs text-muted-foreground">Record runs, extras and wickets</p>
+              <ScoringButtons busy={busy || !online} score={score} open={openSheet} />
+            </div>
           )}
           {room.status === 'paused' && (
             <Notice tone="info">Scoring is paused by the host.</Notice>
-          )}
-          {room.status === 'abandoned' && (
-            <Notice tone="info">This match was abandoned.</Notice>
           )}
           {room.status === 'innings_break' && userId === room.host_id && (
             <SetupLineup
@@ -2146,11 +2097,33 @@ export function LiveCricketScoreboard() {
               </button>
             </div>
           )}
-          {isScorer && room.status === 'live' && !room.awaiting_bowler && (
-            <div className={`${card} hidden lg:block`}>
-              <h2 className="mb-3 font-black uppercase">Scorer console</h2>
-              <ScoringButtons busy={busy} score={score} open={openSheet} />
-            </div>
+          {(room.status === 'live' || room.status === 'paused') && (
+            <section className={card}>
+              <h2 className="text-base font-extrabold">At the crease</h2>
+              <div className="mt-2 space-y-1.5">
+                {[room.striker_id, room.non_striker_id].filter(Boolean).map((playerId) => {
+                  const batting = stats.get(playerId);
+                  return (
+                    <div key={playerId} className={`flex items-center gap-2 rounded-lg px-2.5 py-2 ${playerId === room.striker_id ? 'bg-primary/10' : 'bg-panel/65'}`}>
+                      <span className="min-w-0 flex-1 text-sm font-bold [overflow-wrap:anywhere]">
+                        {playerName(players, playerId)}
+                        {playerId === room.striker_id && <span className="ml-1.5 text-xs font-semibold text-primary">On strike</span>}
+                      </span>
+                      <span className="shrink-0 text-sm font-extrabold tabular-nums">{batting?.runs ?? 0} <span className="text-xs font-semibold text-muted-foreground">({batting?.balls ?? 0})</span></span>
+                    </div>
+                  );
+                })}
+              </div>
+              {room.bowler_id && (
+                <div className="mt-3 border-t border-border pt-3">
+                  <h3 className="text-xs font-bold text-muted-foreground">Bowler</h3>
+                  <p className="text-sm font-bold [overflow-wrap:anywhere]">{playerName(players, room.bowler_id)}</p>
+                  <p className="mt-1 text-xs font-semibold tabular-nums text-muted-foreground">
+                    {fmtOvers(bowlerStats?.bowlerBalls ?? 0)} ov · {bowlerStats?.bowlerRuns ?? 0} {bowlerStats?.bowlerRuns === 1 ? 'run' : 'runs'} · {bowlerStats?.bowlerWickets ?? 0} {bowlerStats?.bowlerWickets === 1 ? 'wicket' : 'wickets'}
+                  </p>
+                </div>
+              )}
+            </section>
           )}
           {isScorer &&
             last &&
@@ -2216,6 +2189,16 @@ export function LiveCricketScoreboard() {
               </div>
             </details>
           )}
+          {isHost && room.presence_epoch !== undefined && (
+            <>
+              <BlockMatchPlayer players={eligibleAccounts.filter((player) => player.user_id !== room.host_id)} disabled={busy || !online} error={actionError} block={(playerId) =>
+                run('score_room_block_player', { p_room: room.id, p_player: playerId })
+              } />
+              <BlockedPlayers players={blockedPlayers} disabled={busy || !online} unblock={(blockedUser) => {
+                void run('score_room_unblock_player', { p_room: room.id, p_user: blockedUser });
+              }} />
+            </>
+          )}
           {!isScorer && (
             <div className={card}>
               <Wifi className="mr-2 inline size-4 text-primary" />
@@ -2224,13 +2207,13 @@ export function LiveCricketScoreboard() {
           )}
         </aside>
       </main>
-      {isScorer && room.status === 'live' && !room.awaiting_bowler && (
+      {mobileScorer && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 p-2 pb-[calc(8px+env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
           <div className="mx-auto max-w-2xl">
             <p className="mb-1 text-xs font-black uppercase tracking-widest text-muted-foreground">
               Scorer controls
             </p>
-            <ScoringButtons busy={busy} score={score} open={openSheet} />
+            <ScoringButtons busy={busy || !online} score={score} open={openSheet} />
           </div>
         </div>
       )}
@@ -2414,7 +2397,7 @@ function ScoringButtons({
   ) => void;
 }) {
   return (
-    <div className="grid grid-cols-7 gap-1.5" aria-busy={busy}>
+    <div className="grid grid-cols-4 gap-1.5 min-[370px]:grid-cols-7" aria-busy={busy}>
       {[0, 1, 2, 3, 4, 5, 6].map((n) => (
         <button
           key={n}

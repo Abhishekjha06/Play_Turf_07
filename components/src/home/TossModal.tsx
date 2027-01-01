@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef, type ReactNode } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
 import headsImg from "@/assets/heads.webp";
@@ -19,9 +19,9 @@ interface TossModalProps {
 }
 
 export function TossModal({ open, onClose, matchup }: TossModalProps) {
+    const reducedMotion = useReducedMotion();
     const [tossing, setTossing] = useState(false);
     const [result, setResult] = useState<TossResult>(null);
-    const [showResult, setShowResult] = useState(false);
     // Holds either a resting angle (number) or a 3-point keyframe array
     // [start, preLanding, landing] while a toss is in flight.
     const [rotation, setRotation] = useState<number | number[]>(0);
@@ -34,36 +34,36 @@ export function TossModal({ open, onClose, matchup }: TossModalProps) {
     // Reset state when modal opens
     useEffect(() => {
         if (open) {
+            tossingRef.current = false;
+            pendingOutcomeRef.current = null;
             setTossing(false);
             setResult(null);
-            setShowResult(false);
             setRotation(0);
         }
     }, [open]);
 
     const doToss = useCallback(() => {
         // Prevent multiple tosses while one is in progress
-        if (tossing) return;
-
-        setTossing(true);
-        setShowResult(false);
-        setResult(null);
+        if (tossingRef.current) return;
 
         const outcome: TossResult = Math.random() < 0.5 ? "HEADS" : "TAILS";
+        if (reducedMotion) {
+            setRotation(outcome === "TAILS" ? 180 : 0);
+            setResult(outcome);
+            return;
+        }
 
-        // 3-second flight with a fast spin (≈16 turns, ~5.3 rev/s): a steady
-        // linear spin covers 92% of the time, then a 0.8s ease-out settle of
-        // the final turn onto the correct face. The result is revealed from
-        // onAnimationComplete — strictly AFTER the coin has stopped.
+        // Spin for three seconds, then reveal the outcome once the coin lands.
         const currentSpins = Math.floor(currentRotation / 360);
         const nextTargetBase = (currentSpins + 16) * 360;
         const nextRotation = nextTargetBase + (outcome === "TAILS" ? 180 : 0);
 
         pendingOutcomeRef.current = outcome;
         tossingRef.current = true;
+        setResult(null);
         setRotation([currentRotation, nextRotation - 360, nextRotation]);
         setTossing(true);
-    }, [tossing, rotation]);
+    }, [currentRotation, reducedMotion]);
 
     const handleClose = useCallback(() => {
         if (tossing) return;
@@ -114,6 +114,7 @@ export function TossModal({ open, onClose, matchup }: TossModalProps) {
                             <div className="py-8 md:py-10 flex items-center justify-center perspective-1000">
                                 <div className="w-[35vw] h-[35vw] max-w-[160px] max-h-[160px] min-w-[120px] min-h-[120px] relative preserve-3d">
                                     <motion.div
+                                        aria-hidden={Boolean(result)}
                                         className="w-full h-full relative preserve-3d"
                                         animate={{ rotateY: rotation }}
                                         transition={
@@ -127,23 +128,29 @@ export function TossModal({ open, onClose, matchup }: TossModalProps) {
                                             tossingRef.current = false;
                                             setResult(pendingOutcomeRef.current);
                                             setTossing(false);
-                                            setShowResult(true);
                                         }}
                                     >
                                         <div className="absolute inset-0 backface-hidden">
-                                            <img src={headsImg} alt="Heads" className="w-full h-full object-contain rounded-full" loading="lazy" decoding="async" />
+                                            <img src={headsImg} alt="Heads" className="w-full h-full object-contain rounded-full" decoding="async" />
                                         </div>
                                         <div className="absolute inset-0 backface-hidden" style={{ transform: "rotateY(180deg)" }}>
-                                            <img src={tailsImg} alt="Tails" className="w-full h-full object-contain rounded-full" loading="lazy" decoding="async" />
+                                            <img src={tailsImg} alt="Tails" className="w-full h-full object-contain rounded-full" decoding="async" />
                                         </div>
                                     </motion.div>
+                                    {result && (
+                                        <img
+                                            src={result === "HEADS" ? headsImg : tailsImg}
+                                            alt={result === "HEADS" ? "Heads" : "Tails"}
+                                            className="absolute inset-0 size-full rounded-full object-contain"
+                                        />
+                                    )}
                                 </div>
                             </div>
 
                             {/* Result Section */}
                             <div className="h-24 flex items-center justify-center pb-8" aria-live="polite">
                                 <AnimatePresence mode="wait">
-                                    {showResult && result ? (
+                                    {result ? (
                                         <motion.div
                                             key="result"
                                             initial={{ opacity: 0, y: 10 }}
