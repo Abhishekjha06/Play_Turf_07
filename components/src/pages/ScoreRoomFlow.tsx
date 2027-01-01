@@ -62,6 +62,8 @@ const secondary =
 const stadium = 'relative isolate overflow-hidden bg-[radial-gradient(ellipse_at_0%_0%,hsl(var(--primary)/.13),transparent_48%),radial-gradient(ellipse_at_100%_0%,hsl(var(--accent)/.13),transparent_48%),var(--gradient-card)]';
 const appName = 'PlayTurf ScoreRoom';
 const sortedTeams = [...teamCatalogue].sort((a, b) => a.name.localeCompare(b.name));
+const defaultTeamA = savedTeam('Cricket Titans');
+const defaultTeamB = savedTeam('Night Riders');
 const fmtOvers = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
 const playerName = (players: RoomPlayer[], id: string | null) =>
   players.find((p) => p.id === id)?.display_name ?? 'Select player';
@@ -444,36 +446,41 @@ export function ScoreRoomHome() {
         }
       />
       <main className="space-y-7 px-4 py-5 pb-28">
-        <section
-          className={`${card} ${stadium} p-6`}
-        >
-          <span className="text-xs font-black uppercase tracking-[.2em] text-primary">
-            Squad arena
-          </span>
-          <h2 className="mt-3 text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
-            Squad up.
-            <br />
-            <span className="text-primary">
-              Score live.
+        <section className={`${card} ${stadium} grid items-center gap-4 p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,15rem)_auto]`}>
+          <div className="grid size-24 shrink-0 place-items-center rounded-full border border-border bg-background/60 p-2 sm:col-start-2 sm:row-start-1 sm:mx-4 sm:size-44 sm:p-3 lg:col-start-3">
+            <img src={business.logoUrl} alt="PlayTurf logo" width={152} height={152} className="size-full rounded-full object-contain" />
+          </div>
+          <div className="min-w-0 sm:col-start-1 sm:row-start-1">
+            <span className="text-xs font-black uppercase tracking-[.2em] text-primary">
+              Squad arena
             </span>
-          </h2>
-          <p className="mt-3 max-w-xl text-sm text-muted-foreground">
-            Create a match room, set the teams, and share a server-confirmed
-            ball-by-ball score.
-          </p>
-          <div className="mt-6 grid grid-cols-2 gap-2 sm:max-w-md">
-            <Link
-              className={`${primary} grid place-items-center text-sm`}
-              to="/score-room/create"
-            >
-              Create room
-            </Link>
-            <Link
-              className={`${secondary} grid place-items-center text-sm`}
-              to="/score-room/join"
-            >
-              Join room
-            </Link>
+            <h2 className="mt-3 text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
+              Squad up.
+              <br />
+              <span className="text-primary">Score live.</span>
+            </h2>
+            <p className="mt-3 max-w-xl text-sm text-muted-foreground">
+              Create a match room, set the teams, and share a server-confirmed
+              ball-by-ball score.
+            </p>
+            <div className="mt-6 grid grid-cols-2 gap-2 sm:max-w-md">
+              <Link
+                className={`${primary} grid place-items-center text-sm`}
+                to="/score-room/create"
+              >
+                Create room
+              </Link>
+              <Link
+                className={`${secondary} grid place-items-center text-sm`}
+                to="/score-room/join"
+              >
+                Join room
+              </Link>
+            </div>
+          </div>
+          <div className="min-w-0 rounded-xl border border-border bg-background/60 p-3 sm:col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1">
+            <p className="mb-3 text-center text-xs font-bold text-muted-foreground">Example matchup</p>
+            <Matchup teamA={defaultTeamA} teamB={defaultTeamB} />
           </div>
         </section>
         <section>
@@ -606,8 +613,8 @@ export function CreateRoomWizard() {
   const online = useOnline();
   const [step, setStep] = useState(1);
   const [name, setName] = useState('Friday Night Turf Clash');
-  const [teamA, setTeamA] = useState(() => savedTeam('Cricket Titans'));
-  const [teamB, setTeamB] = useState(() => savedTeam('Night Riders'));
+  const [teamA, setTeamA] = useState(defaultTeamA);
+  const [teamB, setTeamB] = useState(defaultTeamB);
   const [picking, setPicking] = useState<'a' | 'b'>('a');
   const [teamSize, setTeamSize] = useState(6);
   const [overs, setOvers] = useState(6);
