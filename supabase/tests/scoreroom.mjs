@@ -40,6 +40,12 @@ async function applyMigration(file) {
       throw new Error(file + ': ' + error.message + ' at SQL position ' + error.position);
     });
 }
+const phase3Rollback = '../rollbacks/20270101000200_scoreroom_room_blocks.sql';
+const presencePolicies = async () => (await db.query(`
+  select policyname from pg_policies
+  where schemaname='realtime' and tablename='messages' and policyname like 'ScoreRoom%'
+  order by policyname
+`)).rows.map(({ policyname }) => policyname);
 await applyMigration('20261230000100_scoreroom.sql');
 const host = randomUUID();
 const spectator = randomUUID();
@@ -73,7 +79,13 @@ try {
   const legacyRoom = await call('create', ['Existing room', 'Boundary Breakers', 'Cricket Commanders', 3, 2, false, 'Host']);
   const legacyGuest = await call('add_guest', [legacyRoom, 'Existing guest', 2]);
   await db.exec('reset role');
+  await applyMigration(phase3Rollback);
+  assert.deepEqual(await presencePolicies(), []);
   await applyMigration('20270101000100_scoreroom_multiplayer.sql');
+  const phase2Policies = await presencePolicies();
+  assert.equal(phase2Policies.length, 2);
+  await applyMigration(phase3Rollback);
+  assert.deepEqual(await presencePolicies(), phase2Policies);
   await db.exec(`
     grant execute on function public.score_room_join(text,text,integer) to anon;
     create policy "Project-wide Realtime fixture" on realtime.messages for all to authenticated
@@ -403,7 +415,10 @@ try {
     }
   }
   await db.exec('reset role');
-  await applyMigration('../rollbacks/20270101000200_scoreroom_room_blocks.sql');
+  await applyMigration(phase3Rollback);
+  assert.deepEqual(await presencePolicies(), phase2Policies);
+  await applyMigration(phase3Rollback);
+  assert.deepEqual(await presencePolicies(), phase2Policies);
   await db.exec('set role authenticated');
   await actAs(host);
   const rolledBack = await call('snapshot', [lobby]);
@@ -413,9 +428,13 @@ try {
   assert.equal((await roster()).some((row) => row.is_captain), true);
   await db.exec('reset role');
   await applyMigration('20270101000200_scoreroom_room_blocks.sql');
+  await db.exec('drop policy "ScoreRoom viewers receive current presence and notices" on realtime.messages');
+  await applyMigration(phase3Rollback);
+  assert.deepEqual(await presencePolicies(), phase2Policies);
+  await applyMigration('20270101000200_scoreroom_room_blocks.sql');
   await db.exec('set role authenticated');
   assert.equal((await call('snapshot', [lobby])).room.presence_epoch, 0);
-  console.log('ScoreRoom Phase 3 down migration and reapplication passed.');
+  console.log('ScoreRoom Phase 3 rollback passed before installation, after installation, after policy drift, and on repeat execution.');
 } finally {
   await db.close();
 }
