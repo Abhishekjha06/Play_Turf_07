@@ -5,9 +5,11 @@ import type { TeamChoice } from '@/cricket/team-catalogue';
 export function TeamCrest({
   team,
   size = 'regular',
+  priority = false,
 }: {
   team: TeamChoice;
   size?: 'small' | 'regular' | 'large';
+  priority?: boolean;
 }) {
   const width = { small: 32, regular: 48, large: 68 }[size];
   return (
@@ -16,15 +18,19 @@ export function TeamCrest({
       style={{ width, height: width }}
     >
       {team.identity ? (
-        <img
-          src={team.identity.logo}
-          alt=""
-          width={width}
-          height={width}
-          loading="lazy"
-          decoding="async"
-          className="size-full object-contain"
-        />
+        <picture className="size-full">
+          <source type="image/webp" srcSet={team.identity.logo.replace(/\.png$/, '-192.webp')} />
+          <img
+            src={team.identity.logo}
+            alt=""
+            width={width}
+            height={width}
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
+            decoding="async"
+            className="size-full object-contain"
+          />
+        </picture>
       ) : (
         <Shield aria-hidden className="size-1/2" />
       )}
@@ -49,7 +55,11 @@ export function TeamBranding({
   );
 }
 
-export function Matchup({ teamA, teamB }: { teamA: TeamChoice; teamB: TeamChoice }) {
+export function Matchup({ teamA, teamB, priority }: {
+  teamA: TeamChoice;
+  teamB: TeamChoice;
+  priority?: boolean;
+}) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 text-center">
       {[teamA, teamB].map((team, index) => (
@@ -60,7 +70,7 @@ export function Matchup({ teamA, teamB }: { teamA: TeamChoice; teamB: TeamChoice
             </span>
           )}
           <div className="grid min-w-0 justify-items-center gap-2">
-            <TeamCrest team={team} size="large" />
+            <TeamCrest team={team} size="large" priority={priority} />
             <span className="min-w-0 text-sm font-extrabold [overflow-wrap:anywhere]">
               {team.name}
             </span>

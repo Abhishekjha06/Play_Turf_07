@@ -322,12 +322,19 @@ const playerRow = (page, team, name) => roster(page, team).getByRole('listitem')
 const assertCrest = async (area, filename) => {
   const image = area.locator(`img[src="/assets/${filename}.png"]`).first();
   await image.waitFor();
-  await image.evaluate((element) => element.decode());
-  assert.ok(await image.evaluate((element) => element.naturalWidth > 0));
+  const source = await image.evaluate(async (element) => {
+    await element.decode();
+    return new URL(element.currentSrc).pathname;
+  });
+  assert.equal(source, `/assets/${filename}-192.webp`);
 };
 
 try {
   const unsigned = await open(null);
+  await goto(unsigned, '/score-room/');
+  await unsigned.getByText('Example matchup', { exact: true }).waitFor();
+  await assertCrest(unsigned, 'cricket_titans');
+  await assertCrest(unsigned, 'night_riders');
   await goto(unsigned, '/score-room/join?code=ABC123');
   await unsigned.getByRole('heading', { name: 'Join match room' }).waitFor();
   assert.equal(await unsigned.getByLabel(/room code/i).inputValue(), 'ABC123');

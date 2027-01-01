@@ -480,7 +480,7 @@ export function ScoreRoomHome() {
           </div>
           <div className="min-w-0 rounded-xl border border-border bg-background/60 p-3 sm:col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1">
             <p className="mb-3 text-center text-xs font-bold text-muted-foreground">Example matchup</p>
-            <Matchup teamA={defaultTeamA} teamB={defaultTeamB} />
+            <Matchup teamA={defaultTeamA} teamB={defaultTeamB} priority />
           </div>
         </section>
         <section>
@@ -712,7 +712,7 @@ export function CreateRoomWizard() {
                 />
               </label>
               <div className={`${stadium} rounded-xl border border-border p-3`}>
-                <Matchup teamA={teamA} teamB={teamB} />
+                <Matchup teamA={teamA} teamB={teamB} priority />
               </div>
               <div role="group" aria-label="Choose a team to edit" className="grid grid-cols-2 gap-2">
                 <Button type="button" variant={picking === 'a' ? 'default' : 'outline'} aria-pressed={picking === 'a'} onClick={() => setPicking('a')}>Team A</Button>
