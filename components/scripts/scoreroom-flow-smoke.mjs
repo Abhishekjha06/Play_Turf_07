@@ -616,9 +616,15 @@ try {
   await chart.getByText(/4 runs · 0 wickets · 0 extras/).waitFor();
   await watcher.getByRole('button', { name: 'Scorecard', exact: true }).click();
   await assertCrest(watcher.getByRole('heading', { name: /Boundary Breakers.*4\/0/ }), 'boundary_breakers');
+  await watcher.getByRole('button', { name: 'Commentary', exact: true }).click();
+  const commentary = watcher.getByRole('region', { name: 'Over commentary' });
+  await commentary.getByRole('heading', { name: 'Over 1', exact: true }).waitFor();
+  await commentary.getByText(/scored 4 runs so far/).waitFor();
+  await commentary.getByText('1 four', { exact: true }).waitFor();
   await scorer.getByRole('button', { name: 'Undo', exact: true }).filter({ visible: true }).click();
   await scorer.getByRole('button', { name: 'Confirm undo' }).click();
   await watcher.getByText('0/0', { exact: true }).first().waitFor();
+  await commentary.getByText(/summary will appear after the first delivery/).waitFor();
   await watcher.getByRole('button', { name: 'Live', exact: true }).click();
   await chart.getByText('The chart starts with the first delivery.', { exact: true }).waitFor();
 
@@ -695,6 +701,11 @@ try {
   await scorer.evaluate(() => window.scrollTo(0, 0));
   await noOverflow(scorer);
   await screenshot(scorer, 'live-worm-scorer-amoled');
+  await watcher.getByRole('button', { name: 'Commentary', exact: true }).click();
+  await commentary.getByRole('heading', { name: 'Over 4', exact: true }).waitFor();
+  await commentary.getByText('Second innings', { exact: true }).waitFor();
+  assert.equal(await commentary.getByRole('heading', { level: 3 }).count(), 1);
+  await screenshot(watcher, 'live-over-commentary');
   await watcher.setViewportSize(layouts['mobile-portrait']);
   Object.assign(room, { status: 'finished', runs: target });
   sendUpdate();

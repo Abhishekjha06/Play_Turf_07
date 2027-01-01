@@ -15,6 +15,8 @@ export type OverSummary = {
   runs: number;
   wickets: number;
   extras: number;
+  fours: number;
+  sixes: number;
   totalRuns: number;
   totalWickets: number;
 };
@@ -37,7 +39,7 @@ export function buildMatchProgress(deliveries: readonly ProgressDelivery[]): [In
     if (!current) continue;
     const overIndex = Math.floor(current.legalBalls / 6);
     const over = current.overs[overIndex] ??= {
-      over: overIndex + 1, runs: 0, legalBalls: 0, wickets: 0, extras: 0, totalRuns: 0, totalWickets: 0,
+      over: overIndex + 1, runs: 0, legalBalls: 0, wickets: 0, extras: 0, fours: 0, sixes: 0, totalRuns: 0, totalWickets: 0,
     };
     const wicket = delivery.kind === 'wicket';
     current.legalBalls += Number(delivery.legal);
@@ -47,6 +49,8 @@ export function buildMatchProgress(deliveries: readonly ProgressDelivery[]): [In
     over.runs += delivery.total_runs;
     over.wickets += Number(wicket);
     over.extras += delivery.total_runs - delivery.bat_runs;
+    over.fours += Number(delivery.bat_runs === 4);
+    over.sixes += Number(delivery.bat_runs === 6);
     over.totalRuns = current.runs;
     over.totalWickets = current.wickets;
     current.points.push({ id: delivery.id, legalBalls: current.legalBalls, runs: current.runs, wicket });

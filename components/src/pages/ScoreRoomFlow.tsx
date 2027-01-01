@@ -47,7 +47,7 @@ import {
 } from '@/scoreroom/api';
 import { Matchup, TeamBranding, TeamCrest } from '@/scoreroom/TeamBranding';
 import { LiveMatchSummary } from '@/scoreroom/LiveMatchSummary';
-import { buildMatchProgress, chaseMetrics, formatOvers as fmtOvers } from '@/scoreroom/match-progress';
+import { buildMatchProgress, chaseMetrics, formatOvers as fmtOvers, type InningsProgress } from '@/scoreroom/match-progress';
 import { WormChart } from '@/scoreroom/WormChart';
 import { savedTeam, teamCatalogue, type TeamChoice } from '@/cricket/team-catalogue';
 import { Button } from '@/ui/button';
@@ -1721,6 +1721,44 @@ function Timeline({
   );
 }
 
+function OverCommentary({ room, progress }: { room: Room; progress: [InningsProgress, InningsProgress] }) {
+  const innings = room.innings === 2 && progress[1].overs.length > 0 ? 2 : 1;
+  const over = progress[innings - 1].overs.at(-1);
+  const inProgress = innings === room.innings && over?.legalBalls < 6 &&
+    (room.status === 'live' || room.status === 'paused');
+  const count = (value: number, singular: string, plural = singular + 's') =>
+    `${value} ${value === 1 ? singular : plural}`;
+  const highlights = over && [
+    over.fours > 0 && count(over.fours, 'four'),
+    over.sixes > 0 && count(over.sixes, 'six', 'sixes'),
+    over.extras > 0 && count(over.extras, 'extra'),
+  ].filter(Boolean);
+
+  return (
+    <section aria-label="Over commentary" className={`${card} space-y-3`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-extrabold">Over commentary</h2>
+        {over && <span className="rounded-full bg-panel px-2.5 py-1 text-xs font-bold text-muted-foreground">{innings === 1 ? 'First innings' : 'Second innings'}</span>}
+      </div>
+      {over ? (
+        <div className="space-y-2 rounded-xl border border-border bg-panel/65 px-3 py-3" aria-live="polite">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h3 className="text-sm font-extrabold">Over {over.over}</h3>
+            <span className="text-xs font-semibold tabular-nums text-muted-foreground">{over.legalBalls}/6 legal balls</span>
+          </div>
+          <p className="text-sm [overflow-wrap:anywhere]">
+            <strong>{innings === 1 ? room.team_a : room.team_b}</strong> scored {count(over.runs, 'run')}{inProgress ? ' so far' : ''} · {count(over.wickets, 'wicket')}.
+          </p>
+          {highlights.length > 0 && <p className="text-xs text-muted-foreground">{highlights.join(' · ')}</p>}
+          <p className="text-xs text-muted-foreground">Score <strong className="tabular-nums text-foreground">{over.totalRuns}/{over.totalWickets}</strong></p>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">The over summary will appear after the first delivery.</p>
+      )}
+    </section>
+  );
+}
+
 export function LiveCricketScoreboard() {
   const { id } = useParams();
   const { data, error, connection, online, userId, refresh, loading } = useRoom(id);
@@ -1956,27 +1994,7 @@ export function LiveCricketScoreboard() {
               })}
             </div>
           )}
-          {tab === 'Commentary' && (
-            <div className={card}>
-              <h2 className="mb-2 font-black uppercase">Delivery log</h2>
-              {deliveries
-                .filter((d) => d.active)
-                .slice()
-                .reverse()
-                .map((d) => (
-                  <p
-                    key={d.id}
-                    className="border-t border-border py-2 text-sm"
-                  >
-                    <strong>{d.sequence}.</strong>{' '}
-                    {playerName(players, d.bowler_id)} to{' '}
-                    {playerName(players, d.batter_id)} ·{' '}
-                    {d.kind.replace('_', ' ')} · {d.total_runs} runs
-                    {d.dismissal ? ' · ' + d.dismissal : ''}
-                  </p>
-                ))}
-            </div>
-          )}
+          {tab === 'Commentary' && <OverCommentary room={room} progress={progress} />}
           {tab === 'Teams' && (
             <div className="grid gap-3 sm:grid-cols-2">
               {[1, 2].map((team) => (

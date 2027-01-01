@@ -20,8 +20,8 @@ describe('ScoreRoom match progression', () => {
       delivery(10),
     ]);
     expect(first.overs).toEqual([
-      { over: 1, runs: 10, legalBalls: 6, wickets: 1, extras: 1, totalRuns: 10, totalWickets: 1 },
-      { over: 2, runs: 3, legalBalls: 1, wickets: 0, extras: 2, totalRuns: 13, totalWickets: 1 },
+      { over: 1, runs: 10, legalBalls: 6, wickets: 1, extras: 1, fours: 1, sixes: 0, totalRuns: 10, totalWickets: 1 },
+      { over: 2, runs: 3, legalBalls: 1, wickets: 0, extras: 2, fours: 0, sixes: 0, totalRuns: 13, totalWickets: 1 },
     ]);
     expect(first.points.slice(5)).toEqual([
       { id: '6', legalBalls: 5, runs: 10, wicket: false },
