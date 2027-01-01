@@ -6,6 +6,9 @@
  * Never hardcode a measurement ID here.
  */
 
+import { analyticsAllowed, subscribeAnalyticsConsent } from "./analytics-consent";
+import { scheduleIdleWork } from "./performance";
+
 declare global {
   interface Window {
     dataLayer?: unknown[];
@@ -14,39 +17,48 @@ declare global {
 }
 
 let configured = false;
+let scriptScheduled = false;
+let watchesConsent = false;
 
-/** Load gtag.js once. Safe to call multiple times. */
-export function initGA4(): void {
+/** Queue explicit route events and load gtag.js during idle time. */
+function initGA4(): void {
   const id = import.meta.env.VITE_GA4_ID;
   if (!id || typeof id !== "string" || !/^G-[A-Z0-9]+$/i.test(id)) return;
-  if (typeof document === "undefined") return;
-  if (document.getElementById("ga4-script")) {
+  if (!configured) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = (...args: unknown[]) => { window.dataLayer!.push(args); };
+    window.gtag("js", new Date());
+    window.gtag("config", id, { send_page_view: false, allow_google_signals: false });
     configured = true;
-    return;
   }
-
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function gtag(...args: unknown[]) {
-    window.dataLayer!.push(args);
-  };
-  window.gtag("js", new Date());
-  window.gtag("config", id, {
-    // SPA route changes are tracked by GA4RouteTracker instead.
-    send_page_view: true,
-    cookie_flags: window.location.protocol === "https:" ? "SameSite=Lax;Secure" : "SameSite=Lax",
+  if (!watchesConsent) {
+    watchesConsent = true;
+    subscribeAnalyticsConsent(() => {
+      const allowed = analyticsAllowed();
+      Reflect.set(window, `ga-disable-${id}`, !allowed);
+      if (!allowed && !document.getElementById("ga4-script")) {
+        configured = false;
+        window.dataLayer = [];
+      }
+    });
+  }
+  if (scriptScheduled || document.getElementById("ga4-script")) return;
+  scriptScheduled = true;
+  void scheduleIdleWork(() => {
+    scriptScheduled = false;
+    if (!analyticsAllowed()) return;
+    const script = document.createElement("script");
+    script.async = true;
+    script.id = "ga4-script";
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+    document.head.appendChild(script);
   });
-
-  const script = document.createElement("script");
-  script.async = true;
-  script.id = "ga4-script";
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
-  document.head.appendChild(script);
-
-  configured = true;
 }
 
 /** Fire a page_view for SPA navigations. */
 export function trackGA4PageView(path: string, title: string): void {
+  if (!analyticsAllowed() || /^\/(?:auth|account|booking|bookings|admin|client|score-room)(?:\/|$)/i.test(path)) return;
+  initGA4();
   if (!configured || !window.gtag) return;
   window.gtag("event", "page_view", {
     page_path: path,

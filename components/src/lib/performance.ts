@@ -195,25 +195,13 @@ export function preloadHeroImages(imageUrls: string[]) {
  */
 export function initPerformanceOptimizations() {
   // Preconnect to critical origins
-  const criticalOrigins = [
-    "https://fonts.googleapis.com",
-    "https://fonts.gstatic.com",
-  ];
-
-  // Add Supabase origin if configured
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   if (supabaseUrl) {
     try {
-      const url = new URL(supabaseUrl);
-      criticalOrigins.push(`${url.protocol}//${url.host}`);
+      injectPreconnect(new URL(supabaseUrl).origin);
     } catch {
       // ignore invalid URL
     }
   }
-
-  criticalOrigins.forEach((origin) => {
-    injectPreconnect(origin, origin.includes("gstatic"));
-  });
-
 
 }

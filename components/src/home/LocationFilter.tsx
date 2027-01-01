@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { LocateFixed, MapPin, X } from "lucide-react";
-import type { Turf } from "@/data/seed";
+import type { TurfListing } from "@/data/seed";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/ui/sheet";
 
 /* ─────────────────────────────────────────────────────────────────────
@@ -17,7 +17,7 @@ export function LocationPill({
   onArea,
   onNearMe,
 }: {
-  turfs: Turf[];
+  turfs: TurfListing[];
   city: string;
   area: string;
   locating: boolean;
@@ -111,7 +111,7 @@ function LocationSheet({
   onNearMe,
   onClose,
 }: {
-  turfs: Turf[];
+  turfs: TurfListing[];
   city: string;
   area: string;
   locating: boolean;

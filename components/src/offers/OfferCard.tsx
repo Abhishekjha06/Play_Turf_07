@@ -41,6 +41,7 @@ export function OfferCard({ offer, index = 0 }: { offer: Offer; index?: number }
           sizes="(min-width: 360px) 288px, 80vw" width={288} height={144}
           alt={offer.title}
           loading="lazy"
+          fetchPriority="low"
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
           whileHover={{ scale: 1.05 }}

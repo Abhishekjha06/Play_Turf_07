@@ -184,7 +184,7 @@ export const BookingTicket = React.forwardRef<HTMLDivElement, BookingTicketProps
         style={{
           backgroundColor: "hsl(var(--card))",
           color: "hsl(var(--card-foreground))",
-          fontFamily: '"Plus Jakarta Sans", system-ui, sans-serif',
+          fontFamily: '"Plus Jakarta Sans Variable", system-ui, sans-serif',
           maxWidth: "600px",
           width: "100%",
           margin: "0 auto",

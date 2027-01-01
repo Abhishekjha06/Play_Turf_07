@@ -13,7 +13,7 @@ import { GA4RouteTracker } from "@/components/GA4RouteTracker";
 import { LuxuryThemeProvider, useLuxuryTheme } from "@/luxury/LuxuryThemeProvider";
 
 const ThemeSelect = lazy(() => import("@/pages/ThemeSelect"));
-import Home from "@/pages/Home";
+const Home = lazy(() => import("@/pages/Home"));
 const ScoreRoomHome = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({ default: m.ScoreRoomHome })));
 const CreateRoomWizard = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({ default: m.CreateRoomWizard })));
 const JoinRoom = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({ default: m.JoinRoom })));

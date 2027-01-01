@@ -2,10 +2,11 @@ import { MotionImage } from '@/ui/OptimizedImage';
 import { motion } from "framer-motion";
 import { Heart, Star, Clock, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
-import type { Turf } from "@/data/seed";
+import type { TurfListing } from "@/data/seed";
 import { turfPath } from "@/lib/seo";
 import React, { useEffect, useState, useRef } from "react";
-import { api } from "@/lib/api";
+import { distanceKm, listFavoritesForUser, listReviewStats, toggleFavorite } from "@/lib/api/turfs";
+import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardTitle, CardDescription, CardFooter } from "@/ui/card";
 import { toast } from "sonner";
 import { cardLift, cardLiftDark, ease } from "@/lib/motion";
@@ -15,19 +16,23 @@ export const TurfCard = React.memo(function TurfCard({
   index = 0,
   userLocation,
 }: {
-  turf: Turf;
+  turf: TurfListing;
   index?: number;
   userLocation?: { lat: number; lng: number } | null;
 }) {
-  const [fav, setFav] = useState(false);
-  const km = userLocation ? api.distanceKm(userLocation, turf) : null;
+  const { user } = useAuth();
+  const userId = user?.user_id;
+  const [favorite, setFavorite] = useState<{ userId: string; active: boolean }>();
+  const favoriteRequest = useRef(0);
+  const fav = favorite?.userId === userId && !!favorite?.active;
+  const km = userLocation ? distanceKm(userLocation, turf) : null;
   // Round-3 item 8: the static turfs.rating (admin-set, default 4.5) must not
   // masquerade as a review aggregate. Show the chip ONLY with a genuine
   // review count, displaying the real average.
   const [reviewStat, setReviewStat] = useState<{ avg: number; count: number } | null>(null);
   useEffect(() => {
     let alive = true;
-    api.listReviewStats().then((stats) => {
+    listReviewStats().then((stats) => {
       if (alive) setReviewStat(stats.get(turf.id) || null);
     }).catch(() => {});
     return () => { alive = false; };
@@ -38,15 +43,31 @@ export const TurfCard = React.memo(function TurfCard({
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
-    api.listFavorites().then((favorites) => setFav(favorites.includes(turf.id)));
-  }, [turf.id]);
+    setFavorite(undefined);
+    if (!userId) return;
+    const request = ++favoriteRequest.current;
+    void listFavoritesForUser(userId).then(favorites => {
+      if (request === favoriteRequest.current) setFavorite({ userId, active: favorites.includes(turf.id) });
+    }).catch(() => {});
+    return () => { favoriteRequest.current++; };
+  }, [turf.id, userId]);
 
   const toggleFav = async (e: React.MouseEvent) => {
     e.preventDefault();
-    const next = await api.toggleFavorite(turf.id);
-    const active = next.includes(turf.id);
-    setFav(active);
-    toast.success(active ? "Added to favorites" : "Removed from favorites");
+    if (!userId) {
+      toast.error("Sign in to save favorites.");
+      return;
+    }
+    const request = ++favoriteRequest.current;
+    try {
+      const next = await toggleFavorite(turf.id, async () => ({ user_id: userId }), userId);
+      if (request !== favoriteRequest.current) return;
+      const active = next.includes(turf.id);
+      setFavorite({ userId, active });
+      toast.success(active ? "Added to favorites" : "Removed from favorites");
+    } catch {
+      if (request === favoriteRequest.current) toast.error("Could not update favorites. Please try again.");
+    }
   };
 
   const enterVariants = {

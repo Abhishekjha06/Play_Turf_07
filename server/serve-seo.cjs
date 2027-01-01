@@ -721,7 +721,11 @@ module.exports = function createSeoHandler({
           : "index, follow, max-image-preview:large";
       try {
         const html = await getIndexHtml();
-        const prepared = path_ === '/' && !filteredHome ? await withHomeBanners(html) : html;
+        const homeHtml = path_ === '/' ? html.replace(
+          /<!-- HOME_ROUTE_MODULES ((?:\/assets\/[\w.\-]+\.js ?)+) -->/,
+          (_, files) => files.trim().split(' ').map(file => `<link rel="modulepreload" crossorigin href="${file}">`).join(''),
+        ) : html;
+        const prepared = path_ === '/' && !filteredHome ? await withHomeBanners(homeHtml) : homeHtml;
         return sendHtml(200, publicSpaHtml(prepared, route, path_, robotsTag), robotsTag);
       } catch (err) {
         return sendHtml(200, toHtml(route, path_), robotsTag);

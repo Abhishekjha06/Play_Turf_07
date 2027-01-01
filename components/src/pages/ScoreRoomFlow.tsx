@@ -153,65 +153,91 @@ function Avatar({ name }: { name: string }) {
   );
 }
 function useRoom(id?: string) {
-  const [data, setData] = useState<RoomData | null>(null);
+  const [snapshot, setSnapshot] = useState<{ userId: string; data: RoomData } | null>(null);
   const [error, setError] = useState('');
   const [connection, setConnection] = useState('CONNECTING');
   const { user, loading } = useAuth();
   const userId = user?.user_id ?? null;
-  const request = useRef(0);
-  const refresh = useCallback(async () => {
-    if (!id || !userId) return;
-    const ticket = ++request.current;
-    try {
-      const result = await loadRoom(id);
-      if (ticket === request.current) {
-        setData(result);
-        setError('');
-      }
-    } catch (e) {
-      if (ticket === request.current) setError(message(e));
-    }
-  }, [id, userId]);
+  const refreshRoom = useRef<() => Promise<void>>(async () => {});
+  const refresh = useCallback(() => refreshRoom.current(), []);
   useEffect(() => {
-    setData(null);
+    setSnapshot(null);
+    setError('');
     setConnection('CONNECTING');
     if (!id || !userId) return;
-    let disposed = false;
+    const lifetime = new AbortController();
+    const { signal } = lifetime;
     let cleanup: (() => void) | undefined;
-    void refresh();
+    let connected = false;
+    let pending = false;
+    let inFlight: Promise<void> | undefined;
+
+    // Coalesce a burst into one follow-up snapshot. A score event or completed
+    // write can arrive during a read, so a shared promise alone is insufficient.
+    const readSnapshots = async () => {
+      while (pending && !signal.aborted) {
+        pending = false;
+        try {
+          const result = await loadRoom(id, signal);
+          if (!signal.aborted) {
+            setSnapshot({ userId, data: result });
+            setError('');
+          }
+        } catch (e) {
+          if (!signal.aborted) {
+            setSnapshot(null);
+            setError(message(e));
+          }
+        }
+      }
+      inFlight = undefined;
+    };
+    const sync = () => {
+      if (signal.aborted) return Promise.resolve();
+      pending = true;
+      inFlight ??= readSnapshots();
+      return inFlight;
+    };
+
+    refreshRoom.current = sync;
+    void sync();
     void watchRoom(
       id,
       () => {
-        if (!disposed) void refresh();
+        void sync();
       },
       (status) => {
-        if (!disposed) setConnection(status);
+        if (signal.aborted) return;
+        connected = status === 'SUBSCRIBED';
+        setConnection(status);
       },
+      signal,
     )
       .then((fn) => {
-        if (disposed) fn();
+        if (signal.aborted) fn();
         else cleanup = fn;
       })
       .catch(() => {
-        if (!disposed) setConnection('CHANNEL_ERROR');
+        if (!signal.aborted) setConnection('CHANNEL_ERROR');
       });
     const reconnect = () => {
-      void refresh();
+      if (!document.hidden) void sync();
     };
     window.addEventListener('online', reconnect);
+    document.addEventListener('visibilitychange', reconnect);
     const poll = window.setInterval(() => {
-      void refresh();
+      if (!connected && navigator.onLine) reconnect();
     }, 15000);
     return () => {
-      disposed = true;
-      request.current++;
+      lifetime.abort();
       cleanup?.();
       window.removeEventListener('online', reconnect);
+      document.removeEventListener('visibilitychange', reconnect);
       window.clearInterval(poll);
     };
-  }, [id, userId, refresh]);
+  }, [id, userId]);
   return {
-    data: userId && data?.room.id === id ? data : null,
+    data: snapshot && snapshot.userId === userId && snapshot.data.room.id === id ? snapshot.data : null,
     error,
     connection,
     userId,
@@ -296,14 +322,20 @@ export function ScoreRoomHome() {
     noindex: true,
   });
   const { user } = useAuth();
-  const [rooms, setRooms] = useState<Room[]>([]);
+  const [roomList, setRoomList] = useState<{ userId: string; rooms: Awaited<ReturnType<typeof listRooms>> }>();
   const [error, setError] = useState('');
+  const userId = user?.user_id;
+  const rooms = roomList?.userId === userId ? roomList?.rooms ?? [] : [];
   useEffect(() => {
-    if (user)
-      void listRooms()
-        .then(setRooms)
-        .catch((e) => setError(message(e)));
-  }, [user]);
+    setRoomList(undefined);
+    setError('');
+    if (!userId) return;
+    let active = true;
+    void listRooms()
+      .then(rooms => { if (active) setRoomList({ userId, rooms }); })
+      .catch(e => { if (active) setError(message(e)); });
+    return () => { active = false; };
+  }, [userId]);
   return (
     <Shell>
       <Header

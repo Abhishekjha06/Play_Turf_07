@@ -10,6 +10,23 @@ const offlineAssets = new Set<string>();
 const offlineShellAssets: Plugin = {
   name: "offline-shell-assets",
   apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler(html, { bundle }) {
+      const home = Object.values(bundle ?? {}).find(output =>
+        output.type === "chunk" && output.facadeModuleId?.endsWith("/src/pages/Home.tsx"));
+      if (!home || !bundle) return html;
+      const homeModules = new Set([home.fileName]);
+      for (const file of homeModules) {
+        const chunk = bundle[file];
+        if (chunk?.type === "chunk") {
+          chunk.imports.filter(dependency => dependency in bundle).forEach(dependency => homeModules.add(dependency));
+        }
+      }
+      const preload = [...homeModules].filter(file => !html.includes(`"/${file}"`)).map(file => `/${file}`).join(" ");
+      return html.replace("<!-- HOME_ROUTE_MODULES -->", `<!-- HOME_ROUTE_MODULES ${preload} -->`);
+    },
+  },
   generateBundle(_options, bundle) {
     offlineAssets.clear();
     function include(file: string) {
@@ -81,49 +98,35 @@ export default defineConfig(({ mode }) => ({
         })],
         runtimeCaching: [
           {
-            urlPattern: ({ request, url, sameOrigin }) => sameOrigin && request.mode === "navigate" && url.pathname === "/",
+            urlPattern: ({ request, url, sameOrigin }) => sameOrigin && request.mode === "navigate" && url.pathname === "/" && !url.searchParams.has("code"),
             handler: "NetworkOnly",
             options: { precacheFallback: { fallbackURL: "/index.html" } },
           },
           {
             urlPattern: ({ request, url, sameOrigin }) =>
               sameOrigin && request.mode === "navigate" &&
-              !/^\/(?:api|admin|client|login|signup|auth|account|bookings?|forgot-password)(?:\/|$)/i.test(url.pathname) &&
+              !url.searchParams.has("code") &&
+              !/^\/(?:api|admin|client|login|signup|auth|account|bookings?|forgot-password|score-room|more|avatar|theme|luxury)(?:\/|$)/i.test(url.pathname) &&
               !/\.[^/]+$/.test(url.pathname),
             handler: "NetworkOnly",
             options: { precacheFallback: { fallbackURL: "/offline.html" } },
           },
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(?:css\/)?[^/]+\.(?:js|css)$/.test(url.pathname),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(?:css\/)?[^/]+-[\w-]{8}\.(?:js|css)$/.test(url.pathname),
             handler: "CacheFirst",
             options: {
-              cacheName: "app-scripts",
+              cacheName: "playturf-versioned-code",
               expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 },
               cacheableResponse: { statuses: [200] },
             },
           },
           {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/fonts\/[^/]+-[\w-]{8}\.woff2$/.test(url.pathname),
             handler: "CacheFirst",
             options: {
-              cacheName: "google-fonts-cache",
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
-              },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "gstatic-fonts-cache",
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
-              },
-              cacheableResponse: { statuses: [0, 200] },
+              cacheName: "playturf-versioned-fonts",
+              expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [200] },
             },
           },
           {
@@ -131,15 +134,15 @@ export default defineConfig(({ mode }) => ({
             handler: "NetworkOnly",
           },
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/.*\.(?:png|jpg|jpeg|svg|gif|webp|avif)$/i.test(url.pathname),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/images\/[^/]+-[\w-]{8}\.(?:png|jpg|jpeg|svg|gif|webp|avif)$/i.test(url.pathname),
             handler: "CacheFirst",
             options: {
-              cacheName: "images-cache",
+              cacheName: "playturf-versioned-images",
               expiration: {
                 maxEntries: 200,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
               },
-              cacheableResponse: { statuses: [0, 200] },
+              cacheableResponse: { statuses: [200] },
             },
           },
         ],
@@ -319,13 +322,6 @@ export default defineConfig(({ mode }) => ({
           ) {
             return "vendor-charts";
           }
-          // Date handling
-          if (
-            id.includes("node_modules/date-fns/") ||
-            id.includes("node_modules/dayjs/")
-          ) {
-            return "vendor-date";
-          }
           // Form handling
           if (
             id.includes("node_modules/react-hook-form/") ||
@@ -348,10 +344,6 @@ export default defineConfig(({ mode }) => ({
             id.includes("node_modules/@sentry/")
           ) {
             return "vendor-monitoring";
-          }
-          // PostHog analytics
-          if (id.includes("node_modules/posthog-js/")) {
-            return "vendor-analytics";
           }
         },
       },
@@ -387,13 +379,11 @@ export default defineConfig(({ mode }) => ({
       "lucide-react",
       "sonner",
       "zod",
-      "date-fns",
       "clsx",
       "tailwind-merge",
       "class-variance-authority",
     ],
     exclude: ["@sentry/react"],
-    force: true,
     esbuildOptions: {
       target: "es2022",
     },

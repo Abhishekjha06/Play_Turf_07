@@ -1,6 +1,8 @@
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { isSupabasePublicKey } from "@/lib/supabase-public-key";
 import AppWrapper from "./src/components/AppWrapper";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/inter";
 import "./index.css";
 
 // ── Performance Optimizations ─────────────────────────────────
@@ -17,8 +19,8 @@ if (pathname === "/" && new URLSearchParams(search).get("code")) {
 initPerformanceOptimizations();
 
 // ── Core Web Vitals Tracking ──────────────────────────────────
-import { onCLS, onINP, onLCP, onFCP, onTTFB } from "web-vitals";
 import { initMonitoring } from "@/lib/monitoring";
+import { analyticsAllowed, subscribeAnalyticsConsent } from "@/lib/analytics-consent";
 
 function sendToAnalytics(metric: { name: string; value: number; id: string; delta?: number }) {
   // Log in development
@@ -27,13 +29,13 @@ function sendToAnalytics(metric: { name: string; value: number; id: string; delt
   }
 
   // Send to analytics in production (configure your endpoint)
-  if (!hasLegalFallback && import.meta.env.PROD && import.meta.env.VITE_VITALS_ENDPOINT && "sendBeacon" in navigator) {
+  if (!hasLegalFallback && import.meta.env.PROD && analyticsAllowed() && import.meta.env.VITE_VITALS_ENDPOINT && "sendBeacon" in navigator) {
     try {
       navigator.sendBeacon(
         import.meta.env.VITE_VITALS_ENDPOINT,
         JSON.stringify({
           ...metric,
-          url: window.location.href,
+          url: window.location.origin,
           timestamp: Date.now(),
         })
       );
@@ -44,19 +46,29 @@ function sendToAnalytics(metric: { name: string; value: number; id: string; delt
 }
 
 // Register all CWV metrics
-onCLS(sendToAnalytics);
-onINP(sendToAnalytics);
-onLCP(sendToAnalytics);
-onFCP(sendToAnalytics);
-onTTFB(sendToAnalytics);
+if (import.meta.env.DEV || import.meta.env.VITE_VITALS_ENDPOINT) {
+  let vitalsStarted = false;
+  const startVitals = () => {
+    if (vitalsStarted || (!import.meta.env.DEV && !analyticsAllowed())) return;
+    vitalsStarted = true;
+    void import("web-vitals").then(({ onCLS, onINP, onLCP, onFCP, onTTFB }) => {
+      onCLS(sendToAnalytics);
+      onINP(sendToAnalytics);
+      onLCP(sendToAnalytics);
+      onFCP(sendToAnalytics);
+      onTTFB(sendToAnalytics);
+    }).catch(() => {});
+  };
+  startVitals();
+  subscribeAnalyticsConsent(startVitals);
+}
 
 // Initialize error monitoring
 initMonitoring();
 
 // ── SEO analytics (env-gated — no-ops unless configured) ─────────────
-import { initGA4, injectGSCVerification } from "@/lib/ga4";
+import { injectGSCVerification } from "@/lib/ga4";
 injectGSCVerification();
-initGA4();
 
 // ── Environment Variable Guard ────────────────────────────────
 const MISSING_ENVS: string[] = [];

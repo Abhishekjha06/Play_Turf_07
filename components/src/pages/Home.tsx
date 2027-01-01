@@ -1,8 +1,8 @@
 import { OptimizedImage } from '@/ui/OptimizedImage';
 import { useSeo } from "@/hooks/use-seo";
 import { SITE_NAME, turfPath } from "@/lib/seo";
-import { useEffect, useMemo, useState, useCallback } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { MobileShell } from "@/layout/MobileShell";
@@ -15,11 +15,12 @@ import { SectionHeader } from "@/home/SectionHeader";
 import TurfCard from "@/turf/TurfCard";
 import { CompactTurfCard } from "@/turf/CompactTurfCard";
 import { OfferCard } from "@/offers/OfferCard";
-import { BookingRow } from "@/booking/BookingRow";
 import { TurfCardSkeleton, BookingRowSkeleton } from "@/ui/Shimmer";
 import { getOffers } from "@/services/offerService";
-import { api } from "@/lib/api";
-import type { Booking, Turf } from "@/data/seed";
+import { listTurfListings } from "@/lib/api/turfs";
+import { listBanners } from "@/lib/api/banners";
+import { useAuth } from "@/hooks/use-auth";
+import type { Booking, TurfListing } from "@/data/seed";
 import { toast } from "sonner";
 import { pageEnter, sectionReveal, staggerContainer, fadeSlideUp } from "@/lib/motion";
 import { trackEvent } from "@/lib/analytics";
@@ -31,6 +32,9 @@ const cityCoords: Record<string, { lat: number; lon: number }> = {
   Hyderabad: { lat: 17.385, lon: 78.4867 },
   Delhi: { lat: 28.6139, lon: 77.209 },
 };
+const EMPTY_TURFS: TurfListing[] = [];
+const SEARCH_PAGE_SIZE = 24;
+const BookingRow = lazy(() => import("@/booking/BookingRow").then(module => ({ default: module.BookingRow })));
 
 function closestCity(lat: number, lon: number, cities: string[]) {
   return cities.reduce(
@@ -44,7 +48,7 @@ function closestCity(lat: number, lon: number, cities: string[]) {
   ).city;
 }
 
-function CompactTurfCardLike({ item }: { item: Turf }) {
+function CompactTurfCardLike({ item }: { item: TurfListing }) {
   return (
     <Link to={turfPath(item)} className="pressable block w-40 shrink-0 rounded-2xl border border-[hsl(var(--color-border-default))] overflow-hidden bg-panel">
       <OptimizedImage src={item.image} alt={item.name} sizes="160px" maxWidth={480} width={160} height={96} loading="lazy" className="h-24 w-full object-cover" />
@@ -104,22 +108,28 @@ const Home = () => {
     }
   }, [params, navigate]);
 
-  const venuesQuery = useQuery({ queryKey: ["home", "venues"], queryFn: () => api.listTurfs(), retry: false });
-  const bannersQuery = useQuery({ queryKey: ["home", "banners"], queryFn: api.listBanners, initialData: readHomeBanners, staleTime: 60000, retry: false });
-  const offersQuery = useQuery({ queryKey: ["home", "offers"], queryFn: () => getOffers(10), retry: false });
-  const allTurfs = venuesQuery.data ?? [];
-  const popular = allTurfs.filter((turf) => turf.is_popular)
-    .sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id)).slice(0, 4);
-  const near = allTurfs.filter((turf) => turf.is_nearby)
-    .sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id)).slice(0, 10);
-  const [upcoming, setUpcoming] = useState<Booking[]>([]);
+  const venuesQuery = useQuery({ queryKey: ["home", "venues"], queryFn: ({ signal }) => listTurfListings({}, signal), staleTime: 60_000, retry: false });
+  const bannersQuery = useQuery({ queryKey: ["home", "banners"], queryFn: listBanners, initialData: readHomeBanners, staleTime: 60000, retry: false });
+  const allTurfs = venuesQuery.data ?? EMPTY_TURFS;
+  const { popular, near } = useMemo(() => {
+    const sorted = [...allTurfs].sort((a, b) => b.rating - a.rating || a.id.localeCompare(b.id));
+    return {
+      popular: sorted.filter(turf => turf.is_popular).slice(0, 4),
+      near: sorted.filter(turf => turf.is_nearby).slice(0, 10),
+    };
+  }, [allTurfs]);
+  const { user } = useAuth();
+  const userId = user?.user_id;
+  const [upcomingState, setUpcoming] = useState<{ userId: string; bookings: Booking[] }>();
+  const upcoming = upcomingState?.userId === userId ? upcomingState?.bookings ?? [] : [];
   const [locating, setLocating] = useState(false);
+  const locatingRef = useRef(false);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [recentIds, setRecentIds] = useState<string[]>([]);
-  const recentlyViewed = recentIds.flatMap((id) => {
+  const recentlyViewed = useMemo(() => recentIds.flatMap((id) => {
     const turf = allTurfs.find((venue) => venue.id === id);
     return turf ? [turf] : [];
-  });
+  }), [allTurfs, recentIds]);
 
   useEffect(() => {
     try {
@@ -132,9 +142,6 @@ const Home = () => {
 
   useEffect(() => {
     trackEvent("Landing Page Viewed");
-    api.upcomingBookings().then(setUpcoming).catch(err => {
-      console.warn("Upcoming bookings fetch failed:", err);
-    });
   }, []);
 
   // ── Memoized filter options ────────────────────────────────────────
@@ -154,13 +161,35 @@ const Home = () => {
 
   // ── Search / filter logic ─────────────────────────────────────────
   const searching = hasActiveFilter || nearby;
+  useEffect(() => {
+    setUpcoming(undefined);
+    if (!userId || searching) return;
+    let active = true;
+    void import("@/lib/api").then(({ api }) => active ? api.upcomingBookings() : [])
+      .then(bookings => { if (active) setUpcoming({ userId, bookings }); })
+      .catch(err => { if (active) console.warn("Upcoming bookings fetch failed:", err); });
+    return () => { active = false; };
+  }, [userId, searching]);
+
+  const offersQuery = useQuery({ queryKey: ["home", "offers"], queryFn: () => getOffers(10), enabled: !searching, retry: false });
   const searchFilters = hasActiveFilter ? filterOpts : { nearby: true, userLocation: userLocation || undefined };
-  const searchQuery = useQuery({
+  const sortableInDatabase = !openNow && !userLocation;
+  const searchQuery = useInfiniteQuery({
     queryKey: ["home", "search", searchFilters],
-    queryFn: () => api.listTurfs(searchFilters),
+    initialPageParam: 0,
+    queryFn: async ({ signal, pageParam }) => {
+      const results = await listTurfListings(searchFilters, signal, sortableInDatabase ? { offset: pageParam, size: SEARCH_PAGE_SIZE + 1 } : undefined);
+      return {
+        results: sortableInDatabase ? results.slice(0, SEARCH_PAGE_SIZE) : results,
+        next: sortableInDatabase && results.length > SEARCH_PAGE_SIZE ? pageParam + SEARCH_PAGE_SIZE : undefined,
+      };
+    },
+    getNextPageParam: last => last.next,
     enabled: searching,
+    staleTime: openNow ? 0 : 60_000,
     retry: false,
   });
+  const searchResults = searchQuery.data?.pages.flatMap(page => page.results) ?? EMPTY_TURFS;
 
 
   const updateLocation = useCallback((city: string, area = "") => {
@@ -184,18 +213,22 @@ const Home = () => {
   }, [params, navigate]);
 
   const getGPSLocation = useCallback(() => {
+    if (locatingRef.current) return;
     if (!navigator.geolocation) {
       toast.error("Geolocation is not supported by your browser.");
       return;
     }
+    locatingRef.current = true;
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        locatingRef.current = false;
         setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
         setLocating(false);
         toast.success("Location access granted. Sorting by distance.");
       },
       () => {
+        locatingRef.current = false;
         setLocating(false);
         toast.error("Location access denied. Please select a location manually.");
       },
@@ -260,8 +293,8 @@ const Home = () => {
             >
               {searchQuery.isPending && <p role="status" className="col-span-full py-8 text-center text-sm text-muted2">Loading turfs…</p>}
               {searchQuery.isError && <LoadError message="Could not load search results from the server." retry={() => void searchQuery.refetch()} />}
-              {searchQuery.data?.map((t, i) => (<TurfCard key={t.id} turf={t} index={i} userLocation={userLocation} />))}
-              {searchQuery.isSuccess && searchQuery.data.length === 0 && (
+              {searchResults.map((t, i) => (<TurfCard key={t.id} turf={t} index={i} userLocation={userLocation} />))}
+              {searchQuery.isSuccess && searchResults.length === 0 && (
                 <motion.p
                   variants={fadeSlideUp}
                   className="col-span-full text-sm text-muted2 text-center py-8"
@@ -270,6 +303,12 @@ const Home = () => {
                 </motion.p>
               )}
             </motion.div>
+            {searchQuery.hasNextPage && (
+              <button type="button" className="mx-auto my-4 block min-h-11 rounded-full border border-border px-5 text-sm font-semibold text-primary"
+                disabled={searchQuery.isFetching} onClick={() => void searchQuery.fetchNextPage()}>
+                {searchQuery.isFetchingNextPage ? "Loading…" : "Load more turfs"}
+              </button>
+            )}
           </motion.div>
         ) : (
           <motion.div
@@ -370,7 +409,9 @@ const Home = () => {
                 >
                   {upcoming.slice(0, 3).map((b) => (
                     <motion.div key={b.id} variants={fadeSlideUp}>
-                      <BookingRow booking={b} />
+                      <Suspense fallback={<BookingRowSkeleton />}>
+                        <BookingRow booking={b} />
+                      </Suspense>
                     </motion.div>
                   ))}
                 </motion.div>

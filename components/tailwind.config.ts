@@ -9,8 +9,8 @@ export default {
     extend: {
       screens: { "3xl": "1792px" },
       fontFamily: {
-        sans: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
-        display: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+        sans: ["Plus Jakarta Sans Variable", "system-ui", "sans-serif"],
+        display: ["Plus Jakarta Sans Variable", "system-ui", "sans-serif"],
       },
       fontSize: {
         // Design token aliases — use Tailwind defaults consistently

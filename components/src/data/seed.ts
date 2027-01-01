@@ -38,6 +38,9 @@ export type Turf = {
   is_nearby: boolean;
 };
 
+export type TurfListing = Pick<Turf, "id" | "name" | "city" | "address" | "lat" | "lng" | "land_mark" |
+  "image" | "rating" | "timing" | "price_per_hour" | "sport_types" | "amenities" | "is_popular" | "is_nearby">;
+
 export type Review = {
   id: string;
   turf_id: string;

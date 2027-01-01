@@ -64,14 +64,15 @@ export async function listRooms() {
   const db = await getSupabase();
   const { data, error } = await db
     .from('score_rooms')
-    .select('*')
+    .select('id,code,name,team_a,team_b,status,max_overs,runs,wickets,legal_balls')
     .order('created_at', { ascending: false })
     .limit(30);
-  return unwrap(data, error) as Room[];
+  return unwrap(data, error);
 }
-export async function loadRoom(id: string) {
+export async function loadRoom(id: string, signal?: AbortSignal) {
   const db = await getSupabase();
-  const { data, error } = await db.rpc('score_room_snapshot', { p_room: id });
+  const query = db.rpc('score_room_snapshot', { p_room: id });
+  const { data, error } = await (signal ? query.abortSignal(signal) : query);
   if (error) throw new Error(error.message);
   if (!data)
     throw new Error(
@@ -92,8 +93,10 @@ export async function watchRoom(
   id: string,
   refresh: () => void,
   connection: (value: string) => void,
+  signal: AbortSignal,
 ) {
   const db = await getSupabase();
+  signal.throwIfAborted();
   const channel = db
     .channel('score-room-' + id + '-' + crypto.randomUUID())
     .on(

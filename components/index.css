@@ -327,34 +327,34 @@
     color: hsl(var(--foreground));
     background: var(--gradient-bg);
     background-color: hsl(var(--background));
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
     font-feature-settings: "ss01", "cv11";
     -webkit-text-size-adjust: 100%;
   }
 
   h1 {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
     font-size: 1.75rem;   /* 28px */
     font-weight: 700;
     line-height: 2.25rem; /* 36px */
     letter-spacing: -0.02em;
   }
   h2 {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
     font-size: 1.5rem;    /* 24px */
     font-weight: 700;
     line-height: 2rem;    /* 32px */
     letter-spacing: -0.015em;
   }
   h3 {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
     font-size: 1.25rem;   /* 20px */
     font-weight: 600;
     line-height: 1.75rem; /* 28px */
     letter-spacing: -0.01em;
   }
   h4 {
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
     font-size: 1.125rem;  /* 18px */
     font-weight: 600;
     line-height: 1.625rem; /* 26px */
@@ -822,7 +822,7 @@ html.light .bg-panel-3 {
 .admin-root {
   background: #050606;
   color: #e7eceb;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 .admin-root ::selection {

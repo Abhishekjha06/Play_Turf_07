@@ -145,6 +145,31 @@ import {
 } from "@/ui/dialog";
 
 //
+function VenueMap({ name, query }: { name: string; query: string }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!container.current || !("IntersectionObserver" in window)) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setVisible(true);
+      observer.disconnect();
+    }, { rootMargin: "160px" });
+    observer.observe(container.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={container} className="h-44">
+      {visible && <iframe title={`Map of ${name}`} referrerPolicy="no-referrer-when-downgrade"
+        src={`https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`}
+        className="h-full w-full border-0" />}
+    </div>
+  );
+}
+
 const TurfDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -1001,13 +1026,7 @@ const TurfDetail = () => {
         <section ref={locationRef} className="mt-5 scroll-mt-16">
           <h3 className="font-semibold text-sm">Location</h3>
           <div className="mt-2 overflow-hidden rounded-2xl border border-white/5">
-            <iframe
-              title={`Map of ${turf.name}`}
-              src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="w-full h-44 border-0"
-            />
+            <VenueMap name={turf.name} query={mapQuery} />
           </div>
           <div className="flex items-center justify-between gap-3 mt-3 bg-panel-2 rounded-xl px-3 py-2.5 border border-white/5">
             <p className="text-xs text-foreground inline-flex items-center gap-1.5 min-w-0">

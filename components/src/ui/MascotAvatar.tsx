@@ -29,9 +29,12 @@ export function MascotAvatar({
   alt?: string;
   shape?: "circle" | "card";
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSource, setFailedSource] = useState<string>();
   const avatar = getAvatarById(avatarId);
-  const src = failed ? getAvatarById(null).src : avatar.src;
+  const imageKey = shape === "circle" ? "thumbnail" : "src";
+  const preferredSource = avatar[imageKey];
+  const src = failedSource === preferredSource ? getAvatarById(null)[imageKey] : preferredSource;
+  const size = shape === "circle" ? 144 : 512;
 
   return (
     <div
@@ -44,12 +47,12 @@ export function MascotAvatar({
     >
       <img
         src={src}
-        width={512} height={512}
+        width={size} height={size}
         alt={alt ?? `${avatar.name} mascot`}
         loading="lazy"
         decoding="async"
         draggable={false}
-        onError={() => setFailed(true)}
+        onError={() => setFailedSource(preferredSource)}
         className="h-full w-full select-none object-contain"
       />
     </div>

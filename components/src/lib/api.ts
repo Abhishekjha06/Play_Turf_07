@@ -1,7 +1,7 @@
 import {
   type Offer,
 } from "@/data/seed";
-import { getSupabase, withTimeout } from "./supabase";
+import { getPublicSupabase, withTimeout } from "./supabase";
 
 import { distanceKm } from "./api/turfs";
 
@@ -54,9 +54,9 @@ export const api = {
 
   // Offers
   async listOffers(): Promise<Offer[]> {
-    const supabase = await getSupabase();
+    const supabase = getPublicSupabase();
     const { data, error } = await withTimeout(
-      supabase.from("offers").select("*").eq("is_active", true)
+      supabase.from("offers").select("id,title,subtitle,badge,image,discount").eq("is_active", true)
     );
     if (error) throw error;
     return (data || []) as Offer[];

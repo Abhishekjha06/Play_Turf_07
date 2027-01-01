@@ -1,4 +1,4 @@
-import { getPublicSupabase, getSupabase, withTimeout } from "@/lib/supabase";
+import { getPublicSupabase, withTimeout } from "@/lib/supabase";
 import { type Offer } from "@/data/seed";
 
 export async function getOffers(limit = 10): Promise<Offer[]> {
@@ -6,7 +6,7 @@ export async function getOffers(limit = 10): Promise<Offer[]> {
     const { data, error } = await withTimeout(
         supabase
           .from("offers")
-          .select("*")
+          .select("id,title,subtitle,badge,image,discount")
           .eq("is_active", true)
           .order("created_at", { ascending: false })
           .order("id", { ascending: true })
@@ -17,11 +17,11 @@ export async function getOffers(limit = 10): Promise<Offer[]> {
 }
 
 export async function getOfferById(id: string): Promise<Offer | null> {
-    const supabase = await getSupabase();
+    const supabase = getPublicSupabase();
     const { data, error } = await withTimeout(
         supabase
           .from("offers")
-          .select("*")
+          .select("id,title,subtitle,badge,image,discount")
           .eq("id", id)
           .single()
     );

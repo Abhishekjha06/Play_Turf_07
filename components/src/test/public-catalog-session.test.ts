@@ -62,3 +62,32 @@ it("keeps public catalog reads on the public key after a customer signs in", asy
     { path: "/rest/v1/bookings", authorization: `Bearer ${customerToken}` },
   ]);
 });
+
+it("projects paginated venue listings and shares a public reviews request", async () => {
+  vi.stubEnv("VITE_SUPABASE_URL", "https://catalog-test.supabase.co");
+  vi.stubEnv("VITE_SUPABASE_ANON_KEY", "sb_publishable_test-public-key");
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, _options?: RequestInit) => {
+    const url = new URL(String(input));
+    return Response.json(url.pathname.endsWith("/reviews") ? [{ turf_id: "venue-1", rating: 5 }] : []);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const { listTurfListings, listReviewStats } = await import("@/lib/api/turfs");
+  const { signal } = new AbortController();
+  const [statsA, statsB] = await Promise.all([
+    listReviewStats(), listReviewStats(),
+    listTurfListings({ city: "Mumbai" }, signal, { offset: 24, size: 25 }),
+  ]);
+  expect(statsA.get("venue-1")).toEqual({ avg: 5, count: 1 });
+  expect(statsA).toBe(statsB);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  const [input, options] = fetchMock.mock.calls.find(([url]) => String(url).includes("/turfs?"))!;
+  const { searchParams } = new URL(String(input));
+  expect(searchParams.get("select")).toContain("image");
+  expect(searchParams.get("select")).not.toContain("gallery");
+  expect(searchParams.get("status")).toBe("eq.published");
+  expect(searchParams.get("city")).toBe("eq.Mumbai");
+  expect(searchParams.get("order")).toBe("id.asc");
+  expect(searchParams.get("offset")).toBe("24");
+  expect(searchParams.get("limit")).toBe("25");
+  expect(options?.signal).toBe(signal);
+});

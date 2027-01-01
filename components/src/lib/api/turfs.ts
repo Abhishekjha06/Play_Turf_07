@@ -1,5 +1,6 @@
 import {
   type Turf,
+  type TurfListing,
   type Review,
 } from "@/data/seed";
 import { getPublicSupabase, getSupabase, withTimeout } from "../supabase";
@@ -37,7 +38,7 @@ export function isOpenNow(timing: string) {
   return end < start ? hour >= start || hour <= end : hour >= start && hour <= end;
 }
 
-export async function listTurfs(opts: {
+type TurfFilters = {
   popular?: boolean;
   nearby?: boolean;
   q?: string;
@@ -49,72 +50,76 @@ export async function listTurfs(opts: {
   minRating?: number;
   openNow?: boolean;
   userLocation?: { lat: number; lng: number };
-} = {}): Promise<Turf[]> {
+};
+
+type TurfPage = { offset: number; size: number };
+const listingColumns = "id,name,city,address,lat,lng,land_mark,image,rating,timing,price_per_hour,sport_types,amenities,is_popular,is_nearby";
+
+export function listTurfs(opts: TurfFilters = {}): Promise<Turf[]> {
+  return readTurfs<Turf>(opts, "*");
+}
+
+export function listTurfListings(opts: TurfFilters, signal: AbortSignal, page?: TurfPage): Promise<TurfListing[]> {
+  return readTurfs<TurfListing>(opts, listingColumns, signal, page);
+}
+
+async function readTurfs<T extends TurfListing>(
+  opts: TurfFilters,
+  columns: string,
+  signal?: AbortSignal,
+  page?: TurfPage,
+): Promise<T[]> {
   const supabase = getPublicSupabase();
-  // SEO amendment 1 + owner round-2 req 1: archived / pending_approval turfs
-  // must never surface on public surfaces (00-audit.md §5.9). STRICT by
-  // default — a failing status-filtered read throws (see the try/catch below;
-  // the unfiltered fallback requires SEO_ALLOW_UNFILTERED_TURFS on environments
-  // whose database predates supabase_seo_001_foundation.sql).
-  const runQuery = async (filtered: boolean): Promise<Turf[]> => {
-    let query = supabase.from("turfs").select("*");
+  const runQuery = async (filtered: boolean, projection: string): Promise<T[]> => {
+    let query = supabase.from("turfs").select(projection);
     if (filtered) query = query.eq("status", "published");
 
-  if (opts.popular) {
-    query = query.eq("is_popular", true);
-  }
-  if (opts.nearby) {
-    query = query.eq("is_nearby", true);
-  }
-  if (opts.city) {
-    query = query.eq("city", opts.city);
-  }
-  if (opts.area) {
-    query = query.ilike("address", `%${opts.area}%`);
-  }
-  if (opts.sport) {
-    query = query.contains("sport_types", [opts.sport]);
-  }
-  if (opts.amenity) {
-    query = query.contains("amenities", [opts.amenity]);
-  }
-  if (opts.maxPrice) {
-    query = query.lte("price_per_hour", opts.maxPrice);
-  }
-  if (opts.minRating) {
-    query = query.gte("rating", opts.minRating);
-  }
-  if (opts.q) {
-    const q = `%${opts.q}%`;
-    query = query.or(`name.ilike.${q},city.ilike.${q},address.ilike.${q}`);
-  }
-
-  const { data, error } = await withTimeout(query);
-  if (error) throw error;
-
-  let result = (data || []) as Turf[];
-
-  if (opts.openNow) {
-    result = result.filter((t) => isOpenNow(t.timing));
-  }
-  if (opts.userLocation) {
-    result = [...result].sort((a, b) => distanceKm(opts.userLocation, a) - distanceKm(opts.userLocation, b));
-  }
-  return result;
-  }
-
-  // Filtered read first. Owner round-3 item 1: the BROWSER never hard-fails
-  // on a missing status column — it degrades to the unfiltered read and logs
-  // ONCE (the app must keep working pre-migration). The PREBUILD stays strict:
-  // build scripts fail loud on the same error (they do not use this function).
-  try {
-    return await runQuery(true);
-  } catch (err) {
-    const msg = String((err as Error)?.message || "");
-    if (/status|column|PGRST/i.test(msg)) {
-      warnStatusMissingOnce();
-      return await runQuery(false);
+    if (opts.popular) query = query.eq("is_popular", true);
+    if (opts.nearby) query = query.eq("is_nearby", true);
+    if (opts.city) query = query.eq("city", opts.city);
+    if (opts.area) query = query.ilike("address", `%${opts.area}%`);
+    if (opts.sport) query = query.contains("sport_types", [opts.sport]);
+    if (opts.amenity) query = query.contains("amenities", [opts.amenity]);
+    if (opts.maxPrice) query = query.lte("price_per_hour", opts.maxPrice);
+    if (opts.minRating) query = query.gte("rating", opts.minRating);
+    if (opts.q) {
+      const q = `%${opts.q}%`;
+      query = query.or(`name.ilike.${q},city.ilike.${q},address.ilike.${q}`);
     }
+
+    if (signal) query = query.abortSignal(signal);
+    if (page) query = query.order("id").range(page.offset, page.offset + page.size - 1);
+    const { data, error } = await withTimeout(query);
+    if (error) throw error;
+
+    let result = (data ?? []) as unknown as T[];
+    if (opts.openNow) result = result.filter(turf => isOpenNow(turf.timing));
+    if (opts.userLocation) {
+      result = [...result].sort((a, b) => distanceKm(opts.userLocation, a) - distanceKm(opts.userLocation, b));
+    }
+    return result;
+  };
+
+  // Use the legacy public schema only when the status column is absent.
+  const readPublished = async (projection: string) => {
+    try {
+      return await runQuery(true, projection);
+    } catch (err) {
+      signal?.throwIfAborted();
+      const msg = String((err as Error)?.message || "");
+      if (/column[^\n]*\bstatus\b[^\n]*does not exist|could not find[^\n]*['"]status['"][^\n]*column/i.test(msg)) {
+        warnStatusMissingOnce();
+        return await runQuery(false, projection);
+      }
+      throw err;
+    }
+  };
+  try {
+    return await readPublished(columns);
+  } catch (err) {
+    signal?.throwIfAborted();
+    // Older installations can omit optional venue metadata columns.
+    if (columns !== "*" && (err as { code?: string })?.code === "42703") return readPublished("*");
     throw err;
   }
 }
@@ -142,12 +147,13 @@ export async function getTurf(id: string): Promise<Turf> {
   return data as Turf;
 }
 
-export async function listFavorites(userGetter: () => Promise<any>): Promise<string[]> {
+export async function listFavorites(userGetter: () => Promise<any>, expectedUserId?: string): Promise<string[]> {
   const u = await userGetter();
   if (!u) return [];
 
   const supabase = await getSupabase();
   const { data: { user } } = await supabase.auth.getUser();
+  if (expectedUserId && user?.id !== expectedUserId) return [];
   const userId = user ? user.id : u.user_id;
   const { data, error } = await supabase
     .from("favorites")
@@ -157,7 +163,18 @@ export async function listFavorites(userGetter: () => Promise<any>): Promise<str
   return (data || []).map((fav: any) => fav.turf_id);
 }
 
-export async function toggleFavorite(turfId: string, userGetter: () => Promise<any>): Promise<string[]> {
+const pendingFavorites = new Map<string, Promise<string[]>>();
+
+export function listFavoritesForUser(userId: string): Promise<string[]> {
+  const pending = pendingFavorites.get(userId);
+  if (pending) return pending;
+  const request = listFavorites(async () => ({ user_id: userId }), userId)
+    .finally(() => pendingFavorites.delete(userId));
+  pendingFavorites.set(userId, request);
+  return request;
+}
+
+export async function toggleFavorite(turfId: string, userGetter: () => Promise<any>, expectedUserId?: string): Promise<string[]> {
   const u = await userGetter();
   if (!u) {
     throw new Error("Authentication required to toggle favorites.");
@@ -165,6 +182,7 @@ export async function toggleFavorite(turfId: string, userGetter: () => Promise<a
 
   const supabase = await getSupabase();
   const { data: { user } } = await supabase.auth.getUser();
+  if (expectedUserId && user?.id !== expectedUserId) throw new Error("Authentication changed");
   const userId = user ? user.id : u.user_id;
   
   // Check if it already exists
@@ -195,7 +213,7 @@ export async function toggleFavorite(turfId: string, userGetter: () => Promise<a
     if (insertError) throw insertError;
   }
   
-  return listFavorites(userGetter);
+  return listFavorites(userGetter, expectedUserId);
 }
 
 export async function listReviews(turfId: string): Promise<Review[]> {  const supabase = await getSupabase();
@@ -229,6 +247,9 @@ export async function addReview(turfId: string, rating: number, comment: string,
     .from("reviews")
     .insert(review);
   if (error) throw error;
+
+  _reviewStatsCache = null;
+  reviewStatsRequest = undefined;
   return review;
 }
 
@@ -398,28 +419,41 @@ export async function getSimilarTurfs(
  * seo_rating_markup_enabled flag — see jsonld.turf.shared.mjs.)
  */
 let _reviewStatsCache: { data: Map<string, { avg: number; count: number }>; at: number } | null = null;
+let reviewStatsRequest: Promise<Map<string, { avg: number; count: number }>> | undefined;
 const REVIEW_STATS_TTL = 60_000;
 
 export async function listReviewStats(): Promise<Map<string, { avg: number; count: number }>> {
   if (_reviewStatsCache && Date.now() - _reviewStatsCache.at < REVIEW_STATS_TTL) {
     return _reviewStatsCache.data;
   }
+  if (reviewStatsRequest) return reviewStatsRequest;
+
+  const request = fetchReviewStats();
+  reviewStatsRequest = request;
+  try {
+    const data = await request;
+    if (reviewStatsRequest === request) _reviewStatsCache = { data, at: Date.now() };
+    return data;
+  } finally {
+    if (reviewStatsRequest === request) reviewStatsRequest = undefined;
+  }
+}
+
+async function fetchReviewStats() {
   // Venue cards should only count reviews visible to the public.
   const supabase = getPublicSupabase();
-  const out = new Map<string, { avg: number; count: number }>();
   const { data, error } = await supabase.from('reviews').select('turf_id, rating');
-  if (!error) {
-    const sums = new Map<string, { sum: number; count: number }>();
-    for (const r of (data || []) as Array<{ turf_id: string; rating: number }>) {
-      const cur = sums.get(r.turf_id) || { sum: 0, count: 0 };
-      cur.sum += r.rating;
-      cur.count += 1;
-      sums.set(r.turf_id, cur);
-    }
-    for (const [turfId, v] of sums) {
-      out.set(turfId, { avg: Math.round((v.sum / v.count) * 10) / 10, count: v.count });
-    }
+  if (error) throw error;
+  const sums = new Map<string, { sum: number; count: number }>();
+  for (const r of (data || []) as Array<{ turf_id: string; rating: number }>) {
+    const cur = sums.get(r.turf_id) || { sum: 0, count: 0 };
+    cur.sum += r.rating;
+    cur.count += 1;
+    sums.set(r.turf_id, cur);
   }
-  _reviewStatsCache = { data: out, at: Date.now() };
+  const out = new Map<string, { avg: number; count: number }>();
+  for (const [turfId, v] of sums) {
+    out.set(turfId, { avg: Math.round((v.sum / v.count) * 10) / 10, count: v.count });
+  }
   return out;
 }

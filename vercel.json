@@ -18,7 +18,7 @@
       "destination": "/api/serve"
     },
     {
-      "source": "/((?!api/|assets/|.*\\.(?:js|css|svg|png|jpg|jpeg|gif|ico|webp|woff|woff2|ttf|otf|eot|json|xml|txt|webmanifest|map)).*)",
+      "source": "/((?!api/|assets/|.*\\.(?:js|css|svg|png|jpg|jpeg|gif|ico|webp|avif|woff|woff2|ttf|otf|eot|json|xml|txt|webmanifest|map)).*)",
       "destination": "/api/serve"
     }
   ],
@@ -71,6 +71,10 @@
       ]
     },
     {
+      "source": "/push-sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
       "source": "/robots.txt",
       "headers": [
         {
@@ -91,6 +95,10 @@
           "value": "application/manifest+json"
         }
       ]
+    },
+    {
+      "source": "/playturf-logo.webp",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, must-revalidate" }]
     },
     {
       "source": "/assets/(.*)",

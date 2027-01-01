@@ -22,6 +22,8 @@
     "sitemap:validate": "node scripts/audit-seo.mjs --sitemap-only"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "6.0.2",
+    "@fontsource-variable/plus-jakarta-sans": "6.0.2",
     "@hookform/resolvers": "^5.4.0",
     "@radix-ui/react-dialog": "^1.1.14",
     "@radix-ui/react-label": "^2.1.7",
@@ -36,7 +38,6 @@
     "@tanstack/react-query": "^5.83.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "date-fns": "^3.6.0",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.38.0",
     "html2canvas": "^1.4.1",

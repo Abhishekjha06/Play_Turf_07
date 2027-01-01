@@ -1,18 +1,18 @@
 import { OptimizedImage } from '@/ui/OptimizedImage';
 import { Link } from "react-router-dom";
-import type { Turf } from "@/data/seed";
+import type { TurfListing } from "@/data/seed";
 import { turfPath } from "@/lib/seo";
-import { api } from "@/lib/api";
+import { distanceKm } from "@/lib/api/turfs";
 import { Card, CardContent, CardTitle, CardDescription } from "@/ui/card";
 
 export function CompactTurfCard({
   turf,
   userLocation,
 }: {
-  turf: Turf;
+  turf: TurfListing;
   userLocation?: { lat: number; lng: number } | null;
 }) {
-  const km = userLocation ? api.distanceKm(userLocation, turf) : null;
+  const km = userLocation ? distanceKm(userLocation, turf) : null;
 
   return (
       <Link

@@ -8,7 +8,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { api } from "@/lib/api";
+import { listActiveEventBanners } from "@/lib/api/eventBanners";
 import { useQuery } from "@tanstack/react-query";
 import { useSlotAlertNotifications } from "@/hooks/use-slot-alert-notifications";
 import { getSupabase } from "@/lib/supabase";
@@ -51,7 +51,7 @@ function HeaderContent({
   // Error-tolerant — while supabase_event_banners.sql hasn't been run yet,
   // the themed gradient + wave show exactly as before.
   const { data: eventBanners = [] } = useQuery({
-    queryKey: ['event-banners'], queryFn: api.listEventBanners, enabled: !!withEventBanners,
+    queryKey: ['event-banners'], queryFn: listActiveEventBanners, enabled: !!withEventBanners,
     staleTime: 60000, retry: false, retryOnMount: false, refetchOnReconnect: false,
   });
   const [bannerIndex, setBannerIndex] = useState(0);
@@ -272,7 +272,7 @@ const markAllNotificationsAsRead = useCallback(() => {
                 <h1
                   className="text-3xl"
                   style={{
-                    fontFamily: "'Inter', 'Outfit', system-ui, sans-serif",
+                    fontFamily: "'Inter Variable', system-ui, sans-serif",
                     fontWeight: 800,
                     lineHeight: 1.1,
                     letterSpacing: "-0.02em",

@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 const TossModal = lazy(() => import("./TossModal").then(m => ({ default: m.TossModal })));
 import { LocationPill } from "./LocationFilter";
 import { staggerContainer, scaleIn, ease } from "@/lib/motion";
-import type { Turf } from "@/data/seed";
+import type { TurfListing } from "@/data/seed";
 
 const cats = [
   { label: "ScoreRoom", icon: Radio, to: "/score-room" },
@@ -16,7 +16,7 @@ const cats = [
 ];
 
 interface CategoryPillsProps {
-  turfs?: Turf[];
+  turfs?: TurfListing[];
   city?: string;
   area?: string;
   locating?: boolean;

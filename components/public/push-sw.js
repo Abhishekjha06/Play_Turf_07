@@ -1,4 +1,9 @@
 
+self.addEventListener("activate", event => {
+  const oldCaches = ["app-scripts", "google-fonts-cache", "gstatic-fonts-cache", "images-cache"];
+  event.waitUntil(Promise.all(oldCaches.map(name => caches.delete(name))));
+});
+
 self.addEventListener("push", (event) => {
   let payload = {};
 

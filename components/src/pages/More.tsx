@@ -5,6 +5,8 @@ import { AppHeader } from "@/layout/AppHeader";
 import { BottomNav } from "@/layout/BottomNav";
 import { useAuth } from "@/hooks/use-auth";
 import { signOut } from "@/lib/auth";
+import { useSyncExternalStore } from "react";
+import { analyticsAllowed, analyticsConfigured, browserAllowsAnalytics, setAnalyticsConsent, subscribeAnalyticsConsent } from "@/lib/analytics-consent";
 
 import {
   LogOut,
@@ -26,6 +28,7 @@ const More = () => {
   useSeo({ title: "Account & Settings", description: "Manage your PlayTurf account.", path: "/more", noindex: true });
 
   const { user } = useAuth();
+  const shareAnalytics = useSyncExternalStore(subscribeAnalyticsConsent, analyticsAllowed);
 
   const menuItems = [
     ...(user ? [{ label: "Email address", icon: UserCircle2, to: "/account/email" }] : []),
@@ -112,6 +115,14 @@ const More = () => {
           <span className="flex-1 text-sm">Terms of Service</span>
           <ChevronRight className="h-4 w-4 text-muted2" aria-hidden="true" />
         </Link>
+
+        {analyticsConfigured && (
+          <label className="card-panel rounded-2xl px-4 py-3 flex min-h-11 items-center gap-3 text-sm">
+            <span className="flex-1">Share optional usage analytics</span>
+            <input type="checkbox" className="h-5 w-5 accent-primary" checked={shareAnalytics}
+              disabled={!browserAllowsAnalytics()} onChange={event => setAnalyticsConsent(event.target.checked)} />
+          </label>
+        )}
 
         {/* Sign out (for logged-in users) */}
         {user && (

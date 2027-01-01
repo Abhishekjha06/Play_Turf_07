@@ -1,21 +1,21 @@
-import { monitoringReady } from './monitoring';
+import { analyticsAllowed } from './analytics-consent';
+import { posthogReady, sentryReady } from './monitoring';
 
 export const trackEvent = (eventName: string, properties?: Record<string, any>) => {
-  void monitoringReady().then(({ posthog }) => posthog?.capture(eventName, properties));
+  void posthogReady().then(posthog => { if (analyticsAllowed()) posthog?.capture(eventName, properties); });
 };
 
-export const identifyUser = (userId: string, properties?: Record<string, any>) => {
-  void monitoringReady().then(({ posthog, sentry }) => {
-    posthog?.identify(userId, properties);
-    sentry?.setUser({ id: userId, ...properties });
-  });
+export const identifyUser = (userId: string) => {
+  void posthogReady().then(posthog => { if (analyticsAllowed()) posthog?.identify(userId); });
+  void sentryReady().then(sentry => sentry?.setUser({ id: userId }));
 };
 
 export const resetAnalyticsUser = () => {
-  void monitoringReady().then(({ posthog, sentry }) => { posthog?.reset(); sentry?.setUser(null); });
+  void posthogReady().then(posthog => posthog?.reset());
+  void sentryReady().then(sentry => sentry?.setUser(null));
 };
 
 export const logError = (error: unknown, context?: Record<string, any>) => {
   console.error(error, context);
-  void monitoringReady().then(({ sentry }) => sentry?.captureException(error, { extra: context }));
+  void sentryReady().then(sentry => sentry?.captureException(error, { extra: context }));
 };

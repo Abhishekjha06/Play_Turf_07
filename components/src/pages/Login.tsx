@@ -125,7 +125,7 @@ const Login = ({ method = "email" }: { method?: "email" | "phone" | "password" }
       await refreshUser();
 
       toast.success("Signed in successfully");
-      identifyUser(data.user.id, { email });
+      identifyUser(data.user.id);
       trackEvent("Login", { method: "supabase" });
       
       navigate(hasCurrentTerms(data.user) ? returnTo : termsAcceptancePath(returnTo), { replace: true });

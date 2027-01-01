@@ -80,7 +80,7 @@ const Signup = () => {
         // Email confirmation is disabled in the Supabase project — the user is
         // already signed in, so take them straight into the app.
         if (authData.user) {
-          identifyUser(authData.user.id, { email: data.email, full_name: data.fullName });
+          identifyUser(authData.user.id);
         }
         trackEvent("Signup Completed", { method: "email" });
         await refreshUser();
@@ -107,7 +107,7 @@ const Signup = () => {
 
       if (authData.user) {
         // Genuine new account, waiting for email confirmation.
-        identifyUser(authData.user.id, { email: data.email, full_name: data.fullName });
+        identifyUser(authData.user.id);
         toast.success(`We sent a confirmation link to ${data.email}. Click it, then sign in.`);
       } else {
         // Ambiguous response (no user, no session, no error) — most likely a
