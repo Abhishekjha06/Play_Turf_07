@@ -9,6 +9,9 @@ import {
 } from "./shared";
 import { SITE_NAME, breadcrumbJsonLd, slugify } from "@/lib/seo";
 import { useLandingOverride } from "@/lib/seo-engine/useLandingOverride";
+import { evaluateLandingPage } from "@/lib/seo-engine/associations.shared.mjs";
+import demoTurfs from "@/config/seo-demo-turfs.json";
+const demoNames: Record<string, string> = demoTurfs;
 
 /** /sports/:sport/:city/ — venues offering that sport in that city. */
 export function SportCity() {
@@ -44,6 +47,10 @@ export function SportCity() {
   const exists = sportTurfs.length > 0;
   const range = sportTurfs.length ? priceRange(sportTurfs) : {};
   const path = `/sports/${slugify(sportParam)}/${slugify(realCity || cityParam)}`;
+  const indexable = evaluateLandingPage("category_location", {
+    listings: sportTurfs.filter((turf) => demoNames[turf.id] !== turf.name),
+    parentListings: cityTurfs.filter((turf) => demoNames[turf.id] !== turf.name),
+  }).indexable;
 
   useSeo(
     !known
@@ -53,6 +60,7 @@ export function SportCity() {
             title: `${realSport} Turfs in ${realCity} — Book by the Hour | ${SITE_NAME}`,
             description: `${sportTurfs.length} ${realSport?.toLowerCase()} ${sportTurfs.length === 1 ? "turf" : "turfs"} in ${realCity} with hourly rates from ₹${range.priceMin ?? "—"}. Live slot availability, courts and instant booking.`,
             path,
+            noindex: !indexable,
             jsonLd: [
               breadcrumbJsonLd([
                 { name: "Home", path: "/" },

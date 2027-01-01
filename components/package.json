@@ -15,6 +15,7 @@
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:local": "node scripts/seo-local-verification.mjs",
     "test:watch": "vitest",
     "artifact:hygiene": "node scripts/check-artifact-hygiene.mjs",
     "seo:audit": "node scripts/audit-seo.mjs",

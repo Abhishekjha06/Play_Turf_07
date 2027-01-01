@@ -10,6 +10,9 @@ import {
 import { SITE_NAME, breadcrumbJsonLd, slugMatches, slugify } from "@/lib/seo";
 import { useLandingOverride } from "@/lib/seo-engine/useLandingOverride";
 import { ANDHERI_CRICKET_PATH, andheriCricketLanding } from "@/lib/seo-engine/locality.shared.mjs";
+import { evaluateLandingPage } from "@/lib/seo-engine/associations.shared.mjs";
+import demoTurfs from "@/config/seo-demo-turfs.json";
+const demoNames: Record<string, string> = demoTurfs;
 
 /** /turfs/:city/ — venues in a real city only (noindex when the city has none). */
 export function TurfsCity() {
@@ -31,6 +34,9 @@ export function TurfsCity() {
   const range = cityTurfs.length ? priceRange(cityTurfs) : {};
   const known = turfs !== null && !failed;
   const cityExists = known && cityTurfs.length > 0;
+  const indexable = evaluateLandingPage("location", {
+    listings: cityTurfs.filter((turf) => demoNames[turf.id] !== turf.name),
+  }).indexable;
   const override = useLandingOverride("location", realCity ? slugify(realCity) : null);
 
   useSeo(
@@ -40,7 +46,7 @@ export function TurfsCity() {
         ? {
             title: override?.title || `Sports Turfs in ${realCity} — Book by the Hour | ${SITE_NAME}`,
             description: override?.description || `${cityTurfs.length} sports ${cityTurfs.length === 1 ? "turf" : "turfs"} in ${realCity} offering ${sports.slice(0, 3).join(", ")}. See hourly rates from ₹${range.priceMin ?? "—"}, check live slot availability and book instantly.`,
-            noindex: override?.forceNoindex || undefined,
+            noindex: override?.forceNoindex || !indexable,
             path: `/turfs/${slugify(realCity!)}`,
             jsonLd: [
               breadcrumbJsonLd([

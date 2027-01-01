@@ -20,5 +20,5 @@ jobs:
           cache: npm
           cache-dependency-path: components/package-lock.json
       - run: npm ci --prefix components
-      - run: npm --prefix components test -- seo-index seo-serve seo-sitemap seo-migration
+      - run: npm --prefix components run test:local -- seo-index seo-serve seo-sitemap seo-migration
       - run: npm --prefix components run build:vercel

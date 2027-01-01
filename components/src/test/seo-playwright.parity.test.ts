@@ -21,10 +21,11 @@ const requireCjs = createRequire(import.meta.url);
  */
 
 const BASE_URL = process.env.PARITY_BASE_URL || "http://localhost:3030/";
-const ROUTE = "/turf/greenfield-arena-turf-1";
-
 const artifact = JSON.parse(
   readFileSync(resolve(repoApiDir, "agent-content.json"), "utf8")
+);
+const ROUTE = Object.keys(artifact.routes).find((path) =>
+  path.startsWith("/turf/") && artifact.routes[path].jsonld?.some((entity: { "@type": string }) => entity["@type"] === "SportsActivityLocation"),
 );
 const ORIGIN: string = artifact.origin;
 
@@ -64,6 +65,7 @@ describe("Playwright DOM parity: SPA render vs bot HTML", () => {
 
   beforeAll(async () => {
     if (!browser) return;
+    if (!ROUTE) throw new Error("Build the parity artifact with a published, non-demo venue.");
 
     // ── SPA side: real render ──
     const page = await browser.newPage();
