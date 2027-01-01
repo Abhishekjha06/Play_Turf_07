@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Link,
   Navigate,
@@ -12,10 +12,17 @@ import {
   Check,
   ChevronRight,
   CircleHelp,
+  Coins,
   Copy,
+  Crown,
+  Ellipsis,
+  Moon,
+  Play,
   Radio,
   Share2,
+  Shield,
   ShieldCheck,
+  Sun,
   Trophy,
   Users,
   Wifi,
@@ -24,26 +31,37 @@ import {
 import { useSeo } from '@/hooks/use-seo';
 import { useAuth } from '@/hooks/use-auth';
 import { useLuxuryTheme } from '@/luxury/LuxuryThemeProvider';
+import { business } from '@/config/business';
+import { cn } from '@/lib/utils';
 import {
+  findInviteTeams,
   listRooms,
   loadRoom,
   rpc,
   watchRoom,
+  watchRoomPresence,
+  type BlockedPlayer,
   type Delivery,
   type Room,
   type RoomPlayer,
 } from '@/scoreroom/api';
-import { Dialog, DialogContent, DialogTitle } from '@/ui/dialog';
+import { Matchup, TeamBranding, TeamCrest } from '@/scoreroom/TeamBranding';
+import { savedTeam, teamCatalogue, type TeamChoice } from '@/cricket/team-catalogue';
+import { Button } from '@/ui/button';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/ui/dialog';
 import { toast } from 'sonner';
 
 const card =
-  'rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#0a0f0d]';
+  'min-w-0 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-card';
 const input =
-  'min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-[#111815] dark:text-white';
+  'min-h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const primary =
-  'min-h-11 rounded-full bg-emerald-600 px-5 font-bold text-white transition active:scale-[.98] disabled:opacity-50 dark:bg-emerald-400 dark:text-[#002116]';
+  'min-h-11 rounded-full bg-primary px-5 font-bold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 motion-safe:transition-colors hover:enabled:bg-primary/90';
 const secondary =
-  'min-h-11 rounded-full border border-slate-300 bg-slate-100 px-5 font-bold dark:border-slate-700 dark:bg-[#1f2e28]';
+  'min-h-11 rounded-full border border-border bg-secondary px-4 font-bold text-secondary-foreground hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
+const stadium = 'relative isolate overflow-hidden bg-[radial-gradient(ellipse_at_0%_0%,hsl(var(--primary)/.13),transparent_48%),radial-gradient(ellipse_at_100%_0%,hsl(var(--accent)/.13),transparent_48%),var(--gradient-card)]';
+const appName = 'PlayTurf ScoreRoom';
+const sortedTeams = [...teamCatalogue].sort((a, b) => a.name.localeCompare(b.name));
 const fmtOvers = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
 const playerName = (players: RoomPlayer[], id: string | null) =>
   players.find((p) => p.id === id)?.display_name ?? 'Select player';
@@ -66,11 +84,10 @@ function Shell({
   children: React.ReactNode;
   narrow?: boolean;
 }) {
-  const { isDark } = useLuxuryTheme();
   return (
     <div
       data-score-room
-      className={`${isDark ? 'dark' : ''} min-h-dvh bg-[#f1f5f9] font-sans text-slate-900 dark:bg-black dark:text-slate-50`}
+      className="min-h-dvh bg-background font-sans text-foreground"
     >
       <div
         className={`${narrow ? 'max-w-2xl' : 'max-w-6xl'} mx-auto min-h-dvh`}
@@ -91,26 +108,35 @@ function Header({
   back?: string;
   action?: React.ReactNode;
 }) {
+  const { isDark, setTheme } = useLuxuryTheme();
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-slate-800 dark:bg-black/95">
-      <Link
-        to={back}
-        aria-label="Go back"
-        className="grid size-11 shrink-0 place-items-center rounded-full bg-slate-100 dark:bg-[#111815]"
-      >
-        <ArrowLeft className="size-5" />
-      </Link>
+    <header className="sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-border bg-background/95 px-3 py-2 backdrop-blur sm:gap-3 sm:px-5">
+      <Button asChild variant="ghost" size="icon" className="shrink-0">
+        <Link to={back} aria-label="Go back"><ArrowLeft /></Link>
+      </Button>
+      <img src={business.logoUrl} alt="" width={36} height={36} className="size-9 shrink-0 rounded-lg object-contain" />
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-xl font-black uppercase tracking-tight">
+        {title !== appName && <p className="text-xs font-bold text-primary">{appName}</p>}
+        <h1 className="break-words text-base font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-xl">
           {title}
         </h1>
         {subtitle && (
-          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+          <p className="truncate text-xs text-muted-foreground">
             {subtitle}
           </p>
         )}
       </div>
       {action}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="shrink-0"
+        aria-label={isDark ? 'Switch to Premium Teal' : 'Switch to AMOLED Black'}
+        onClick={() => setTheme(isDark ? 'premium-teal' : 'amoled-black')}
+      >
+        {isDark ? <Sun /> : <Moon />}
+      </Button>
     </header>
   );
 }
@@ -124,7 +150,7 @@ function Notice({
   return (
     <p
       role="status"
-      className={`rounded-xl border p-3 text-sm ${tone === 'error' ? 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-300' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'}`}
+      className={`rounded-xl border p-3 text-sm ${tone === 'error' ? 'border-destructive bg-[hsl(var(--color-danger-surface))] text-foreground' : 'border-primary bg-primary/10 text-foreground'}`}
     >
       {children}
     </p>
@@ -146,78 +172,180 @@ function Avatar({ name }: { name: string }) {
   return (
     <span
       aria-hidden
-      className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-sm font-black text-emerald-600 dark:text-emerald-400"
+      className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-sm font-black text-primary"
     >
       {initials(name)}
     </span>
   );
 }
+function subscribeOnline(callback: () => void) {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
+const getOnline = () => navigator.onLine;
+const getServerOnline = () => true;
+const useOnline = () => useSyncExternalStore(subscribeOnline, getOnline, getServerOnline);
+
 function useRoom(id?: string) {
-  const [data, setData] = useState<RoomData | null>(null);
+  const [snapshot, setSnapshot] = useState<{ userId: string; data: RoomData } | null>(null);
   const [error, setError] = useState('');
   const [connection, setConnection] = useState('CONNECTING');
   const { user, loading } = useAuth();
+  const online = useOnline();
   const userId = user?.user_id ?? null;
-  const request = useRef(0);
-  const refresh = useCallback(async () => {
-    if (!id || !userId) return;
-    const ticket = ++request.current;
-    try {
-      const result = await loadRoom(id);
-      if (ticket === request.current) {
-        setData(result);
-        setError('');
-      }
-    } catch (e) {
-      if (ticket === request.current) setError(message(e));
-    }
-  }, [id, userId]);
+  const refreshRoom = useRef<() => Promise<void>>(async () => {});
+  const refresh = useCallback(() => refreshRoom.current(), []);
   useEffect(() => {
-    setData(null);
+    setSnapshot(null);
+    setError('');
     setConnection('CONNECTING');
     if (!id || !userId) return;
-    let disposed = false;
+    const lifetime = new AbortController();
+    const { signal } = lifetime;
     let cleanup: (() => void) | undefined;
-    void refresh();
-    void watchRoom(
-      id,
-      () => {
-        if (!disposed) void refresh();
-      },
-      (status) => {
-        if (!disposed) setConnection(status);
-      },
-    )
-      .then((fn) => {
-        if (disposed) fn();
-        else cleanup = fn;
-      })
-      .catch(() => {
-        if (!disposed) setConnection('CHANNEL_ERROR');
-      });
+    let subscription: AbortController | undefined;
+    let connected = false;
+    let needsRefresh = false;
+    let lastConfirmed = 0;
+    let pending = false;
+    let inFlight: Promise<void> | undefined;
+
+    // Coalesce a burst into one follow-up snapshot. A score event or completed
+    // write can arrive during a read, so a shared promise alone is insufficient.
+    const readSnapshots = async () => {
+      while (pending && !signal.aborted) {
+        pending = false;
+        try {
+          const result = await loadRoom(id, signal);
+          if (!signal.aborted) {
+            needsRefresh = false;
+            lastConfirmed = Date.now();
+            setSnapshot({ userId, data: result });
+            setError('');
+            ensureWatching();
+          }
+        } catch (e) {
+          if (!signal.aborted) {
+            const status = e instanceof Error && 'status' in e ? e.status : undefined;
+            needsRefresh = status === 0 || !navigator.onLine || (typeof status === 'number' && status >= 500);
+            if (!needsRefresh) {
+              lastConfirmed = 0;
+              stopWatching();
+              setSnapshot(null);
+            }
+            setError(message(e));
+          }
+        }
+      }
+      inFlight = undefined;
+    };
+    const sync = () => {
+      if (signal.aborted) return Promise.resolve();
+      pending = true;
+      inFlight ??= readSnapshots();
+      return inFlight;
+    };
+
+    function stopWatching() {
+      subscription?.abort();
+      subscription = undefined;
+      cleanup?.();
+      cleanup = undefined;
+      connected = false;
+    }
+    function ensureWatching() {
+      if (signal.aborted || subscription || !id) return;
+      const watcher = new AbortController();
+      subscription = watcher;
+      void watchRoom(id, () => { if (!watcher.signal.aborted) void sync(); }, (status) => {
+        if (watcher.signal.aborted) return;
+        connected = status === 'SUBSCRIBED';
+        setConnection(status);
+      }, watcher.signal)
+        .then((fn) => {
+          if (watcher.signal.aborted) fn();
+          else cleanup = fn;
+        })
+        .catch(() => {
+          if (watcher.signal.aborted) return;
+          stopWatching();
+          setConnection('CHANNEL_ERROR');
+        });
+    }
+    refreshRoom.current = sync;
+    void sync();
     const reconnect = () => {
-      void refresh();
+      if (!document.hidden) void sync();
     };
     window.addEventListener('online', reconnect);
+    document.addEventListener('visibilitychange', reconnect);
     const poll = window.setInterval(() => {
-      void refresh();
+      const accessCheckDue = lastConfirmed > 0 && Date.now() - lastConfirmed >= 30_000;
+      if ((needsRefresh || (lastConfirmed > 0 && !connected) || accessCheckDue) && navigator.onLine) reconnect();
     }, 15000);
     return () => {
-      disposed = true;
-      request.current++;
-      cleanup?.();
+      lifetime.abort();
+      stopWatching();
       window.removeEventListener('online', reconnect);
+      document.removeEventListener('visibilitychange', reconnect);
       window.clearInterval(poll);
     };
-  }, [id, userId, refresh]);
+  }, [id, userId]);
   return {
-    data: userId && data?.room.id === id ? data : null,
+    data: snapshot && snapshot.userId === userId && snapshot.data.room.id === id ? snapshot.data : null,
     error,
     connection,
+    online,
     userId,
     refresh,
     loading,
   };
+}
+function useRoomPresence(
+  roomId: string | undefined,
+  epoch: number,
+  playerId: string | null,
+  online: boolean,
+  refresh: () => Promise<void>,
+) {
+  const [presence, setPresence] = useState<{
+    roomId: string;
+    epoch: number;
+    playerId: string | null;
+    present: ReadonlySet<string>;
+  } | null>(null);
+  useEffect(() => {
+    setPresence(null);
+    if (!roomId || !online) return;
+    const lifetime = new AbortController();
+    const { signal } = lifetime;
+    let stop: (() => void) | undefined;
+    void watchRoomPresence(
+      roomId,
+      epoch,
+      playerId,
+      (present) => {
+        if (!signal.aborted) setPresence(present ? { roomId, epoch, playerId, present } : null);
+      },
+      () => { void refresh(); },
+      signal,
+    ).then((cleanup) => {
+      if (signal.aborted) cleanup();
+      else stop = cleanup;
+    }).catch(() => {
+      if (!signal.aborted) setPresence(null);
+    });
+    return () => {
+      lifetime.abort();
+      stop?.();
+    };
+  }, [roomId, epoch, playerId, online, refresh]);
+  return online && presence && presence.roomId === roomId && presence.epoch === epoch && presence.playerId === playerId
+    ? presence.present : null;
 }
 function useAction(refresh?: () => Promise<void>) {
   const pending = useRef(false);
@@ -290,7 +418,7 @@ function InviteQr({ code }: { code: string }) {
 
 export function ScoreRoomHome() {
   useSeo({
-    title: 'ScoreRoom | PlayTurf',
+    title: appName,
     description: 'Create and score live multiplayer cricket matches.',
     path: '/score-room',
     noindex: true,
@@ -307,30 +435,29 @@ export function ScoreRoomHome() {
   return (
     <Shell>
       <Header
-        title="ScoreRoom"
-        subtitle="PlayTurf Multiplayer"
+        title={appName}
         back="/more"
         action={
-          <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
             CRICKET LIVE
           </span>
         }
       />
       <main className="space-y-7 px-4 py-5 pb-28">
         <section
-          className={`${card} relative overflow-hidden bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,.22),transparent_45%)] p-6`}
+          className={`${card} ${stadium} p-6`}
         >
-          <span className="text-xs font-black uppercase tracking-[.2em] text-emerald-600 dark:text-emerald-400">
+          <span className="text-xs font-black uppercase tracking-[.2em] text-primary">
             Squad arena
           </span>
           <h2 className="mt-3 text-4xl font-black uppercase leading-none tracking-tight sm:text-5xl">
             Squad up.
             <br />
-            <span className="text-emerald-600 dark:text-emerald-400">
+            <span className="text-primary">
               Score live.
             </span>
           </h2>
-          <p className="mt-3 max-w-xl text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-3 max-w-xl text-sm text-muted-foreground">
             Create a match room, set the teams, and share a server-confirmed
             ball-by-ball score.
           </p>
@@ -352,7 +479,7 @@ export function ScoreRoomHome() {
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-xl font-black uppercase">Choose sport</h2>
-            <span className="text-xs text-slate-500">Cricket available</span>
+            <span className="text-xs text-muted-foreground">Cricket available</span>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
@@ -363,11 +490,11 @@ export function ScoreRoomHome() {
             ].map(([icon, name, sub, enabled]) => (
               <div
                 key={String(name)}
-                className={`${card} ${enabled ? 'border-emerald-500' : 'opacity-60'}`}
+                className={`${card} ${enabled ? 'border-primary' : 'opacity-60'}`}
               >
                 <span className="text-2xl">{icon}</span>
                 <h3 className="mt-3 font-bold">{name}</h3>
-                <p className="text-xs text-slate-500">{sub}</p>
+                <p className="text-xs text-muted-foreground">{sub}</p>
               </div>
             ))}
           </div>
@@ -394,22 +521,21 @@ export function ScoreRoomHome() {
                       ? '/score-room/' + room.id
                       : '/score-room/' + room.id + '/live'
                   }
-                  className={`${card} block transition hover:border-emerald-500`}
+                  className={`${card} block transition hover:border-primary`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase text-emerald-600 dark:text-emerald-400">
+                    <span className="text-xs font-bold uppercase text-primary">
                       {room.code} · {room.status.replace('_', ' ')}
                     </span>
                     <ChevronRight className="size-4" />
                   </div>
                   <h3 className="mt-3 font-bold">{room.name}</h3>
-                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                    {room.team_a} vs {room.team_b} · {room.max_overs} overs
-                  </p>
+                  <div className="mt-3"><Matchup teamA={savedTeam(room.team_a)} teamB={savedTeam(room.team_b)} /></div>
+                  <p className="mt-2 text-sm text-muted-foreground">{room.max_overs} overs</p>
                   {room.status !== 'lobby' && (
                     <p className="mt-3 text-2xl font-black tabular-nums">
                       {room.runs}/{room.wickets}{' '}
-                      <span className="text-sm font-normal text-slate-500">
+                      <span className="text-sm font-normal text-muted-foreground">
                         ({fmtOvers(room.legal_balls)})
                       </span>
                     </p>
@@ -419,7 +545,7 @@ export function ScoreRoomHome() {
             </div>
           ) : (
             <div className={card}>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-muted-foreground">
                 No rooms yet. Create one and invite your squad.
               </p>
             </div>
@@ -430,9 +556,46 @@ export function ScoreRoomHome() {
   );
 }
 
+function TeamPicker({
+  label,
+  value,
+  taken,
+  onChange,
+}: {
+  label: string;
+  value: TeamChoice;
+  taken: TeamChoice['identity'];
+  onChange: (value: TeamChoice) => void;
+}) {
+  return (
+    <div aria-label={`${label} catalogue`} role="group" className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto overscroll-contain rounded-xl border border-border bg-panel p-2 min-[480px]:grid-cols-3 sm:grid-cols-4">
+      {[null, ...sortedTeams].map((identity) => {
+        const name = identity?.name ?? 'Custom team';
+        const selected = value.identity?.id === identity?.id;
+        return (
+          <button
+            type="button"
+            key={identity?.id ?? 'custom'}
+            aria-pressed={selected}
+            disabled={identity !== null && identity.id === taken?.id}
+            onClick={() => {
+              if (!selected) onChange({ name: identity?.name ?? label, identity });
+            }}
+            className={`relative grid min-h-24 min-w-0 content-start justify-items-center gap-1 rounded-xl border p-2 text-center text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-45 motion-safe:transition-colors ${selected ? 'border-primary bg-primary/10 text-primary ring-1 ring-inset ring-primary' : 'border-border bg-card hover:border-primary'}`}
+          >
+            <TeamCrest team={{ name, identity }} />
+            <span className="[overflow-wrap:anywhere]">{name}</span>
+            {selected && <Check aria-hidden className="absolute right-1 top-1 size-4 rounded-full bg-primary p-0.5 text-primary-foreground" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function CreateRoomWizard() {
   useSeo({
-    title: 'Create Room | ScoreRoom',
+    title: 'Create Room | ' + appName,
     description: 'Create a live cricket room.',
     path: '/score-room/create',
     noindex: true,
@@ -440,21 +603,25 @@ export function CreateRoomWizard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { busy, error, run } = useAction();
+  const online = useOnline();
   const [step, setStep] = useState(1);
   const [name, setName] = useState('Friday Night Turf Clash');
-  const [teamA, setTeamA] = useState('Turf Titans');
-  const [teamB, setTeamB] = useState('Night Owls');
+  const [teamA, setTeamA] = useState(() => savedTeam('Cricket Titans'));
+  const [teamB, setTeamB] = useState(() => savedTeam('Night Riders'));
+  const [picking, setPicking] = useState<'a' | 'b'>('a');
   const [teamSize, setTeamSize] = useState(6);
   const [overs, setOvers] = useState(6);
   const [isPublic, setIsPublic] = useState(false);
   const [display, setDisplay] = useState(user?.name ?? '');
   const [roomId, setRoomId] = useState('');
   const [roomCode, setRoomCode] = useState('');
+  const creating = busy || (Boolean(roomId) && step === 2);
   const create = async () => {
+    if (!online || roomId) return;
     const id = await run('score_room_create', {
       p_name: name,
-      p_team_a: teamA,
-      p_team_b: teamB,
+      p_team_a: teamA.name,
+      p_team_b: teamB.name,
       p_team_size: teamSize,
       p_max_overs: overs,
       p_public: isPublic,
@@ -483,7 +650,7 @@ export function CreateRoomWizard() {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className={`h-1.5 rounded-full ${step >= n ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`}
+              className={`h-1.5 rounded-full ${step >= n ? 'bg-primary' : 'bg-panel'}`}
             />
           ))}
         </div>
@@ -493,15 +660,15 @@ export function CreateRoomWizard() {
               <h2 className="text-3xl font-black uppercase">
                 Choose your arena
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Cricket match rules and live scoring are ready.
               </p>
             </div>
-            <div className={`${card} border-emerald-500`}>
+            <div className={`${card} border-primary`}>
               <span className="text-3xl">🏏</span>
               <h3 className="mt-2 text-xl font-bold">Cricket</h3>
-              <p className="text-sm text-slate-500">
-                2–20 overs · 2–15 players per team · live scorecard
+              <p className="text-sm text-muted-foreground">
+                2–20 overs · 4–15 players per team · live scorecard
               </p>
             </div>
             <button className={`${primary} w-full`} onClick={() => setStep(2)}>
@@ -513,11 +680,11 @@ export function CreateRoomWizard() {
           <>
             <div>
               <h2 className="text-3xl font-black uppercase">Match setup</h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 These settings are saved with the room.
               </p>
             </div>
-            <div className={`${card} space-y-4`}>
+            <fieldset disabled={creating} className={`${card} space-y-4`}>
               <label className="block text-sm font-bold">
                 Room name
                 <input
@@ -532,28 +699,38 @@ export function CreateRoomWizard() {
                 <input
                   className={`${input} mt-1`}
                   value={display}
+                  placeholder={user?.name || 'Host'}
                   maxLength={40}
                   onChange={(e) => setDisplay(e.target.value)}
                 />
               </label>
+              <div className={`${stadium} rounded-xl border border-border p-3`}>
+                <Matchup teamA={teamA} teamB={teamB} />
+              </div>
+              <div role="group" aria-label="Choose a team to edit" className="grid grid-cols-2 gap-2">
+                <Button type="button" variant={picking === 'a' ? 'default' : 'outline'} aria-pressed={picking === 'a'} onClick={() => setPicking('a')}>Team A</Button>
+                <Button type="button" variant={picking === 'b' ? 'default' : 'outline'} aria-pressed={picking === 'b'} onClick={() => setPicking('b')}>Team B</Button>
+              </div>
+              <TeamPicker
+                key={picking}
+                label={picking === 'a' ? 'Team A' : 'Team B'}
+                value={picking === 'a' ? teamA : teamB}
+                taken={picking === 'a' ? teamB.identity : teamA.identity}
+                onChange={picking === 'a' ? setTeamA : setTeamB}
+              />
               <div className="grid grid-cols-2 gap-3">
-                <label className="text-sm font-bold">
-                  Team A
-                  <input
-                    className={`${input} mt-1`}
-                    value={teamA}
-                    onChange={(e) => setTeamA(e.target.value)}
-                  />
+                <label className="min-w-0 text-sm font-bold">
+                  Team A name
+                  <input className={`${input} mt-1`} value={teamA.name} maxLength={40} onChange={(e) => setTeamA({ ...teamA, name: e.target.value })} />
                 </label>
-                <label className="text-sm font-bold">
-                  Team B
-                  <input
-                    className={`${input} mt-1`}
-                    value={teamB}
-                    onChange={(e) => setTeamB(e.target.value)}
-                  />
+                <label className="min-w-0 text-sm font-bold">
+                  Team B name
+                  <input className={`${input} mt-1`} value={teamB.name} maxLength={40} onChange={(e) => setTeamB({ ...teamB, name: e.target.value })} />
                 </label>
               </div>
+              {[teamA, teamB].some((team) => team.identity && savedTeam(team.name).identity !== team.identity) && (
+                <p className="text-xs text-muted-foreground">Use the catalogue name to show its crest in shared rooms.</p>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-sm font-bold">
                   Players / team
@@ -562,7 +739,7 @@ export function CreateRoomWizard() {
                     value={teamSize}
                     onChange={(e) => setTeamSize(Number(e.target.value))}
                   >
-                    {[2, 4, 6, 8, 11, 15].map((n) => (
+                    {Array.from({ length: 12 }, (_, index) => index + 4).map((n) => (
                       <option key={n} value={n}>
                         {n}
                       </option>
@@ -584,7 +761,7 @@ export function CreateRoomWizard() {
                   </select>
                 </label>
               </div>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-h-11 items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={isPublic}
@@ -592,27 +769,28 @@ export function CreateRoomWizard() {
                 />{' '}
                 List this room publicly
               </label>
-            </div>
+            </fieldset>
             {error && <Notice>{error}</Notice>}
+            {!online && <Notice tone="info">Disconnected. Reconnect to create a room.</Notice>}
             {!user && (
               <Notice tone="info">Sign in before creating a room.</Notice>
             )}
             <div className="grid grid-cols-2 gap-2">
-              <button className={secondary} onClick={() => setStep(1)}>
+              <button className={secondary} disabled={creating} onClick={() => setStep(1)}>
                 Back
               </button>
               {user ? (
                 <button
                   className={primary}
                   disabled={
-                    busy ||
+                    creating || !online ||
                     name.trim().length < 3 ||
-                    teamA.trim().length < 2 ||
-                    teamB.trim().length < 2
+                    teamA.name.trim().length < 2 ||
+                    teamB.name.trim().length < 2
                   }
                   onClick={() => void create()}
                 >
-                  {busy ? 'Creating…' : 'Create & invite'}
+                  {creating ? 'Creating…' : 'Create & invite'}
                 </button>
               ) : (
                 <SignInLink />
@@ -622,12 +800,13 @@ export function CreateRoomWizard() {
         )}
         {step === 3 && (
           <div className={`${card} space-y-5 p-7 text-center`}>
-            <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-black uppercase text-emerald-600 dark:text-emerald-400">
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-black uppercase text-primary">
               Room ready
             </span>
             <h2 className="text-3xl font-black uppercase">Invite your squad</h2>
-            <p className="text-sm text-slate-500">Room code</p>
-            <p className="rounded-xl border border-emerald-500 bg-emerald-500/10 p-3 font-mono text-4xl font-black tracking-[.2em] text-emerald-600 dark:text-emerald-400">
+            <Matchup teamA={teamA} teamB={teamB} />
+            <p className="text-sm text-muted-foreground">Room code</p>
+            <p className="rounded-xl border border-primary bg-primary/10 p-3 font-mono text-2xl font-black tracking-[.2em] sm:text-4xl text-primary">
               {roomCode}
             </p>
             <InviteQr code={roomCode} />
@@ -668,7 +847,7 @@ export function CreateRoomWizard() {
 
 export function JoinRoom() {
   useSeo({
-    title: 'Join Room | ScoreRoom',
+    title: 'Join Room | ' + appName,
     description: 'Join a cricket match room.',
     path: '/score-room/join',
     noindex: true,
@@ -682,7 +861,27 @@ export function JoinRoom() {
   const [name, setName] = useState(user?.name ?? '');
   const [team, setTeam] = useState(0);
   const { busy, error, run } = useAction();
+  const online = useOnline();
+  const userId = user?.user_id;
+  const [preview, setPreview] = useState<{
+    userId: string;
+    teams: NonNullable<Awaited<ReturnType<typeof findInviteTeams>>>;
+  } | null>(null);
+  useEffect(() => {
+    if (!userId || !online || code.length !== 6) return;
+    const request = new AbortController();
+    void findInviteTeams(code, request.signal)
+      .then((teams) => {
+        if (!request.signal.aborted) setPreview(teams ? { userId, teams } : null);
+      })
+      .catch(() => {
+        if (!request.signal.aborted) setPreview(null);
+      });
+    return () => request.abort();
+  }, [code, online, userId]);
+  const visibleTeams = preview?.userId === userId && preview?.teams.code === code ? preview.teams : null;
   const join = async () => {
+    if (!online || !user) return;
     const id = await run('score_room_join', {
       p_code: code,
       p_name: name || user?.name || 'Player',
@@ -699,11 +898,11 @@ export function JoinRoom() {
       />
       <main className="space-y-5 px-4 py-7">
         <div className={`${card} space-y-5 p-6`}>
-          <label className="block text-xs font-black uppercase tracking-wider text-slate-500">
+          <label className="block text-xs font-black uppercase tracking-wider text-muted-foreground">
             6 character room code
             <input
               autoFocus
-              className={`${input} mt-2 h-14 text-center font-mono text-xl font-black uppercase tracking-[.2em] text-emerald-600`}
+              className={`${input} mt-2 h-14 text-center font-mono text-xl font-black uppercase tracking-[.2em] text-primary`}
               value={code}
               maxLength={6}
               placeholder="ABC123"
@@ -712,6 +911,9 @@ export function JoinRoom() {
               }
             />
           </label>
+          {visibleTeams && (
+            <Matchup teamA={savedTeam(visibleTeams.team_a)} teamB={savedTeam(visibleTeams.team_b)} />
+          )}
           <label className="block text-sm font-bold">
             Your display name
             <input
@@ -728,15 +930,16 @@ export function JoinRoom() {
               onChange={(e) => setTeam(Number(e.target.value))}
             >
               <option value={0}>Spectator</option>
-              <option value={1}>Team A player</option>
-              <option value={2}>Team B player</option>
+              <option value={1}>{visibleTeams?.team_a ?? 'Team A player'}</option>
+              <option value={2}>{visibleTeams?.team_b ?? 'Team B player'}</option>
             </select>
           </label>
           {error && <Notice>{error}</Notice>}
+          {!online && <Notice tone="info">Disconnected. Reconnect to join the room.</Notice>}
           {user ? (
             <button
               className={`${primary} w-full`}
-              disabled={busy || code.length !== 6}
+              disabled={busy || !online || code.length !== 6}
               onClick={() => void join()}
             >
               {busy ? 'Joining…' : 'Enter lobby'}
@@ -752,8 +955,8 @@ export function JoinRoom() {
           )}
         </div>
         <div className={`${card} flex gap-3`}>
-          <ShieldCheck className="size-6 shrink-0 text-emerald-500" />
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <ShieldCheck className="size-6 shrink-0 text-primary" />
+          <p className="text-sm text-muted-foreground">
             Scores are saved by the match server. Spectators see the same
             confirmed score as the scorer.
           </p>
@@ -774,10 +977,12 @@ function PlayerSelect({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const selectId = useId();
   return (
-    <label className="block text-sm font-bold">
-      {label}
+    <div className="text-sm font-bold">
+      <label htmlFor={selectId}>{label}</label>
       <select
+        id={selectId}
         className={`${input} mt-1`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -789,27 +994,37 @@ function PlayerSelect({
           </option>
         ))}
       </select>
-    </label>
+    </div>
   );
 }
 function SetupLineup({
   room,
   players,
   second,
+  action,
+  online = true,
   onStarted,
 }: {
   room: Room;
   players: RoomPlayer[];
   second?: boolean;
-  onStarted: () => void;
+  action: ReturnType<typeof useAction>;
+  online?: boolean;
+  onStarted?: () => void;
 }) {
   const batters = players.filter((p) => p.team === (second ? 2 : 1));
   const bowlers = players.filter((p) => p.team === (second ? 1 : 2));
   const [striker, setStriker] = useState('');
   const [non, setNon] = useState('');
   const [bowler, setBowler] = useState('');
-  const { busy, error, run } = useAction();
+  const { busy, error, run } = action;
+  const enoughPlayers = batters.length >= 2 && bowlers.length >= (second ? 1 : 2);
+  const validLineup = enoughPlayers && striker !== non &&
+    batters.some((player) => player.id === striker) &&
+    batters.some((player) => player.id === non) &&
+    bowlers.some((player) => player.id === bowler);
   const submit = async () => {
+    if (!online || !validLineup) return;
     const result = await run(
       second ? 'score_room_next_innings' : 'score_room_start',
       {
@@ -819,14 +1034,12 @@ function SetupLineup({
         p_bowler: bowler,
       },
     );
-    if (result !== null) onStarted();
+    if (result !== null) onStarted?.();
   };
   return (
-    <div className={`${card} space-y-3`}>
-      <h3 className="text-xl font-black uppercase">
-        {second ? 'Start second innings' : 'Start match'}
-      </h3>
-      <p className="text-xs text-slate-500">
+    <div className={second ? `${card} space-y-3` : 'min-w-0 space-y-3'}>
+      {second && <h3 className="text-xl font-black uppercase">Start second innings</h3>}
+      <p className="text-sm text-muted-foreground">
         Select two {second ? room.team_b : room.team_a} batters and one{' '}
         {second ? room.team_a : room.team_b} bowler.
       </p>
@@ -834,7 +1047,10 @@ function SetupLineup({
         label="Striker"
         players={batters}
         value={striker}
-        onChange={setStriker}
+        onChange={(next) => {
+          setStriker(next);
+          if (next === non) setNon('');
+        }}
       />
       <PlayerSelect
         label="Non-striker"
@@ -851,7 +1067,7 @@ function SetupLineup({
       {error && <Notice>{error}</Notice>}
       <button
         className={`${primary} w-full`}
-        disabled={busy || !striker || !non || !bowler}
+        disabled={busy || !online || !validLineup}
         onClick={() => void submit()}
       >
         {busy ? 'Starting…' : second ? 'Start chase' : 'Start live scoring'}
@@ -859,217 +1075,548 @@ function SetupLineup({
     </div>
   );
 }
+function PlayerStatus({ player, present }: { player: RoomPlayer; present: ReadonlySet<string> | null }) {
+  return (
+    <span className="grid shrink-0 justify-items-end gap-0.5 text-xs">
+      <span key={String(player.ready)} className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-bold motion-safe:animate-scale-in ${player.ready ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+        {player.ready && <Check aria-hidden className="size-3.5" />}
+        {player.ready ? 'Ready' : 'Not Ready'}
+      </span>
+      {player.user_id && present && (
+        <span className={present.has(player.id) ? 'px-1 font-semibold text-primary' : 'px-1 text-muted-foreground'}>
+          {present.has(player.id) ? 'Online' : 'Disconnected'}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function LobbyRoster({
+  title,
+  team,
+  players,
+  room,
+  userId,
+  present,
+  manage,
+  onManage,
+}: {
+  title: string;
+  team: TeamChoice;
+  players: RoomPlayer[];
+  room: Room;
+  userId: string | null;
+  present: ReadonlySet<string> | null;
+  manage: (player: RoomPlayer) => boolean;
+  onManage: (player: RoomPlayer, trigger: HTMLButtonElement) => void;
+}) {
+  const openSlots = Math.max(0, room.team_size - players.length);
+  return (
+    <section aria-label={title} className={cn(card, 'p-0')}>
+      <div className="flex min-w-0 items-center justify-between gap-2 border-b border-border p-3 sm:p-4">
+        <h2 className="min-w-0 text-base"><TeamBranding team={team} /></h2>
+        <span className="shrink-0 rounded-full border border-border bg-panel px-2.5 py-1 text-xs font-black tabular-nums text-primary">
+          {players.length}/{room.team_size} joined
+        </span>
+      </div>
+      <ul className="space-y-1.5 p-2.5 sm:p-3">
+        {players.map((player) => (
+          <li key={player.id} className="flex min-h-14 items-center gap-2 rounded-xl border border-border bg-panel-3 px-2.5 py-1.5 motion-safe:animate-fade-in sm:gap-3">
+            <Avatar name={player.display_name} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold [overflow-wrap:anywhere]">
+                {player.display_name}{player.user_id && player.user_id === userId ? ' (you)' : ''}
+              </p>
+              {player.user_id === room.host_id ? (
+                <span className="flex items-center gap-1 text-xs font-bold text-primary"><Crown aria-hidden className="size-3.5" /> Host</span>
+              ) : (
+                <span className="text-xs text-muted-foreground">{player.is_captain ? 'Captain' : player.user_id ? 'Player' : 'Guest'}</span>
+              )}
+              {player.user_id === room.host_id && player.is_captain && <span className="text-xs text-muted-foreground">Captain</span>}
+            </div>
+            <PlayerStatus player={player} present={present} />
+            {manage(player) && (
+              <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Manage ${player.display_name}`} onClick={(event) => onManage(player, event.currentTarget)}>
+                <Ellipsis aria-hidden />
+              </Button>
+            )}
+          </li>
+        ))}
+        {Array.from({ length: openSlots }, (_, index) => (
+          <li key={index} className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-border bg-background/50 px-3 text-xs text-muted-foreground">
+            <Users aria-hidden className="size-4 shrink-0" /> Open slot
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function LobbyConnection({ online, connection, error }: { online: boolean; connection: string; error: string }) {
+  const synced = online && connection === 'SUBSCRIBED' && !error;
+  const Icon = online ? Wifi : WifiOff;
+  return (
+    <span role="status" className={`inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-bold ${synced ? 'bg-primary/10 text-primary' : 'bg-panel text-foreground'}`}>
+      <Icon aria-hidden className={`size-3.5 ${online && !synced ? 'motion-safe:animate-pulse' : ''}`} />
+      {synced ? 'Live sync' : !online ? 'Disconnected' : connection === 'CONNECTING' && !error ? 'Connecting' : 'Reconnecting'}
+    </span>
+  );
+}
+
+function RoomCode({ code }: { code: string }) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="shrink-0 rounded-lg font-mono font-extrabold tracking-wider text-primary"
+      onClick={() => void copyInvite(code, 'Room code copied')}
+      aria-label="Copy room code"
+    >
+      {code} <Copy aria-hidden />
+    </Button>
+  );
+}
+
+const lobbyDialog = 'rounded-2xl [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:grid [&>button:last-child]:size-11 [&>button:last-child]:place-items-center';
+
+function LobbyToss({ teamA, teamB }: { teamA: TeamChoice; teamB: TeamChoice }) {
+  const [coin, setCoin] = useState({ face: '', flips: 0 });
+  return (
+    <Dialog onOpenChange={(open) => { if (open) setCoin({ face: '', flips: 0 }); }}>
+      <DialogTrigger asChild>
+        <Button type="button" variant="outline" size="sm"><Coins aria-hidden /> Coin toss</Button>
+      </DialogTrigger>
+      <DialogContent aria-describedby="scoreroom-toss-description" className={lobbyDialog}>
+        <DialogTitle className="pr-10">Coin toss</DialogTitle>
+        <Matchup teamA={teamA} teamB={teamB} />
+        <p id="scoreroom-toss-description" className="text-center text-sm text-muted-foreground">
+          Use the result for your on-field toss. In ScoreRoom, Team A bats first.
+        </p>
+        <div role="status" className="grid min-h-24 justify-items-center gap-1 text-sm font-bold text-primary">
+          {coin.face && (
+            <>
+              <img key={coin.flips} src={`/assets/${coin.face.toLowerCase()}.webp`} width={72} height={72} alt="" className="size-[72px] object-contain motion-safe:animate-scale-in" />
+              {coin.face}
+            </>
+          )}
+        </div>
+        <Button type="button" onClick={() => setCoin(({ flips }) => ({ flips: flips + 1, face: Math.random() < 0.5 ? 'Heads' : 'Tails' }))}>Flip coin</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type PlayerManagementAction = 'move' | 'remove' | 'block' | 'captain' | 'guest_name' | 'guest_ready';
+
+function ManageRoomPlayer({
+  player,
+  room,
+  isHost,
+  available,
+  disabled,
+  error,
+  submit,
+}: {
+  player: RoomPlayer;
+  room: Room;
+  isHost: boolean;
+  available: boolean[];
+  disabled: boolean;
+  error: string;
+  submit: (action: PlayerManagementAction, args?: Record<string, unknown>) => void;
+}) {
+  const [team, setTeam] = useState(player.team);
+  const [name, setName] = useState(player.display_name);
+  const [confirmAction, setConfirmAction] = useState<'remove' | 'block' | null>(null);
+  const teamOptions = [
+    { value: 1, label: room.team_a, enabled: available[0] || player.team === 1 },
+    { value: 2, label: room.team_b, enabled: available[1] || player.team === 2 },
+    { value: 0, label: 'Spectators', enabled: room.allow_spectators && Boolean(player.user_id) },
+  ];
+  return (
+    <div className="grid gap-3">
+      {isHost && (
+        <form className="grid gap-2" onSubmit={(event) => {
+          event.preventDefault();
+          if (team !== player.team && teamOptions.some((option) => option.value === team && option.enabled)) {
+            submit('move', { p_team: team });
+          }
+        }}>
+          <label className="text-sm font-bold">
+            Move to
+            <select className={`${input} mt-1`} value={team} onChange={(event) => setTeam(Number(event.target.value))}>
+              {teamOptions.map((option) => (
+                <option key={option.value} value={option.value} disabled={!option.enabled}>
+                  {option.label}{!option.enabled && option.value > 0 ? ' (full)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button type="submit" variant="outline" disabled={disabled || team === player.team || !teamOptions.some((option) => option.value === team && option.enabled)}>
+            Move player
+          </Button>
+        </form>
+      )}
+      {isHost && player.user_id && player.team > 0 && (
+        <Button type="button" variant="outline" disabled={disabled} onClick={() => submit('captain', { p_flag: !player.is_captain })}>
+          {player.is_captain ? 'Remove captain role' : 'Appoint captain'}
+        </Button>
+      )}
+      {!player.user_id && (
+        <>
+          {isHost && (
+            <form className="grid gap-2" onSubmit={(event) => {
+              event.preventDefault();
+              if (name.trim().length >= 2 && name.trim() !== player.display_name) submit('guest_name', { p_name: name.trim() });
+            }}>
+              <label className="text-sm font-bold">
+                Guest display name
+                <input className={`${input} mt-1`} value={name} maxLength={40} onChange={(event) => setName(event.target.value)} />
+              </label>
+              <Button type="submit" variant="outline" disabled={disabled || name.trim().length < 2 || name.trim() === player.display_name}>Save guest name</Button>
+            </form>
+          )}
+          <Button type="button" variant="outline" disabled={disabled} onClick={() => submit('guest_ready', { p_flag: !player.ready })}>
+            {player.ready ? 'Mark guest Not Ready' : 'Mark guest Ready'}
+          </Button>
+        </>
+      )}
+      {isHost && player.user_id !== room.host_id && (
+        confirmAction ? (
+          <div className="space-y-2">
+            {confirmAction === 'block' && <p className="text-sm">Blocking closes this room to the player until you unblock them.</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" disabled={disabled} onClick={() => setConfirmAction(null)}>Keep player</Button>
+              <Button type="button" variant="destructive" disabled={disabled} onClick={() => submit(confirmAction)}>
+                {confirmAction === 'block' ? 'Confirm block' : 'Confirm removal'}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" disabled={disabled} onClick={() => setConfirmAction('remove')}>Remove player</Button>
+            {player.user_id && room.presence_epoch !== undefined && <Button type="button" variant="outline" disabled={disabled} onClick={() => setConfirmAction('block')}>Block player</Button>}
+          </div>
+        )
+      )}
+      {error && <Notice>{error}</Notice>}
+    </div>
+  );
+}
+
+function BlockedPlayers({ players, disabled, unblock }: {
+  players: BlockedPlayer[];
+  disabled: boolean;
+  unblock: (userId: string) => void;
+}) {
+  if (players.length === 0) return null;
+  return (
+    <section aria-label="Blocked players" className={card}>
+      <h2 className="mb-2 font-bold">Blocked players</h2>
+      <ul className="space-y-2">
+        {players.map((player) => (
+          <li key={player.user_id} className="flex items-center justify-between gap-2 text-sm">
+            <span className="min-w-0 [overflow-wrap:anywhere]">{player.display_name}</span>
+            <Button type="button" variant="outline" size="sm" disabled={disabled} aria-label={`Unblock ${player.display_name}`} onClick={() => unblock(player.user_id)}>
+              Unblock
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function BlockMatchPlayer({ players, disabled, error, block }: {
+  players: RoomPlayer[];
+  disabled: boolean;
+  error: string;
+  block: (playerId: string) => Promise<unknown>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState('');
+  if (players.length === 0) return null;
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (next) setSelected(''); setOpen(next); }}>
+      <DialogTrigger asChild><Button type="button" variant="outline" disabled={disabled}>Block player</Button></DialogTrigger>
+      <DialogContent aria-describedby="live-block-description" className={lobbyDialog}>
+        <DialogTitle>Block player</DialogTitle>
+        <p id="live-block-description" className="text-sm">Blocking closes this room to the player and preserves their match record.</p>
+        <label className="text-sm font-bold">
+          Player
+          <select className={`${input} mt-1`} value={selected} onChange={(event) => setSelected(event.target.value)}>
+            <option value="">Choose a player</option>
+            {players.map((player) => <option key={player.id} value={player.id}>{player.display_name}</option>)}
+          </select>
+        </label>
+        {error && <Notice>{error}</Notice>}
+        <Button type="button" variant="destructive" disabled={disabled || !players.some((player) => player.id === selected)} onClick={() => {
+          void block(selected).then((result) => { if (result !== null) setOpen(false); });
+        }}>Confirm block</Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function MultiplayerLobby() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data, error, connection, userId, refresh, loading } = useRoom(id);
-  const { busy, error: actionError, run } = useAction(refresh);
+  const { data, error, connection, online, userId, refresh, loading } = useRoom(id);
+  const action = useAction(refresh);
+  const { busy, error: actionError, run, setError } = action;
   const [guest, setGuest] = useState('');
-  const [guestTeam, setGuestTeam] = useState(1);
+  const [guestTeam, setGuestTeam] = useState(0);
+  const [addingGuest, setAddingGuest] = useState(false);
+  const guestRequest = useRef('');
+  const [managedId, setManagedId] = useState<string | null>(null);
+  const manageTrigger = useRef<HTMLButtonElement | null>(null);
+  const me = data?.players.find((player) => player.user_id === userId);
+  const multiplayer = data?.players.some((player) => player.is_captain !== undefined);
+  const present = useRoomPresence(multiplayer ? data?.room.id : undefined, data?.room.presence_epoch ?? 0, me?.id ?? null, online, refresh);
   useSeo({
-    title: 'Match Lobby | ScoreRoom',
+    title: 'Match Lobby | ' + appName,
     description: 'Live match lobby.',
     path: '/score-room/' + (id ?? ''),
     noindex: true,
   });
-  if (!data)
+  if (!data) {
     return (
       <Shell>
         <Header title="Match lobby" back="/score-room" />
-        <main className="p-4">
+        <main className="space-y-3 p-4">
           {!loading && !userId ? (
             <SignInLink />
-          ) : error ? (
-            <Notice>{error}</Notice>
+          ) : error || !online ? (
+            <div className={`${card} space-y-3`}>
+              <LobbyConnection online={online} connection={connection} error={error} />
+              <Notice>{online ? error : 'Reconnect to load the match lobby.'}</Notice>
+              {online && <Button type="button" onClick={() => void refresh()}>Retry</Button>}
+            </div>
           ) : (
-            <p role="status">Loading room…</p>
+            <p role="status" className="text-sm text-muted-foreground">Loading room…</p>
           )}
         </main>
       </Shell>
     );
+  }
   const { room, players } = data;
-  if (room.status !== 'lobby')
-    return <Navigate to={'/score-room/' + room.id + '/live'} replace />;
+  if (room.status !== 'lobby') return <Navigate to={'/score-room/' + room.id + '/live'} replace />;
+
   const isHost = userId === room.host_id;
-  const me = players.find((p) => p.user_id === userId);
-  const add = async () => {
-    if (
-      (await run('score_room_add_guest', {
-        p_room: room.id,
-        p_name: guest,
-        p_team: guestTeam,
-      })) !== null
-    )
-      setGuest('');
+  const teamA = savedTeam(room.team_a);
+  const teamB = savedTeam(room.team_b);
+  const playersA = players.filter((player) => player.team === 1);
+  const playersB = players.filter((player) => player.team === 2);
+  const rostered = playersA.length + playersB.length;
+  const ready = players.filter((player) => player.team > 0 && player.ready).length;
+  const spectators = players.length - rostered;
+  const available = [playersA.length < room.team_size, playersB.length < room.team_size];
+  const destination = guestTeam || (available[0] ? 1 : 2);
+  const canStart = playersA.length >= 2 && playersB.length >= 2;
+  const canManage = (player: RoomPlayer) => Boolean(multiplayer && (isHost || (me?.is_captain && !player.user_id && player.team === me.team)));
+  const managed = players.find((player) => player.id === managedId && canManage(player));
+  const openManage = (player: RoomPlayer, trigger: HTMLButtonElement) => {
+    manageTrigger.current = trigger;
+    setError('');
+    setManagedId(player.id);
   };
+  const add = async () => {
+    if (!isHost || !online || !available[destination - 1] || guest.trim().length < 2) return;
+    guestRequest.current ||= crypto.randomUUID();
+    const result = await run('score_room_add_guest', {
+      p_room: room.id,
+      p_name: guest.trim(),
+      p_team: destination,
+      ...(multiplayer ? { p_request_id: guestRequest.current } : {}),
+    });
+    if (result !== null) {
+      setGuest('');
+      setGuestTeam(0);
+      guestRequest.current = '';
+      setAddingGuest(false);
+    }
+  };
+
   return (
     <Shell>
-      <Header
-        title={room.name}
-        subtitle={`${room.max_overs} over cricket · ${room.team_size}v${room.team_size}`}
-        back="/score-room"
-        action={
-          <button
-            className="rounded-full bg-emerald-500/15 px-3 py-2 font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400"
-            onClick={() => void copyInvite(room.code, 'Room code copied')}
-            aria-label="Copy room code"
-          >
-            {room.code} <Copy className="ml-1 inline size-3" />
-          </button>
-        }
-      />
-      <main className="space-y-5 px-4 py-5 pb-24">
-        <div
-          className={`${card} space-y-3 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,.16),transparent_50%)]`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-xs font-black uppercase">
-              <span
-                className={`size-2 rounded-full ${connection === 'SUBSCRIBED' ? 'bg-emerald-500' : 'bg-amber-500'}`}
-              />
-              {connection === 'SUBSCRIBED' ? 'Live sync' : 'Reconnecting'}
-            </span>
-            <span className="text-xs text-slate-500">
-              {players.filter((p) => p.team > 0).length}/{room.team_size * 2}{' '}
-              slots
-            </span>
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-            <div
-              className="h-full bg-emerald-500"
-              style={{
-                width: `${(players.filter((p) => p.team > 0 && p.ready).length / Math.max(1, room.team_size * 2)) * 100}%`,
-              }}
-            />
-          </div>
-          <p className="text-xs text-slate-500">
-            {players.filter((p) => p.team > 0 && p.ready).length} players ready
-            · Host:{' '}
-            {playerName(
-              players,
-              players.find((p) => p.user_id === room.host_id)?.id ?? null,
-            )}
-          </p>
-        </div>
-        {actionError && <Notice>{actionError}</Notice>}
-        <div className="grid gap-5 lg:grid-cols-2">
-          {[1, 2].map((team) => (
-            <section key={team}>
-              <div className="mb-2 flex justify-between">
-                <h2 className="text-xl font-black uppercase">
-                  {team === 1 ? room.team_a : room.team_b}
-                </h2>
-                <span className="font-mono text-sm text-emerald-500">
-                  {players.filter((p) => p.team === team).length}/
-                  {room.team_size}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {players
-                  .filter((p) => p.team === team)
-                  .map((p) => (
-                    <div key={p.id} className={card}>
-                      <Avatar name={p.display_name} />
-                      <p className="mt-2 truncate text-sm font-bold">
-                        {p.display_name}
-                      </p>
-                      <p
-                        className={`text-xs ${p.ready ? 'text-emerald-500' : 'text-slate-500'}`}
-                      >
-                        {p.user_id === room.host_id ? 'Host · ' : ''}
-                        {p.ready ? 'Ready' : 'Not ready'}
-                      </p>
-                    </div>
-                  ))}
-                {Array.from(
-                  {
-                    length: Math.max(
-                      0,
-                      room.team_size -
-                        players.filter((p) => p.team === team).length,
-                    ),
-                  },
-                  (_, i) => (
-                    <div
-                      key={i}
-                      className={`${card} grid min-h-28 place-items-center border-dashed text-xs text-slate-500`}
-                    >
-                      Open slot
-                    </div>
-                  ),
-                )}
-              </div>
-            </section>
-          ))}
-        </div>
-        {isHost && room.status === 'lobby' && (
-          <div className={`${card} space-y-3`}>
-            <h3 className="font-black uppercase">Add guest player</h3>
-            <div className="grid grid-cols-[1fr_auto] gap-2">
-              <input
-                className={input}
-                placeholder="Player name"
-                value={guest}
-                onChange={(e) => setGuest(e.target.value)}
-              />
-              <select
-                className={input}
-                value={guestTeam}
-                onChange={(e) => setGuestTeam(Number(e.target.value))}
-              >
-                <option value={1}>{room.team_a}</option>
-                <option value={2}>{room.team_b}</option>
-              </select>
+      <Header title="Match lobby" back="/score-room" />
+      <main className="space-y-4 px-3 py-4 pb-24 sm:space-y-5 sm:px-5 sm:py-6">
+        <section aria-labelledby="room-name" className={`${card} ${stadium} grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:p-6`}>
+          <div aria-hidden className="stadium-grid pointer-events-none absolute inset-0 -z-10 opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+          <div className="min-w-0 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <LobbyConnection online={online} connection={connection} error={error} />
+              <p className="text-xs font-semibold text-muted-foreground">{room.is_public ? 'Public room' : 'Invite-only room'}</p>
             </div>
-            <button
-              disabled={busy || guest.trim().length < 2}
-              className={secondary}
-              onClick={() => void add()}
-            >
-              Add guest
-            </button>
+            <h2 id="room-name" className="text-2xl font-black uppercase leading-tight tracking-tight [overflow-wrap:anywhere] sm:text-3xl">{room.name}</h2>
+            <p className="text-sm font-semibold text-muted-foreground">Cricket · {room.max_overs} overs · {room.team_size}v{room.team_size}</p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
+              <span>{rostered}/{room.team_size * 2} slots filled</span>
+              <span className="text-primary">{ready} ready</span>
+              {spectators > 0 && <span className="text-muted-foreground">{spectators} watching</span>}
+            </p>
           </div>
+          <div className="self-center rounded-xl border border-border bg-background/55 px-2 py-3 sm:px-4">
+            <Matchup teamA={teamA} teamB={teamB} />
+          </div>
+        </section>
+        <section aria-label="Lobby controls" className={`${card} flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <RoomCode code={room.code} />
+            <Dialog>
+              <DialogTrigger asChild><Button type="button" variant="outline" size="sm"><Share2 aria-hidden /> Invite players</Button></DialogTrigger>
+              <DialogContent aria-describedby={undefined} className={lobbyDialog}>
+                <DialogTitle className="pr-10">Invite players</DialogTitle>
+                <Matchup teamA={teamA} teamB={teamB} />
+                <InviteQr code={room.code} />
+                <div className="flex flex-wrap justify-center gap-2">
+                  <RoomCode code={room.code} />
+                  <Button type="button" onClick={() => void shareRoom(room)}><Share2 aria-hidden /> Share invite</Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+          {isHost ? (
+            <div className="flex flex-wrap gap-2">
+              <LobbyToss teamA={teamA} teamB={teamB} />
+              <Dialog open={addingGuest} onOpenChange={(open) => {
+                if (open) {
+                  setError('');
+                  setGuestTeam((current) => current || (available[0] ? 1 : 2));
+                }
+                setAddingGuest(open);
+              }}>
+                <DialogTrigger asChild>
+                  <Button type="button" variant="outline" size="sm" disabled={busy || !online || !available.includes(true)}><Users aria-hidden /> Add Guest</Button>
+                </DialogTrigger>
+                <DialogContent aria-describedby={undefined} className={lobbyDialog}>
+                  <DialogTitle className="pr-10">Add guest player</DialogTitle>
+                  <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); void add(); }}>
+                    <label className="text-sm font-bold">
+                      Player name
+                      <input className={`${input} mt-1`} disabled={busy} value={guest} maxLength={40} onChange={(event) => {
+                        guestRequest.current = '';
+                        setGuest(event.target.value);
+                      }} />
+                    </label>
+                    <label className="text-sm font-bold">
+                      Guest team
+                      <select className={`${input} mt-1`} disabled={busy} value={destination} onChange={(event) => {
+                        guestRequest.current = '';
+                        setGuestTeam(Number(event.target.value));
+                      }}>
+                        <option value={1} disabled={!available[0]}>{teamA.name}</option>
+                        <option value={2} disabled={!available[1]}>{teamB.name}</option>
+                      </select>
+                    </label>
+                    {actionError && <Notice>{actionError}</Notice>}
+                    <Button type="submit" disabled={busy || !online || !available[destination - 1] || guest.trim().length < 2}>
+                      {busy ? 'Adding guest…' : 'Add guest'}
+                    </Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
+              <Dialog onOpenChange={(open) => { if (open) setError(''); }}>
+                <DialogTrigger asChild>
+                  <Button type="button" size="sm" className="rounded-lg px-4 font-extrabold" disabled={busy || !online || !canStart}><Play aria-hidden /> Start Match</Button>
+                </DialogTrigger>
+                <DialogContent aria-describedby={undefined} className={lobbyDialog}>
+                  <DialogTitle className="pr-10">Start Match</DialogTitle>
+                  <SetupLineup room={room} players={players} action={action} online={online} onStarted={() => navigate('/score-room/' + room.id + '/live', { replace: true })} />
+                </DialogContent>
+              </Dialog>
+            </div>
+          ) : !me && room.is_public ? (
+            <Button asChild>
+              <Link to={'/score-room/join?code=' + room.code}>Join room</Link>
+            </Button>
+          ) : null}
+          {isHost && !canStart && <p className="basis-full text-xs text-muted-foreground">Each team needs at least two players to start.</p>}
+        </section>
+        {error && <Notice tone="info">Showing the last confirmed roster. Reconnecting to the room.</Notice>}
+        {actionError && !managed && !addingGuest && <Notice>{actionError}</Notice>}
+        {me && (
+          <section aria-label="Your player controls" className={`${card} flex flex-wrap items-center gap-3 p-3 sm:p-4`}>
+            {multiplayer && <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-bold">
+              Your team
+              <select
+                className={`${input} max-w-64 sm:w-auto`}
+                value={me.team}
+                disabled={!online || busy}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  if (next > 0 && next !== me.team && available[next - 1]) {
+                    void run('score_room_switch_team', { p_room: room.id, p_team: next });
+                  }
+                }}
+              >
+                {me.team === 0 && <option value={0}>Spectator</option>}
+                <option value={1} disabled={me.team !== 1 && !available[0]}>{room.team_a}{me.team !== 1 && !available[0] ? ' (full)' : ''}</option>
+                <option value={2} disabled={me.team !== 2 && !available[1]}>{room.team_b}{me.team !== 2 && !available[1] ? ' (full)' : ''}</option>
+              </select>
+            </label>}
+            {me.team > 0 && (
+              <Button type="button" disabled={busy || !online} onClick={() => void run('score_room_ready', { p_room: room.id, p_ready: !me.ready })}>
+                {me.ready ? 'Cancel ready' : 'Ready up'}
+              </Button>
+            )}
+          </section>
         )}
-        {isHost && room.status === 'lobby' && (
-          <SetupLineup
-            room={room}
-            players={players}
-            onStarted={() => navigate('/score-room/' + room.id + '/live')}
-          />
+        <div className="grid min-w-0 gap-4 min-[660px]:grid-cols-2 sm:gap-5">
+          <LobbyRoster title="Team A roster" team={teamA} players={playersA} room={room} userId={userId} present={present} manage={canManage} onManage={openManage} />
+          <LobbyRoster title="Team B roster" team={teamB} players={playersB} room={room} userId={userId} present={present} manage={canManage} onManage={openManage} />
+        </div>
+        {multiplayer && isHost && spectators > 0 && (
+          <section aria-label="Spectators" className={card}>
+            <h2 className="font-bold">Spectators</h2>
+            <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+              {players.filter((player) => player.team === 0).map((player) => (
+                <li key={player.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-border px-2">
+                  <span className="min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere]">{player.display_name}</span>
+                  <Button type="button" variant="ghost" size="icon" aria-label={`Manage ${player.display_name}`} onClick={(event) => openManage(player, event.currentTarget)}><Ellipsis aria-hidden /></Button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-        {!isHost && me && room.status === 'lobby' && me.team > 0 && (
-          <button
-            className={`${primary} w-full`}
-            disabled={busy}
-            onClick={() =>
-              void run('score_room_ready', {
-                p_room: room.id,
-                p_ready: !me.ready,
-              })
-            }
-          >
-            {me.ready ? 'Cancel ready' : 'Ready up'}
-          </button>
-        )}
-        {room.status !== 'lobby' && (
-          <Link
-            className={`${primary} grid w-full place-items-center`}
-            to={'/score-room/' + room.id + '/live'}
-          >
-            Open live scorecard
-          </Link>
-        )}
-        <button
-          className={`${secondary} w-full`}
-          onClick={() => void shareRoom(room)}
-        >
-          <Share2 className="mr-2 inline size-4" />
-          Share invite
-        </button>
+        {isHost && <BlockedPlayers players={data.blocked_players ?? []} disabled={busy || !online} unblock={(blockedUser) => {
+          void run('score_room_unblock_player', { p_room: room.id, p_user: blockedUser });
+        }} />}
+        <Dialog open={Boolean(managed)} onOpenChange={(open) => { if (!open) setManagedId(null); }}>
+          <DialogContent aria-describedby={undefined} className={lobbyDialog} onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (manageTrigger.current?.isConnected) manageTrigger.current.focus();
+          }}>
+            {managed && (
+              <>
+                <DialogTitle className="pr-10 [overflow-wrap:anywhere]">Manage {managed.display_name}</DialogTitle>
+                <ManageRoomPlayer
+                  key={managed.id}
+                  player={managed}
+                  room={room}
+                  isHost={isHost}
+                  available={available}
+                  disabled={!online || busy}
+                  error={actionError}
+                  submit={(playerAction, args) => {
+                    if (!online || !canManage(managed)) return;
+                    const request = playerAction === 'block'
+                      ? run('score_room_block_player', { p_room: room.id, p_player: managed.id })
+                      : run('score_room_manage_player', { p_room: room.id, p_player: managed.id, p_action: playerAction, ...args });
+                    void request
+                      .then((result) => { if (result !== null) setManagedId((current) => current === managed.id ? null : current); });
+                  }}
+                />
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
       </main>
     </Shell>
   );
 }
+
 
 function deriveStats(
   deliveries: Delivery[],
@@ -1144,7 +1691,7 @@ function Timeline({
         <h2 className="font-black uppercase">Ball by ball</h2>
         <button
           onClick={() => setAll(!all)}
-          className="text-xs font-bold text-emerald-500"
+          className="text-xs font-bold text-primary"
         >
           {all ? 'Recent' : 'Previous overs'}
         </button>
@@ -1159,7 +1706,7 @@ function Timeline({
               {ds.map((d) => (
                 <span
                   key={d.id}
-                  className={`grid size-9 shrink-0 place-items-center rounded-full text-[10px] font-black ${d.kind === 'wicket' ? 'bg-red-500 text-white' : d.kind === 'wide' || d.kind === 'no_ball' ? 'bg-amber-500 text-black' : d.bat_runs === 6 ? 'bg-violet-500 text-white' : d.bat_runs === 4 ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-slate-800'}`}
+                  className={`grid size-9 shrink-0 place-items-center rounded-full text-xs font-black ${d.kind === 'wicket' ? 'bg-destructive text-destructive-foreground' : d.kind === 'wide' || d.kind === 'no_ball' ? 'bg-[hsl(var(--color-warning-surface))] text-foreground ring-1 ring-inset ring-[hsl(var(--color-warning))]' : d.bat_runs === 6 ? 'bg-accent text-accent-foreground ring-1 ring-inset ring-ring' : d.bat_runs === 4 ? 'bg-primary text-primary-foreground' : 'bg-panel'}`}
                 >
                   {d.kind === 'wicket'
                     ? 'W'
@@ -1181,7 +1728,7 @@ function Timeline({
           </div>
         ))}
       {active.length === 0 && (
-        <p className="mt-3 text-sm text-slate-500">First delivery is ready.</p>
+        <p className="mt-3 text-sm text-muted-foreground">First delivery is ready.</p>
       )}
     </section>
   );
@@ -1189,8 +1736,9 @@ function Timeline({
 
 export function LiveCricketScoreboard() {
   const { id } = useParams();
-  const { data, error, connection, userId, refresh, loading } = useRoom(id);
-  const { busy, error: actionError, run } = useAction(refresh);
+  const { data, error, connection, online, userId, refresh, loading } = useRoom(id);
+  const action = useAction(refresh);
+  const { busy, error: actionError, run } = action;
   const [tab, setTab] = useState<Tab>('Live');
   const [sheet, setSheet] = useState<
     'wide' | 'no_ball' | 'bye' | 'leg_bye' | 'wicket' | 'undo' | null
@@ -1203,13 +1751,15 @@ export function LiveCricketScoreboard() {
   const [bowler, setBowler] = useState('');
   const [newScorer, setNewScorer] = useState('');
   useSeo({
-    title: 'Live Score | ScoreRoom',
+    title: 'Live Score | ' + appName,
     description: 'Live cricket scorecard.',
     path: '/score-room/' + (id ?? '') + '/live',
     noindex: true,
   });
   const room = data?.room;
   const players = data?.players ?? [];
+  const multiplayer = players.some((player) => player.is_captain !== undefined);
+  const present = useRoomPresence(multiplayer ? room?.id : undefined, room?.presence_epoch ?? 0, players.find((player) => player.user_id === userId)?.id ?? null, online, refresh);
   const deliveries = useMemo(() => data?.deliveries ?? [], [data]);
   const stats = useMemo(
     () => deriveStats(deliveries, players, room?.innings ?? 1),
@@ -1234,6 +1784,8 @@ export function LiveCricketScoreboard() {
     return <Navigate to={'/score-room/' + room.id} replace />;
   const isScorer = userId === room.scorer_id;
   const isHost = userId === room.host_id;
+  const teamA = savedTeam(room.team_a);
+  const teamB = savedTeam(room.team_b);
   const batTeam = room.innings === 1 ? 1 : 2;
   const bowlingTeam = room.innings === 1 ? 2 : 1;
   const eligible = players.filter(
@@ -1283,40 +1835,43 @@ export function LiveCricketScoreboard() {
   const bowlerStats = stats.get(room.bowler_id ?? '');
   const last = deliveries.filter((d) => d.innings === room.innings).at(-1);
   const remaining = Math.max(0, room.max_overs * 6 - room.legal_balls);
-  const availableScorers = players.filter(
-    (p) => p.user_id && p.user_id !== room.scorer_id,
-  );
+  const blockedPlayers = data?.blocked_players ?? [];
+  const blockedUsers = new Set(blockedPlayers.map((player) => player.user_id));
+  const eligibleAccounts = players.filter((player) => player.user_id && !blockedUsers.has(player.user_id));
+  const availableScorers = eligibleAccounts.filter((p) => p.user_id !== room.scorer_id);
   return (
     <Shell>
       <Header
-        title={room.team_a + ' vs ' + room.team_b}
-        subtitle={`${room.code} · ${connection === 'SUBSCRIBED' ? 'Synced' : 'Reconnecting'}`}
+        title={room.name}
+        subtitle={`${room.code} · ${!online ? 'Disconnected' : connection === 'SUBSCRIBED' && !error ? 'Synced' : 'Reconnecting'}`}
         back="/score-room"
         action={
           <span
-            className={`rounded-full px-2 py-1 text-xs font-black uppercase ${room.status === 'live' ? 'bg-red-500 text-white' : 'bg-slate-200 dark:bg-slate-800'}`}
+            className={`rounded-full px-2 py-1 text-xs font-black uppercase ${room.status === 'live' ? 'bg-destructive text-destructive-foreground' : 'bg-panel'}`}
           >
             {room.status.replace('_', ' ')}
           </span>
         }
       />
       <main
-        className={`grid gap-4 px-4 py-4 ${isScorer ? 'pb-48' : 'pb-10'} lg:grid-cols-[1.8fr_1fr]`}
+        className={`grid min-w-0 gap-4 px-4 py-4 ${isScorer ? 'pb-48' : 'pb-10'} lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]`}
       >
         <div className="min-w-0 space-y-4">
-          {connection !== 'SUBSCRIBED' && (
+          {(!online || connection !== 'SUBSCRIBED' || error) && (
             <Notice tone="info">
               <WifiOff className="mr-1 inline size-4" />
-              {connection === 'CONNECTING'
+              {!online
+                ? 'Disconnected. Showing the last confirmed score.'
+                : connection === 'CONNECTING'
                 ? 'Connecting to live updates…'
-                : 'Live updates disconnected. Checking for changes every 15 seconds.'}
+                : 'Reconnecting to live updates. Checking for changes every 15 seconds.'}
             </Notice>
           )}
           {actionError && <Notice>{actionError}</Notice>}
           <section
-            className={`${card} bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,.15),transparent_50%)]`}
+            className={`${card} ${stadium}`}
           >
-            <div className="flex justify-between text-xs font-black uppercase text-emerald-600 dark:text-emerald-400">
+            <div className="flex justify-between text-xs font-black uppercase text-primary">
               <span>
                 {room.innings === 1 ? '1st' : '2nd'} innings{' '}
                 {room.target ? '· Target ' + room.target : ''}
@@ -1328,40 +1883,41 @@ export function LiveCricketScoreboard() {
                   : '0.00'}
               </span>
             </div>
-            <div className="mt-4 grid grid-cols-[1fr_1.25fr_1fr] items-center gap-2 text-center">
-              <div className="min-w-0 rounded-xl bg-slate-100 p-2 text-left dark:bg-[#111815]">
+            <div className="mt-4"><Matchup teamA={teamA} teamB={teamB} /></div>
+            <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] items-center gap-2 text-center">
+              <div className="min-w-0 rounded-xl bg-panel p-2 text-left">
                 <Avatar name={playerName(players, room.bowler_id)} />
                 <p className="mt-1 truncate text-xs font-bold">
                   {playerName(players, room.bowler_id)}
                 </p>
-                <p className="text-[11px] text-emerald-500">
+                <p className="text-xs text-primary">
                   {fmtOvers(bowlerStats?.bowlerBalls ?? 0)}-
                   {bowlerStats?.bowlerRuns ?? 0}-
                   {bowlerStats?.bowlerWickets ?? 0}
                 </p>
               </div>
               <div>
-                <p className="truncate text-[10px] font-black uppercase text-emerald-500">
+                <p className="truncate text-xs font-black uppercase text-primary">
                   {room.innings === 1 ? room.team_a : room.team_b}
                 </p>
                 <p className="text-[clamp(2.2rem,9vw,5rem)] font-black leading-none tabular-nums">
                   {room.runs}/{room.wickets}
                 </p>
-                <p className="mt-1 text-xs font-bold text-slate-500">
+                <p className="mt-1 text-xs font-bold text-muted-foreground">
                   {fmtOvers(room.legal_balls)} / {room.max_overs} ov
                 </p>
               </div>
-              <div className="min-w-0 rounded-xl border border-emerald-500 bg-emerald-500/10 p-2 text-left">
+              <div className="min-w-0 rounded-xl border border-primary bg-primary/10 p-2 text-left">
                 <Avatar name={playerName(players, room.striker_id)} />
                 <p className="mt-1 truncate text-xs font-bold">
                   {playerName(players, room.striker_id)}*
                 </p>
-                <p className="text-[11px] text-emerald-500">
+                <p className="text-xs text-primary">
                   {striker?.runs ?? 0} ({striker?.balls ?? 0})
                 </p>
               </div>
             </div>
-            <div className="mt-4 rounded-xl bg-slate-100 p-3 text-center text-sm font-bold dark:bg-[#111815]">
+            <div className="mt-4 rounded-xl bg-panel p-3 text-center text-sm font-bold">
               {room.target
                 ? room.runs >= room.target
                   ? 'Target reached'
@@ -1369,7 +1925,7 @@ export function LiveCricketScoreboard() {
                 : `${remaining} balls remaining · ${Math.max(0, players.filter((p) => p.team === batTeam).length - 1 - room.wickets)} wickets in hand`}
             </div>
             {room.free_hit && (
-              <p className="mt-2 text-center text-xs font-black text-amber-500">
+              <p className="mt-2 text-center text-xs font-black text-primary">
                 FREE HIT
               </p>
             )}
@@ -1380,7 +1936,7 @@ export function LiveCricketScoreboard() {
           />
           <nav
             aria-label="Scorecard sections"
-            className="flex gap-1 overflow-x-auto rounded-full bg-slate-200 p-1 dark:bg-[#111815]"
+            className="flex gap-1 overflow-x-auto rounded-full bg-panel p-1"
           >
             {(
               ['Live', 'Scorecard', 'Commentary', 'Teams', 'Stats'] as Tab[]
@@ -1389,7 +1945,7 @@ export function LiveCricketScoreboard() {
                 key={t}
                 onClick={() => setTab(t)}
                 aria-current={tab === t ? 'page' : undefined}
-                className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-bold ${tab === t ? 'bg-emerald-600 text-white dark:bg-emerald-400 dark:text-black' : ''}`}
+                className={`min-h-11 shrink-0 rounded-full px-3 text-xs font-bold ${tab === t ? 'bg-primary text-primary-foreground' : ''}`}
               >
                 {t}
               </button>
@@ -1402,7 +1958,7 @@ export function LiveCricketScoreboard() {
                 {[room.striker_id, room.non_striker_id].map((pid) => (
                   <div
                     key={pid}
-                    className="flex justify-between border-t border-slate-200 py-2 text-sm dark:border-slate-800"
+                    className="flex justify-between border-t border-border py-2 text-sm"
                   >
                     <span>
                       {playerName(players, pid)}
@@ -1434,13 +1990,16 @@ export function LiveCricketScoreboard() {
                 const wickets = innings === room.innings ? room.wickets : room.first_wickets;
                 return (
                   <section className={card} key={innings}>
-                    <h2 className="mb-3 font-black uppercase">{innings === 1 ? room.team_a : room.team_b} · {total}/{wickets}</h2>
-                    <h3 className="text-xs font-bold text-slate-500">Batting · Runs (balls)</h3>
+                    <h2 className="mb-3 flex items-center justify-between gap-2">
+                      <TeamBranding team={innings === 1 ? teamA : teamB} size="small" />
+                      <span className="shrink-0 font-black tabular-nums">{total}/{wickets}</span>
+                    </h2>
+                    <h3 className="text-xs font-bold text-muted-foreground">Batting · Runs (balls)</h3>
                     {players.filter(p => p.team === innings).map(p => {
                       const batting = inningsStats.get(p.id);
                       return <div key={p.id} className="flex justify-between gap-2 py-2 text-sm"><span>{p.display_name}{batting?.outs ? ' · out' : ''}</span><span className="shrink-0 tabular-nums">{batting?.runs ?? 0} ({batting?.balls ?? 0})</span></div>;
                     })}
-                    <h3 className="mt-2 border-t border-slate-200 pt-3 text-xs font-bold text-slate-500 dark:border-slate-800">Bowling · Overs / runs / wickets</h3>
+                    <h3 className="mt-2 border-t border-border pt-3 text-xs font-bold text-muted-foreground">Bowling · Overs / runs / wickets</h3>
                     {players.filter(p => p.team > 0 && p.team !== innings).map(p => {
                       const bowling = inningsStats.get(p.id);
                       return <div key={p.id} className="flex justify-between gap-2 py-2 text-sm"><span>{p.display_name}</span><span className="shrink-0 tabular-nums">{fmtOvers(bowling?.bowlerBalls ?? 0)} / {bowling?.bowlerRuns ?? 0} / {bowling?.bowlerWickets ?? 0}</span></div>;
@@ -1460,7 +2019,7 @@ export function LiveCricketScoreboard() {
                 .map((d) => (
                   <p
                     key={d.id}
-                    className="border-t border-slate-200 py-2 text-sm dark:border-slate-800"
+                    className="border-t border-border py-2 text-sm"
                   >
                     <strong>{d.sequence}.</strong>{' '}
                     {playerName(players, d.bowler_id)} to{' '}
@@ -1475,18 +2034,20 @@ export function LiveCricketScoreboard() {
             <div className="grid gap-3 sm:grid-cols-2">
               {[1, 2].map((team) => (
                 <div key={team} className={card}>
-                  <h2 className="mb-2 font-black uppercase">
-                    {team === 1 ? room.team_a : room.team_b}
-                  </h2>
+                  <h2 className="mb-2"><TeamBranding team={team === 1 ? teamA : teamB} size="small" /></h2>
                   {players
                     .filter((p) => p.team === team)
                     .map((p) => (
-                      <p
+                      <div
                         key={p.id}
-                        className="border-t border-slate-200 py-2 text-sm dark:border-slate-800"
+                        className="flex items-center justify-between gap-2 border-t border-border py-2 text-sm"
                       >
-                        {p.display_name}
-                      </p>
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
+                          {p.display_name}
+                          {p.is_captain && <span className="ml-1 text-xs font-bold text-primary">Captain</span>}
+                        </span>
+                        <PlayerStatus player={p} present={present} />
+                      </div>
                     ))}
                 </div>
               ))}
@@ -1514,14 +2075,24 @@ export function LiveCricketScoreboard() {
                 ['Legal balls', room.legal_balls],
               ].map(([label, value]) => (
                 <div key={String(label)} className={card}>
-                  <p className="text-xs text-slate-500">{label}</p>
+                  <p className="text-xs text-muted-foreground">{label}</p>
                   <p className="mt-1 text-2xl font-black">{value}</p>
                 </div>
               ))}
             </div>
           )}
         </div>
-        <aside className="space-y-3">
+        <aside className="min-w-0 space-y-3">
+          {isHost && room.presence_epoch !== undefined && (
+            <>
+              <BlockMatchPlayer players={eligibleAccounts.filter((player) => player.user_id !== room.host_id)} disabled={busy || !online} error={actionError} block={(playerId) =>
+                run('score_room_block_player', { p_room: room.id, p_player: playerId })
+              } />
+              <BlockedPlayers players={blockedPlayers} disabled={busy || !online} unblock={(blockedUser) => {
+                void run('score_room_unblock_player', { p_room: room.id, p_user: blockedUser });
+              }} />
+            </>
+          )}
           {room.status === 'innings_break' && (
             <Notice tone="info">
               Innings break. {room.team_b} needs {room.runs + 1} to win.
@@ -1538,15 +2109,17 @@ export function LiveCricketScoreboard() {
               room={room}
               players={players}
               second
-              onStarted={() => void refresh()}
+              action={action}
+              online={online}
             />
           )}
           {room.status === 'finished' && (
             <div className={card}>
-              <Trophy className="size-8 text-amber-500" />
+              <Trophy className="size-8 text-primary" />
               <h2 className="mt-2 text-2xl font-black uppercase">
                 Match complete
               </h2>
+              <div className="my-3"><Matchup teamA={teamA} teamB={teamB} /></div>
               <p className="text-sm">
                 {room.runs === room.first_runs
                   ? 'Match tied'
@@ -1660,16 +2233,16 @@ export function LiveCricketScoreboard() {
           )}
           {!isScorer && (
             <div className={card}>
-              <Wifi className="mr-2 inline size-4 text-emerald-500" />
+              <Wifi className="mr-2 inline size-4 text-primary" />
               Watching confirmed match updates
             </div>
           )}
         </aside>
       </main>
       {isScorer && room.status === 'live' && !room.awaiting_bowler && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-2 pb-[calc(8px+env(safe-area-inset-bottom))] backdrop-blur dark:border-slate-800 dark:bg-black/95 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 p-2 pb-[calc(8px+env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
           <div className="mx-auto max-w-2xl">
-            <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-slate-500">
+            <p className="mb-1 text-xs font-black uppercase tracking-widest text-muted-foreground">
               Scorer controls
             </p>
             <ScoringButtons busy={busy} score={score} open={openSheet} />
@@ -1817,7 +2390,7 @@ export function LiveCricketScoreboard() {
                       ))}
                   </select>
                 </label>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   {sheet === 'wide' || sheet === 'no_ball'
                     ? 'Adds one penalty run and does not consume a legal ball.'
                     : 'Counts as a legal ball.'}
@@ -1862,7 +2435,7 @@ function ScoringButtons({
           key={n}
           disabled={busy}
           onClick={() => void score('run', n, n)}
-          className={`min-h-11 rounded-xl text-lg font-black active:scale-95 disabled:opacity-40 ${n === 4 ? 'bg-emerald-500 text-black' : n === 6 ? 'bg-violet-500 text-white' : 'bg-slate-200 dark:bg-[#1f2e28]'}`}
+          className={`min-h-11 rounded-xl text-lg font-black active:scale-95 disabled:opacity-40 ${n === 4 ? 'bg-primary text-primary-foreground' : n === 6 ? 'bg-accent text-accent-foreground ring-1 ring-inset ring-ring' : 'bg-panel'}`}
         >
           {n}
         </button>
@@ -1881,7 +2454,7 @@ function ScoringButtons({
           key={sheet}
           disabled={busy}
           onClick={() => open(sheet)}
-          className={`min-h-11 rounded-xl text-xs font-black active:scale-95 disabled:opacity-40 ${sheet === 'wicket' ? 'bg-red-500 text-white' : sheet === 'wide' || sheet === 'no_ball' ? 'bg-amber-500 text-black' : 'bg-slate-200 dark:bg-[#1f2e28]'}`}
+          className={`min-h-11 rounded-xl text-xs font-black active:scale-95 disabled:opacity-40 ${sheet === 'wicket' ? 'bg-destructive text-destructive-foreground' : sheet === 'wide' || sheet === 'no_ball' ? 'bg-[hsl(var(--color-warning-surface))] text-foreground ring-1 ring-inset ring-[hsl(var(--color-warning))]' : 'bg-panel'}`}
         >
           {label}
         </button>

@@ -11,6 +11,8 @@ export type Room = {
   team_size: number;
   max_overs: number;
   is_public: boolean;
+  allow_spectators: boolean;
+  presence_epoch?: number;
   status:
     'lobby' | 'live' | 'paused' | 'innings_break' | 'finished' | 'abandoned';
   innings: number;
@@ -36,7 +38,9 @@ export type RoomPlayer = {
   display_name: string;
   team: number;
   ready: boolean;
+  is_captain?: boolean;
 };
+export type BlockedPlayer = { user_id: string; display_name: string };
 export type Delivery = {
   id: string;
   room_id: string;
@@ -69,15 +73,28 @@ export async function listRooms() {
     .limit(30);
   return unwrap(data, error) as Room[];
 }
-export async function loadRoom(id: string) {
+
+export async function findInviteTeams(code: string, signal: AbortSignal) {
   const db = await getSupabase();
-  const { data, error } = await db.rpc('score_room_snapshot', { p_room: id });
+  const { data, error } = await db
+    .from('score_rooms')
+    .select('code,team_a,team_b')
+    .eq('code', code)
+    .abortSignal(signal)
+    .maybeSingle();
   if (error) throw new Error(error.message);
+  return data as Pick<Room, 'code' | 'team_a' | 'team_b'> | null;
+}
+export async function loadRoom(id: string, signal?: AbortSignal) {
+  const db = await getSupabase();
+  const query = db.rpc('score_room_snapshot', { p_room: id });
+  const { data, error, status } = await (signal ? query.abortSignal(signal) : query);
+  if (error) throw Object.assign(new Error(error.message), { status });
   if (!data)
     throw new Error(
       'Room unavailable. Open a room invite or sign in with the account that joined.',
     );
-  return data as { room: Room; players: RoomPlayer[]; deliveries: Delivery[] };
+  return data as { room: Room; players: RoomPlayer[]; deliveries: Delivery[]; blocked_players?: BlockedPlayer[] };
 }
 export async function rpc<T = unknown>(
   name: string,
@@ -92,8 +109,10 @@ export async function watchRoom(
   id: string,
   refresh: () => void,
   connection: (value: string) => void,
+  signal: AbortSignal,
 ) {
   const db = await getSupabase();
+  signal.throwIfAborted();
   const channel = db
     .channel('score-room-' + id + '-' + crypto.randomUUID())
     .on(
@@ -123,4 +142,51 @@ export async function watchRoom(
   return () => {
     void db.removeChannel(channel);
   };
+}
+
+export async function watchRoomPresence(
+  roomId: string,
+  epoch: number,
+  playerId: string | null,
+  onPresence: (online: ReadonlySet<string> | null) => void,
+  refresh: () => void,
+  signal: AbortSignal,
+) {
+  const db = await getSupabase();
+  signal.throwIfAborted();
+  const topic = 'scoreroom:' + roomId + (epoch > 0 ? ':' + epoch : '');
+  await db.realtime.setAuth();
+  signal.throwIfAborted();
+  const previous = db.getChannels().find((channel) => channel.topic === 'realtime:' + topic);
+  if (previous) await db.removeChannel(previous);
+  signal.throwIfAborted();
+  const channel = db.channel(topic, { config: { private: true } });
+  channel
+    .on('broadcast', { event: 'roster_changed' }, () => {
+      if (!signal.aborted) refresh();
+    })
+    .on('presence', { event: 'sync' }, () => {
+      if (signal.aborted) return;
+      const present = new Set<string>();
+      for (const sessions of Object.values(channel.presenceState<{ player_id?: unknown }>())) {
+        for (const session of sessions) {
+          if (typeof session.player_id === 'string') present.add(session.player_id);
+        }
+      }
+      onPresence(present);
+    })
+    .subscribe((status) => {
+      if (signal.aborted) return;
+      if (status !== 'SUBSCRIBED') {
+        onPresence(null);
+        return;
+      }
+      if (playerId) {
+        void channel.track({ player_id: playerId })
+          .then((result) => { if (!signal.aborted && result !== 'ok') onPresence(null); })
+          .catch(() => { if (!signal.aborted) onPresence(null); });
+      }
+      refresh();
+    });
+  return () => { void db.removeChannel(channel); };
 }

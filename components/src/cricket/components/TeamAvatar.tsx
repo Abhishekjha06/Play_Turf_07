@@ -1,5 +1,6 @@
 import { Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { teamCatalogue } from "../team-catalogue";
 import type { Team } from "../types";
 
 // Supported Mascots: Lion, Tiger, Panther, Eagle, Falcon, Wolf, Dragon, Cobra, Rhino, Bull, Shark, Phoenix, Spartan, Knight, Viking
@@ -37,27 +38,10 @@ export function getMascotForTeam(name: string): string {
   return MASCOTS[idx];
 }
 
-// Map team names to high-fidelity generated logo assets for all 16 default teams
 function getTeamLogoImage(name: string): string | null {
   if (!name) return null;
   const lower = name.toLowerCase();
-  if (lower.includes("thunder striker")) return "/assets/thunder_strikers.png";
-  if (lower.includes("royal blazer")) return "/assets/royal_blazers.png";
-  if (lower.includes("power hitter")) return "/assets/power_hitters.png";
-  if (lower.includes("shadow warrior")) return "/assets/shadow_warriors.png";
-  if (lower.includes("cricket titan")) return "/assets/cricket_titans.png";
-  if (lower.includes("pitch predator")) return "/assets/pitch_predators.png";
-  if (lower.includes("firestorm")) return "/assets/firestorm_xi.png";
-  if (lower.includes("boundary breaker")) return "/assets/boundary_breakers.png";
-  if (lower.includes("iron grip")) return "/assets/iron_grip.png";
-  if (lower.includes("night rider")) return "/assets/night_riders.png";
-  if (lower.includes("elite challenger")) return "/assets/elite_challengers.png";
-  if (lower.includes("storm blade")) return "/assets/storm_blades.png";
-  if (lower.includes("victory viper")) return "/assets/victory_vipers.png";
-  if (lower.includes("blue flame")) return "/assets/blue_flame.png";
-  if (lower.includes("rising legend")) return "/assets/rising_legends.png";
-  if (lower.includes("cricket commander")) return "/assets/cricket_commanders.png";
-  return null;
+  return teamCatalogue.find((team) => lower.includes(team.legacyMatch))?.logo ?? null;
 }
 
 // Generate distinct badge shapes for teams (classic football, cricket, and athletic club crests)

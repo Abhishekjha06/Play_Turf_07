@@ -1,4 +1,5 @@
 import type { Team } from "./types";
+import { teamCatalogue } from "./team-catalogue";
 
 const palettes: Array<[string, string]> = [
   ["#22d3ee", "#8b5cf6"],
@@ -11,24 +12,7 @@ const palettes: Array<[string, string]> = [
   ["#38bdf8", "#6366f1"],
 ];
 
-export const teamNames = [
-  "Thunder Strikers",
-  "Royal Blazers",
-  "Power Hitters XI",
-  "Shadow Warriors",
-  "Cricket Titans",
-  "Pitch Predators",
-  "Firestorm XI",
-  "Boundary Breakers",
-  "Iron Grip CC",
-  "Night Riders",
-  "Elite Challengers",
-  "Storm Blades",
-  "Victory Vipers",
-  "Blue Flame XI",
-  "Rising Legends",
-  "Cricket Commanders",
-];
+export const teamNames: string[] = teamCatalogue.map((team) => team.name);
 
 export const makeShortName = (name: string) =>
   name

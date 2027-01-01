@@ -19,25 +19,37 @@ await db.exec(`
     $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
   grant usage on schema auth to authenticated;
   create publication supabase_realtime;
+  create schema realtime;
+  create table realtime.messages (
+    topic text, extension text, payload jsonb, event text, private boolean
+  );
+  alter table realtime.messages enable row level security;
+  grant usage on schema realtime to authenticated;
+  grant select, insert on realtime.messages to authenticated;
+  create function realtime.topic() returns text language sql stable as
+    $$select nullif(current_setting('realtime.topic',true),'')$$;
+  create function realtime.send(payload jsonb, event text, topic text, private boolean)
+    returns void language sql as
+    $$insert into realtime.messages values(topic, 'broadcast', payload, event, private)$$;
 `);
-await db
-  .exec(
-    await readFile(
-      new URL('../migrations/20261230000100_scoreroom.sql', import.meta.url),
-      'utf8',
-    ),
-  )
-  .catch(async (error) => {
-    await db.close();
-    throw new Error(error.message + ' at SQL position ' + error.position);
-  });
+async function applyMigration(file) {
+  await db
+    .exec(await readFile(new URL('../migrations/' + file, import.meta.url), 'utf8'))
+    .catch(async (error) => {
+      await db.close();
+      throw new Error(file + ': ' + error.message + ' at SQL position ' + error.position);
+    });
+}
+await applyMigration('20261230000100_scoreroom.sql');
 const host = randomUUID();
 const spectator = randomUUID();
 const player = randomUUID();
-await db.query('insert into auth.users values ($1),($2),($3)', [
+const teammate = randomUUID();
+await db.query('insert into auth.users values ($1),($2),($3),($4)', [
   host,
   spectator,
   player,
+  teammate,
 ]);
 await db.exec('set role authenticated');
 const actAs = (id) =>
@@ -57,6 +69,113 @@ const call = async (name, args) => {
 };
 
 try {
+  await actAs(host);
+  const legacyRoom = await call('create', ['Existing room', 'Boundary Breakers', 'Cricket Commanders', 3, 2, false, 'Host']);
+  const legacyGuest = await call('add_guest', [legacyRoom, 'Existing guest', 2]);
+  await db.exec('reset role');
+  await applyMigration('20270101000100_scoreroom_multiplayer.sql');
+  await db.exec(`
+    grant execute on function public.score_room_join(text,text,integer) to anon;
+    create policy "Project-wide Realtime fixture" on realtime.messages for all to authenticated
+      using (true) with check (true);
+  `);
+  await applyMigration('20270101000200_scoreroom_room_blocks.sql');
+  await db.exec('set role authenticated');
+  const upgraded = await call('snapshot', [legacyRoom]);
+  assert.deepEqual([upgraded.room.team_a, upgraded.room.team_b], ['Boundary Breakers', 'Cricket Commanders']);
+  assert.ok(upgraded.players.every((row) => row.is_captain === false));
+  assert.equal(upgraded.players.find((row) => row.id === legacyGuest).ready, true);
+  await db.exec('set role anon');
+  await assert.rejects(call('join', ['ABC123', 'Anonymous', 0]), /permission denied/);
+  await assert.rejects(call('switch_team', [legacyRoom, 2]), /permission denied/);
+  await assert.rejects(call('manage_player', [legacyRoom, legacyGuest, 'remove']), /permission denied/);
+  await db.exec('set role authenticated');
+
+  await actAs(host);
+  const lobby = await call('create', ['Roster test', 'Titans', 'Owls', 2, 2, false, 'Host']);
+  const roster = async () => (await call('snapshot', [lobby])).players;
+  const lobbyCode = (await call('snapshot', [lobby])).room.code;
+  const hostPlayer = (await roster())[0];
+  const topic = 'scoreroom:' + lobby;
+  await db.query("select set_config('realtime.topic',$1,false)", [topic]);
+  await db.query("insert into realtime.messages (topic, extension) values ($1, 'presence')", [topic]);
+  await assert.rejects(
+    db.query("insert into realtime.messages (topic, extension) values ($1, 'broadcast')", [topic]), /row-level security/,
+  );
+  const guestKey = randomUUID();
+  const firstGuest = await call('add_guest', [lobby, 'Guest One', 1, guestKey]);
+  assert.equal(await call('add_guest', [lobby, ' Guest ONE ', 1]), firstGuest);
+  assert.equal(await call('add_guest', [lobby, 'Guest One', 1, randomUUID()]), firstGuest);
+  await assert.rejects(call('add_guest', [lobby, 'Overflow', 1, randomUUID()]), /Team is full/);
+  const otherGuest = await call('add_guest', [lobby, 'Guest Two', 2, randomUUID()]);
+
+  await actAs(player);
+  await assert.rejects(
+    db.query("insert into realtime.messages (topic, extension) values ($1, 'presence')", [topic]), /row-level security/,
+  );
+  assert.equal((await db.query('select * from realtime.messages')).rows.length, 0);
+  await assert.rejects(call('switch_team', [lobby, 2]), /membership/);
+  await call('join', [lobbyCode, 'Player', 0]);
+  assert.equal(await call('join', [lobbyCode, 'Player', 2]), lobby);
+  assert.equal((await roster()).find((row) => row.user_id === player).team, 0);
+  await assert.rejects(call('switch_team', [lobby, 1]), /Team is full/);
+  await call('switch_team', [lobby, 2]);
+  await call('ready', [lobby, true]);
+  const playerId = (await roster()).find((row) => row.user_id === player).id;
+  assert.equal((await db.query('select * from realtime.messages')).rows.length, 1);
+  await assert.rejects(call('manage_player', [lobby, firstGuest, 'remove']), /Host access/);
+  await assert.rejects(call('manage_player', [lobby, playerId, 'captain', null, true]), /Host access/);
+  await assert.rejects(db.query('update public.score_room_players set is_captain = true where id = $1', [playerId]), /permission denied/);
+  await assert.rejects(call('record', [lobby, randomUUID(), 0, 'run', 1, 1]), /Scorer access/);
+
+  await actAs(host);
+  await assert.rejects(call('manage_player', [lobby, otherGuest, 'captain', null, true]), /registered/);
+  await assert.rejects(call('manage_player', [lobby, hostPlayer.id, 'remove']), /cannot be removed/);
+  await call('manage_player', [lobby, playerId, 'captain', null, true]);
+  await actAs(player);
+  await call('manage_player', [lobby, otherGuest, 'guest_ready', null, false]);
+  assert.equal((await roster()).find((row) => row.id === otherGuest).ready, false);
+  await assert.rejects(call('manage_player', [lobby, firstGuest, 'guest_ready', null, false]), /own team/);
+  await assert.rejects(call('manage_player', [lobby, otherGuest, 'guest_name', null, null, 'New name']), /Host access/);
+  await assert.rejects(call('manage_player', [lobby, otherGuest, 'guest_ready', null, null]), /team guest/);
+
+  await actAs(host);
+  await call('manage_player', [lobby, firstGuest, 'remove']);
+  assert.equal(await call('add_guest', [lobby, 'Guest One', 1, guestKey]), firstGuest);
+  assert.equal((await roster()).some((row) => row.id === firstGuest), false);
+  await actAs(player);
+  await call('switch_team', [lobby, 1]);
+  const switched = (await roster()).find((row) => row.id === playerId);
+  assert.deepEqual([switched.team, switched.ready, switched.is_captain], [1, false, false]);
+  await actAs(teammate);
+  await call('join', [lobbyCode, 'Teammate', 2]);
+  const teammateId = (await roster()).find((row) => row.user_id === teammate).id;
+  await actAs(host);
+  await call('manage_player', [lobby, teammateId, 'captain', null, true]);
+  await call('manage_player', [lobby, playerId, 'captain', null, true]);
+  await call('manage_player', [lobby, hostPlayer.id, 'captain', null, true]);
+  assert.equal((await roster()).find((row) => row.id === playerId).is_captain, false);
+  await assert.rejects(call('manage_player', [lobby, playerId, 'move', 2]), /Team is full/);
+  await call('manage_player', [lobby, otherGuest, 'guest_name', null, null, 'Renamed guest']);
+  assert.equal((await roster()).find((row) => row.id === otherGuest).display_name, 'Renamed guest');
+  await call('manage', [lobby, 'transfer', teammate]);
+  await call('manage_player', [lobby, teammateId, 'remove']);
+  assert.equal((await call('snapshot', [lobby])).room.scorer_id, host);
+  assert.ok((await db.query("select 1 from realtime.messages where event = 'roster_changed'")).rows.length);
+  await actAs(teammate);
+  assert.equal(await call('snapshot', [lobby]), null);
+  await assert.rejects(call('manage_player', [lobby, otherGuest, 'guest_ready', null, true]), /Host access/);
+  await assert.rejects(db.query("insert into realtime.messages (topic, extension) values ($1, 'presence')", [topic]), /row-level security/);
+  await actAs(host);
+  await call('manage_player', [lobby, otherGuest, 'move', 2]);
+  const replacement = await call('add_guest', [lobby, 'Replacement', 2, randomUUID()]);
+  await call('start', [lobby, hostPlayer.id, playerId, replacement]);
+  await assert.rejects(call('manage_player', [lobby, otherGuest, 'remove']), /requires a lobby/);
+  await assert.rejects(call('add_guest', [lobby, 'Late', 1, randomUUID()]), /Host lobby/);
+  await actAs(player);
+  await assert.rejects(call('switch_team', [lobby, 2]), /Lobby membership/);
+  await assert.rejects(call('undo', [lobby, 1]), /Scorer access/);
+
   await actAs(host);
   const id = await call('create', [
     'Friday Cricket',
@@ -187,9 +306,116 @@ try {
     "select count(*)::int as count from pg_publication_tables where pubname='supabase_realtime'",
   );
   assert.equal(changes.rows[0].count, 3);
-  console.log(
-    'ScoreRoom PostgreSQL checks passed: room access, joins, readiness, scoring permissions, duplicates, versions, extras, pauses, overs, undo, innings, result, and Realtime publication.',
-  );
+
+  await actAs(host);
+  const publicRoom = await call('create', ['Public block test', 'Titans', 'Owls', 4, 2, true, 'Host']);
+  const publicSnapshot = () => call('snapshot', [publicRoom]);
+  const publicCode = (await publicSnapshot()).room.code;
+  await actAs(player);
+  await call('join', [publicCode, 'Player', 2]);
+  const target = (await publicSnapshot()).players.find((p) => p.user_id === player);
+  await assert.rejects(call('block_player', [publicRoom, target.id]), /Host access/);
+  await assert.rejects(call('unblock_player', [publicRoom, player]), /Host access/);
+  await actAs(host);
+  await assert.rejects(call('block_player', [publicRoom, (await publicSnapshot()).players[0].id]), /cannot be blocked/);
+  await assert.rejects(call('block_player', [publicRoom, playerB.id]), /registered room player/);
+  await call('block_player', [publicRoom, target.id]);
+  assert.equal((await publicSnapshot()).blocked_players[0].user_id, player);
+  assert.equal((await publicSnapshot()).room.presence_epoch, 1);
+  assert.equal((await publicSnapshot()).players.some((p) => p.user_id === player), false);
+  await db.query("select set_config('realtime.topic',$1,false)", ['scoreroom:' + publicRoom]);
+  await assert.rejects(db.query("insert into realtime.messages (extension) values ('presence')"), /row-level security/);
+  await actAs(player);
+  await assert.rejects(call('join', [publicCode, 'Player', 0]), /blocked from this room/);
+  assert.equal(await publicSnapshot(), null);
+  assert.equal((await db.query('select * from public.score_room_players where room_id=$1', [publicRoom])).rows.length, 0);
+  await db.query("select set_config('realtime.topic',$1,false)", ['scoreroom:' + publicRoom + ':1']);
+  await assert.rejects(db.query("insert into realtime.messages (extension) values ('presence')"), /row-level security/);
+  assert.equal((await db.query('select * from realtime.messages')).rows.length, 0);
+  assert.ok(await snapshot());
+  await actAs(host);
+  await call('unblock_player', [publicRoom, player]);
+  await actAs(player);
+  assert.equal(await call('join', [publicCode, 'Player', 2]), publicRoom);
+  assert.deepEqual((await publicSnapshot()).blocked_players, []);
+  await db.query("insert into realtime.messages (extension) values ('presence')");
+
+  await actAs(host);
+  const livePlayer = (await roster()).find((p) => p.user_id === player);
+  await call('manage', [lobby, 'transfer', player]);
+  await call('block_player', [lobby, livePlayer.id]);
+  assert.equal((await call('snapshot', [lobby])).room.scorer_id, host);
+  assert.ok((await roster()).some((p) => p.id === livePlayer.id));
+  await assert.rejects(call('manage', [lobby, 'transfer', player]), /Action unavailable/);
+  await actAs(player);
+  assert.equal(await call('snapshot', [lobby]), null);
+  await assert.rejects(call('join', [lobbyCode, 'Player', 0]), /blocked from this room/);
+  await assert.rejects(call('record', [lobby, randomUUID(), 0, 'run', 2, 2]), /Scorer access/);
+  await assert.rejects(db.query('delete from public.score_room_blocks where room_id=$1', [lobby]), /permission denied/);
+  await actAs(host);
+  await call('unblock_player', [lobby, player]);
+  const roomVersion = (await call('snapshot', [lobby])).room.version;
+  const requestId = randomUUID();
+  const scoreArgs = [lobby, requestId, roomVersion, 'run', 2, 2];
+  const submissions = await Promise.all([call('record', scoreArgs), call('record', scoreArgs)]);
+  assert.ok(submissions.every((row) => row.runs === 2));
+  await assert.rejects(call('record', [lobby, randomUUID(), roomVersion, 'run', 2, 2]), /Score changed/);
+  assert.equal((await call('snapshot', [lobby])).deliveries.length, 1);
+  console.log('ScoreRoom PostgreSQL checks passed: upgrades, blocks, access, topic rotation, capacity, captain permissions, guest replay, scoring permissions, score idempotency, and cricket scoring.');
+
+  if (process.env.SCOREROOM_LOCAL_LOAD === 'true') {
+    for (const roomCount of [10, 50, 100]) {
+      const active = [];
+      for (let index = 0; index < roomCount; index += 1) {
+        const roomId = await call('create', ['Benchmark room', 'Titans', 'Owls', 4, 6, false, 'Host']);
+        const { players: [owner] } = await call('snapshot', [roomId]);
+        const batter = await call('add_guest', [roomId, 'Batter', 1]);
+        const bowler = await call('add_guest', [roomId, 'Bowler', 2]);
+        await call('add_guest', [roomId, 'Fielder', 2]);
+        await call('start', [roomId, owner.id, batter, bowler]);
+        active.push({ roomId, version: 1 });
+      }
+      const started = performance.now();
+      const samples = [];
+      for (let delivery = 1; delivery <= 3; delivery += 1) {
+        await Promise.all(active.map(async (room) => {
+          const queued = performance.now();
+          const score = await call('record', [room.roomId, randomUUID(), room.version, 'run', 1, 1]);
+          room.version = score.version;
+          const confirmed = await call('snapshot', [room.roomId]);
+          assert.equal(confirmed.room.runs, delivery);
+          samples.push(performance.now() - queued);
+        }));
+      }
+      const wallMs = Math.round(performance.now() - started);
+      const sorted = samples.sort((a, b) => a - b);
+      const { rows: [usage] } = await db.query('select pg_database_size(current_database())::int as database_bytes');
+      console.log(JSON.stringify({
+        mode: 'PGlite single-connection queue', rooms: roomCount, scoreWrites: samples.length,
+        snapshots: samples.length, wallMs, p50Ms: Math.round(sorted[Math.ceil(sorted.length * 0.5) - 1]),
+        p95Ms: Math.round(sorted[Math.ceil(sorted.length * 0.95) - 1]), databaseBytes: usage.database_bytes,
+      }));
+      for (const { roomId } of active) {
+        await db.exec('reset role');
+        await db.query('delete from public.score_rooms where id=$1', [roomId]);
+        await db.exec('set role authenticated');
+      }
+    }
+  }
+  await db.exec('reset role');
+  await applyMigration('../rollbacks/20270101000200_scoreroom_room_blocks.sql');
+  await db.exec('set role authenticated');
+  await actAs(host);
+  const rolledBack = await call('snapshot', [lobby]);
+  assert.equal(rolledBack.room.presence_epoch, undefined);
+  assert.equal(rolledBack.blocked_players, undefined);
+  assert.equal(rolledBack.deliveries.length, 1);
+  assert.equal((await roster()).some((row) => row.is_captain), true);
+  await db.exec('reset role');
+  await applyMigration('20270101000200_scoreroom_room_blocks.sql');
+  await db.exec('set role authenticated');
+  assert.equal((await call('snapshot', [lobby])).room.presence_epoch, 0);
+  console.log('ScoreRoom Phase 3 down migration and reapplication passed.');
 } finally {
   await db.close();
 }

@@ -1,296 +1,648 @@
-// Start Vite with VITE_SUPABASE_URL=https://score-room-test.invalid before running.
+// Start Vite with VITE_SUPABASE_URL=https://score-room-test.invalid and
+// VITE_SUPABASE_ANON_KEY=sb_publishable_scoreroom_local_test.
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
+const origin = process.env.SCOREROOM_TEST_ORIGIN ?? 'http://127.0.0.1:4177';
+const screenshots = process.env.SCOREROOM_SCREENSHOTS ??
+  fileURLToPath(new URL('../audit-results/scoreroom-redesign/', import.meta.url));
+await mkdir(screenshots, { recursive: true });
+
 const browser = await chromium.launch({
-  executablePath:
-    process.env.SCOREROOM_CHROME ??
-    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  executablePath: process.env.SCOREROOM_CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   headless: true,
 });
-const origin = process.env.SCOREROOM_TEST_ORIGIN ?? 'http://127.0.0.1:4177';
+const layouts = {
+  'mobile-portrait': { width: 390, height: 844 },
+  'mobile-landscape': { width: 844, height: 390 },
+  tablet: { width: 768, height: 1024 },
+  desktop: { width: 1440, height: 1000 },
+};
+const themes = ['premium-teal', 'amoled-black'];
 const host = '00000000-0000-4000-8000-000000000001';
 const viewer = '00000000-0000-4000-8000-000000000002';
+const spectator = '00000000-0000-4000-8000-000000000003';
 const id = '00000000-0000-4000-8000-000000000004';
+const temporaryPlayer = '00000000-0000-4000-8000-000000000005';
 const calls = [];
+const pageErrors = [];
 const room = {
-  id,
-  code: 'ABC123',
-  name: 'Friday Cricket',
-  team_a: 'Titans',
-  team_b: 'Owls',
-  host_id: host,
-  scorer_id: host,
-  max_overs: 6,
-  team_size: 2,
-  innings: 1,
-  status: 'lobby',
-  runs: 0,
-  wickets: 0,
-  legal_balls: 0,
-  extras: 0,
-  version: 0,
+  id, code: 'ABC123', host_id: host, scorer_id: host,
+  status: 'lobby', innings: 1, runs: 0, wickets: 0, legal_balls: 0, extras: 0,
+  version: 0, is_public: true, allow_spectators: true, presence_epoch: 0,
 };
-const players = [
-  { id: 'batter-a', user_id: host, team: 1, display_name: 'Host', ready: true },
-  { id: 'batter-b', team: 1, display_name: 'Partner', ready: true },
-  { id: 'bowler-a', team: 2, display_name: 'Bowler', ready: true },
-  { id: 'bowler-b', team: 2, display_name: 'Second bowler', ready: true },
-];
+const players = [];
 const deliveries = [];
-const subscriptions = new Map();
-function sendScoreUpdate() {
-  for (const [socket, topic] of subscriptions) {
-    socket.send(
-      JSON.stringify([
-        null,
-        null,
-        topic,
-        'postgres_changes',
-        {
-          ids: [1],
-          data: {
-            schema: 'public',
-            table: 'score_rooms',
-            type: 'UPDATE',
-            commit_timestamp: new Date().toISOString(),
-            columns: [],
-            record: { id },
-          },
-        },
-      ]),
-    );
+const blocked = new Map();
+const connections = new Map();
+const suspendedSockets = new Set();
+const unavailableSnapshots = new Set();
+const presenceTopic = 'realtime:scoreroom:' + id;
+const currentPresenceTopic = () => presenceTopic + (room.presence_epoch ? ':' + room.presence_epoch : '');
+const canReadRoom = (account) => account && !blocked.has(account) &&
+  (room.is_public || players.some((player) => player.user_id === account));
+let nextPresenceRef = 0;
+
+function broadcastPresence(topic) {
+  const state = {};
+  for (const connection of connections.values()) {
+    if (connection.presence?.topic === topic) {
+      const { phx_ref } = connection.presence;
+      state[phx_ref] = { metas: [connection.presence] };
+    }
+  }
+  for (const [socket, connection] of connections) {
+    const ref = connection.topics.get(topic);
+    if (ref) socket.send(JSON.stringify([ref, null, topic, 'presence_state', state]));
   }
 }
+
+function sendUpdate(table = 'score_rooms') {
+  const filterId = table === 'score_rooms' ? 1 : 2;
+  for (const [socket, { topics, account }] of connections) {
+    if (suspendedSockets.has(account) || !canReadRoom(account)) continue;
+    for (const topic of topics.keys()) {
+      if (topic.startsWith(presenceTopic)) continue;
+      socket.send(JSON.stringify([
+        null, null, topic, 'postgres_changes', {
+          ids: [filterId],
+          data: {
+            schema: 'public', table, type: 'UPDATE',
+            commit_timestamp: new Date().toISOString(), columns: [],
+            record: { id, room_id: id },
+          },
+        },
+      ]));
+    }
+  }
+}
+
 async function open(account) {
   const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
+    viewport: layouts['mobile-portrait'],
+    reducedMotion: 'reduce',
     serviceWorkers: 'block',
+    permissions: ['clipboard-read', 'clipboard-write'],
   });
   const user = {
-    id: account,
-    aud: 'authenticated',
-    role: 'authenticated',
-    user_metadata: { name: account === host ? 'Host' : 'Viewer' },
+    id: account, aud: 'authenticated', role: 'authenticated',
+    user_metadata: { name: account === host ? 'Host' : account === viewer ? 'Viewer' : account === temporaryPlayer ? 'Temporary' : 'Spectator' },
   };
-  if (account)
-    await context.addInitScript((user) => {
-      localStorage.setItem(
-        'playturf.auth',
-        JSON.stringify({
-          access_token: 'test-token',
-          refresh_token: 'test-refresh',
-          token_type: 'bearer',
-          expires_at: Math.floor(Date.now() / 1000) + 3600,
-          user,
-        }),
-      );
+  if (account) {
+    await context.addInitScript((sessionUser) => {
+      localStorage.setItem('playturf.auth', JSON.stringify({
+        access_token: 'test-token', refresh_token: 'test-refresh', token_type: 'bearer',
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        user: sessionUser,
+      }));
     }, user);
+  }
   await context.routeWebSocket('wss://score-room-test.invalid/**', (socket) => {
-    socket.onClose(() => subscriptions.delete(socket));
+    if (suspendedSockets.has(account)) {
+      void socket.close({ code: 1011, reason: 'Test interruption' });
+      return;
+    }
+    const topics = new Map();
+    const connection = { topics, account, presence: null };
+    connections.set(socket, connection);
+    socket.onClose(() => {
+      connections.delete(socket);
+      if (connection.presence) broadcastPresence(connection.presence.topic);
+    });
     socket.onMessage((message) => {
       const [joinRef, ref, topic, event, payload] = JSON.parse(String(message));
       if (event === 'phx_join') {
-        subscriptions.set(socket, topic);
-        const filters = payload.config.postgres_changes.map(
-          (filter, index) => ({ ...filter, id: index + 1 }),
-        );
-        socket.send(
-          JSON.stringify([
-            joinRef,
-            ref,
-            topic,
-            'phx_reply',
-            { status: 'ok', response: { postgres_changes: filters } },
-          ]),
-        );
+        topics.set(topic, joinRef);
+        const filters = (payload.config.postgres_changes ?? []).map((filter, index) => ({ ...filter, id: index + 1 }));
+        socket.send(JSON.stringify([joinRef, ref, topic, 'phx_reply', {
+          status: 'ok', response: { postgres_changes: filters },
+        }]));
+        if (topic.startsWith(presenceTopic)) broadcastPresence(topic);
+      } else if (event === 'presence' && topic.startsWith(presenceTopic)) {
+        connection.presence = payload.event === 'track'
+          ? { ...payload.payload, topic, phx_ref: String(++nextPresenceRef) } : null;
+        socket.send(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: {} }]));
+        broadcastPresence(topic);
       } else if (event === 'heartbeat' || event === 'phx_leave') {
-        if (event === 'phx_leave') subscriptions.delete(socket);
-        socket.send(
-          JSON.stringify([
-            joinRef,
-            ref,
-            topic,
-            'phx_reply',
-            { status: 'ok', response: {} },
-          ]),
-        );
+        if (event === 'phx_leave') {
+          topics.delete(topic);
+          if (connection.presence?.topic === topic) {
+            connection.presence = null;
+            broadcastPresence(topic);
+          }
+        }
+        socket.send(JSON.stringify([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: {} }]));
       }
     });
   });
   await context.route('https://score-room-test.invalid/**', async (route) => {
-    const path = new URL(route.request().url()).pathname;
-    const operation = path.split('/').at(-1);
+    const url = new URL(route.request().url());
+    const operation = url.pathname.split('/').at(-1);
     const args = route.request().postDataJSON();
-    if (operation.startsWith('score_room_'))
-      calls.push({ account, operation, args });
-    let result = null;
+    if (operation.startsWith('score_room_')) calls.push({ account, operation, args });
+    const respond = (json, status = 200) => route.fulfill({
+      status, json, headers: { 'access-control-allow-origin': '*' },
+    });
     switch (operation) {
       case 'user':
-        result = user;
-        break;
-      case 'score_rooms':
-        result = [room];
-        break;
-      case 'score_room_snapshot':
-        result = { room, players, deliveries };
-        break;
+        return respond(user);
+      case 'score_rooms': {
+        const code = url.searchParams.get('code');
+        const canRead = canReadRoom(account);
+        return respond(canRead && (!code || code === 'eq.' + room.code) ? [room] : []);
+      }
       case 'score_room_create':
-        result = id;
-        break;
-      case 'score_room_join':
-        result = id;
-        break;
-      case 'score_room_start':
+        assert.equal(account, host);
         Object.assign(room, {
-          status: 'live',
-          version: 1,
-          striker_id: args.p_striker,
-          non_striker_id: args.p_non_striker,
-          bowler_id: args.p_bowler,
+          name: args.p_name, team_a: args.p_team_a, team_b: args.p_team_b,
+          team_size: args.p_team_size, max_overs: args.p_max_overs, is_public: args.p_public,
         });
-        break;
+        players.push({ id: 'host-player', user_id: host, team: 1, display_name: args.p_display_name, ready: true, is_captain: false });
+        return respond(id);
+      case 'score_room_snapshot':
+        if (unavailableSnapshots.has(account)) return respond({ message: 'Temporary failure' }, 503);
+        if (!canReadRoom(account)) return respond(null);
+        return respond({ room, players, deliveries, blocked_players: account === host ? [...blocked.values()] : [] });
+      case 'score_room_join':
+        assert.ok(account && args.p_code === room.code);
+        if (blocked.has(account)) return respond({ message: 'You are blocked from this room' }, 400);
+        if (!players.some((player) => player.user_id === account)) {
+          if (args.p_team && players.filter((player) => player.team === args.p_team).length >= room.team_size) {
+            return respond({ message: 'Team is full' }, 400);
+          }
+          players.push({ id: account, user_id: account, team: args.p_team, display_name: args.p_name, ready: false });
+          sendUpdate('score_room_players');
+        }
+        return respond(id);
+      case 'score_room_add_guest':
+        assert.equal(account, host);
+        assert.equal(room.status, 'lobby');
+        assert.match(args.p_request_id, /^[0-9a-f-]{36}$/);
+        if (players.filter((player) => player.team === args.p_team).length >= room.team_size) {
+          return respond({ message: 'Team is full' }, 400);
+        }
+        players.push({ id: 'guest-' + args.p_team, user_id: null, team: args.p_team, display_name: args.p_name, ready: true });
+        sendUpdate('score_room_players');
+        return respond('guest-' + args.p_team);
+      case 'score_room_switch_team': {
+        const player = players.find((entry) => entry.user_id === account);
+        if (players.filter((entry) => entry.team === args.p_team).length >= room.team_size) {
+          return respond({ message: 'Team is full' }, 400);
+        }
+        Object.assign(player, { team: args.p_team, ready: false, is_captain: false });
+        sendUpdate('score_room_players');
+        return respond(null);
+      }
+      case 'score_room_manage_player': {
+        const player = players.find((entry) => entry.id === args.p_player);
+        if (args.p_action === 'guest_ready') {
+          assert.ok(account === host || players.some((entry) => entry.user_id === account && entry.is_captain && entry.team === player.team));
+          player.ready = args.p_flag;
+        } else {
+          assert.equal(account, host);
+          if (args.p_action === 'captain') player.is_captain = args.p_flag;
+          if (args.p_action === 'guest_name') player.display_name = args.p_name;
+          if (args.p_action === 'move') Object.assign(player, { team: args.p_team, ready: false, is_captain: false });
+          if (args.p_action === 'remove') {
+            players.splice(players.indexOf(player), 1);
+            for (const [socket, { topics }] of connections) {
+              const topic = currentPresenceTopic();
+              const ref = topics.get(topic);
+              if (ref) socket.send(JSON.stringify([
+                ref, null, topic, 'broadcast', { event: 'roster_changed', payload: {} },
+              ]));
+            }
+          }
+        }
+        sendUpdate('score_room_players');
+        return respond(null);
+      }
+      case 'score_room_block_player': {
+        assert.equal(account, host);
+        const player = players.find((entry) => entry.id === args.p_player);
+        blocked.set(player.user_id, { user_id: player.user_id, display_name: player.display_name });
+        if (room.status === 'lobby') players.splice(players.indexOf(player), 1);
+        const oldTopic = currentPresenceTopic();
+        room.presence_epoch += 1;
+        for (const [socket, { topics }] of connections) {
+          const ref = topics.get(oldTopic);
+          if (ref) socket.send(JSON.stringify([
+            ref, null, oldTopic, 'broadcast', { event: 'roster_changed', payload: {} },
+          ]));
+        }
+        sendUpdate();
+        return respond(null);
+      }
+      case 'score_room_unblock_player':
+        assert.equal(account, host);
+        blocked.delete(args.p_user);
+        sendUpdate();
+        return respond(null);
+      case 'score_room_ready':
+        assert.equal(account, viewer);
+        players.find((player) => player.user_id === account).ready = args.p_ready;
+        sendUpdate('score_room_players');
+        return respond(null);
+      case 'score_room_start':
+        assert.equal(account, host);
+        assert.equal(args.p_striker, 'host-player');
+        assert.equal(args.p_non_striker, 'guest-1');
+        assert.equal(args.p_bowler, viewer);
+        Object.assign(room, {
+          status: 'live', version: 1, striker_id: args.p_striker,
+          non_striker_id: args.p_non_striker, bowler_id: args.p_bowler,
+        });
+        sendUpdate();
+        return respond(null);
       case 'score_room_record':
         assert.equal(account, host);
         assert.equal(args.p_room, id);
         assert.equal(args.p_version, room.version);
-        Object.assign(room, {
-          runs: room.runs + args.p_completed_runs,
-          legal_balls: room.legal_balls + 1,
-          version: room.version + 1,
-        });
+        room.runs += args.p_completed_runs;
+        room.legal_balls += 1;
+        room.version += 1;
         deliveries.push({
-          id: args.p_client_id,
-          innings: 1,
-          sequence: 1,
-          active: true,
-          legal: true,
-          kind: args.p_kind,
-          batter_id: room.striker_id,
-          bowler_id: room.bowler_id,
-          bat_runs: args.p_bat_runs,
-          total_runs: args.p_completed_runs,
+          id: args.p_client_id, innings: 1, sequence: 1, active: true, legal: true,
+          kind: args.p_kind, batter_id: room.striker_id, bowler_id: room.bowler_id,
+          bat_runs: args.p_bat_runs, total_runs: args.p_completed_runs,
         });
-        result = room;
-        break;
+        sendUpdate();
+        return respond(room);
       case 'score_room_undo':
         deliveries.pop();
-        Object.assign(room, {
-          runs: 0,
-          legal_balls: 0,
-          version: room.version + 1,
-        });
-        result = room;
-        break;
+        Object.assign(room, { runs: 0, legal_balls: 0, version: room.version + 1 });
+        sendUpdate();
+        return respond(room);
       default:
-        result = [];
+        return respond([]);
     }
-    await route.fulfill({
-      json: result,
-      headers: { 'access-control-allow-origin': '*' },
-    });
   });
   const page = await context.newPage();
-  page.setDefaultTimeout(10000);
-  page.setDefaultNavigationTimeout(15000);
-  page.on('pageerror', (error) => console.error(error.message));
+  page.setDefaultTimeout(12000);
+  page.setDefaultNavigationTimeout(20000);
+  page.on('pageerror', (error) => pageErrors.push(error.message));
   return page;
 }
 
-try {
-  const guest = await open(null);
-  await guest.goto(origin + '/score-room/join?code=ABC123', {
-    waitUntil: 'domcontentloaded',
+const goto = (page, path) => page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+const screenshot = async (page, name, fullPage = false) => {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.querySelectorAll('[data-score-room] img'))
+      .filter((image) => image.getBoundingClientRect().top < window.innerHeight)
+      .map((image) => image.decode().catch(() => {})));
   });
-  await guest
-    .getByRole('heading', { name: 'Join match room' })
-    .waitFor()
-    .catch(async (error) => {
-      console.error(await guest.locator('body').innerText());
-      throw error;
-    });
-  assert.equal(await guest.getByLabel(/room code/i).inputValue(), 'ABC123');
-  await guest.getByRole('link', { name: 'Sign in' }).click();
-  await guest.waitForURL('**/login');
-  assert.equal(
-    await guest.evaluate(() => history.state.usr.from),
-    '/score-room/join?code=ABC123',
-  );
+  await page.screenshot({ path: join(screenshots, name + '.png'), fullPage, animations: 'disabled' });
+};
+const noOverflow = async (page) => {
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+    'Document overflow at ' + page.viewportSize().width);
+};
+async function toggleTheme(page, theme) {
+  const label = theme === 'amoled-black' ? 'AMOLED Black' : 'Premium Teal';
+  const expected = theme === 'amoled-black' ? 'dark' : 'light';
+  if (!await page.locator('html').evaluate((element, value) => element.classList.contains(value), expected)) {
+    await page.getByRole('button', { name: 'Switch to ' + label }).click();
+  }
+  await page.locator('html.' + expected).waitFor({ state: 'attached' });
+  await page.waitForFunction((color) => {
+    const shell = document.querySelector('[data-score-room]');
+    return shell && getComputedStyle(shell).backgroundColor === color;
+  }, theme === 'amoled-black' ? 'rgb(0, 0, 0)' : 'rgb(241, 245, 249)');
+}
+const doubleSubmit = (control) => control.evaluate((button) => {
+  button.click();
+  button.click();
+});
+const roster = (page, team) => page.getByRole('region', { name: 'Team ' + team + ' roster' });
+const playerRow = (page, team, name) => roster(page, team).getByRole('listitem').filter({ hasText: name });
+const assertCrest = async (area, filename) => {
+  const image = area.locator(`img[src="/assets/${filename}.png"]`).first();
+  await image.waitFor();
+  await image.evaluate((element) => element.decode());
+  assert.ok(await image.evaluate((element) => element.naturalWidth > 0));
+};
+
+try {
+  const unsigned = await open(null);
+  await goto(unsigned, '/score-room/join?code=ABC123');
+  await unsigned.getByRole('heading', { name: 'Join match room' }).waitFor();
+  assert.equal(await unsigned.getByLabel(/room code/i).inputValue(), 'ABC123');
+  await unsigned.getByRole('link', { name: 'Sign in' }).click();
+  await unsigned.waitForURL('**/login');
+  assert.equal(await unsigned.evaluate(() => history.state.usr.from), '/score-room/join?code=ABC123');
+  await unsigned.context().close();
 
   const scorer = await open(host);
-  await scorer.goto(origin + '/score-room', { waitUntil: 'domcontentloaded' });
-  await scorer.getByRole('link', { name: 'Create room' }).click();
+  await goto(scorer, '/score-room/create/');
   await scorer.getByRole('button', { name: 'Configure match' }).click();
-  await scorer.getByRole('button', { name: 'Create & invite' }).click();
+  const teamAGrid = scorer.getByRole('group', { name: 'Team A catalogue' });
+  const teamBGrid = scorer.getByRole('group', { name: 'Team B catalogue' });
+  assert.equal(await teamAGrid.getByRole('button').count(), 17);
+  await teamAGrid.getByRole('button', { name: 'Boundary Breakers' }).click();
+  assert.equal(await scorer.getByLabel('Team A name').inputValue(), 'Boundary Breakers');
+  await scorer.getByRole('button', { name: 'Team B', exact: true }).click();
+  assert.ok(await teamBGrid.getByRole('button', { name: 'Boundary Breakers' }).isDisabled());
+  await teamBGrid.getByRole('button', { name: 'Custom team' }).click();
+  await scorer.getByLabel('Team B name').fill('The Tuesday XI');
+  assert.equal(await teamBGrid.getByRole('button', { name: 'Custom team' }).getAttribute('aria-pressed'), 'true');
+  await scorer.getByRole('button', { name: 'Back', exact: true }).click();
+  await scorer.getByRole('button', { name: 'Configure match' }).click();
+  assert.equal(await scorer.getByLabel('Team B name').inputValue(), 'The Tuesday XI');
+  await teamBGrid.getByRole('button', { name: 'Cricket Commanders' }).click();
+  assert.equal(await scorer.getByLabel('Team B name').inputValue(), 'Cricket Commanders');
+  await scorer.getByLabel('Team B name').fill('Cricket COMMANDERS');
+  const sizeSelect = scorer.getByLabel('Players / team');
+  assert.deepEqual(await sizeSelect.locator('option').evaluateAll((nodes) => nodes.map((node) => Number(node.value))),
+    Array.from({ length: 12 }, (_, index) => index + 4));
+  await scorer.getByLabel('List this room publicly').check();
+  for (const theme of themes) {
+    await toggleTheme(scorer, theme);
+    assert.equal(await scorer.getByLabel('Team B name').inputValue(), 'Cricket COMMANDERS');
+    await scorer.setViewportSize(layouts['mobile-portrait']);
+    await noOverflow(scorer);
+    await scorer.evaluate(() => window.scrollTo(0, 0));
+    await screenshot(scorer, 'team-picker-' + theme, true);
+  }
+  await doubleSubmit(scorer.getByRole('button', { name: 'Create & invite' }));
+  await scorer.getByRole('heading', { name: 'Invite your squad' }).waitFor();
+  await scorer.getByAltText('Scan to open the room invite').waitFor();
+  await scorer.getByRole('button', { name: 'Copy link' }).click();
+  assert.equal(await scorer.evaluate(() => navigator.clipboard.readText()), origin + '/score-room/join?code=ABC123');
   await scorer.getByRole('button', { name: 'Enter lobby' }).click();
-  await scorer
-    .getByRole('combobox', { name: /^Striker/i })
-    .selectOption('batter-a')
-    .catch(async (error) => {
-      console.error(
-        await scorer.locator('body').innerText(),
-        calls.map((c) => c.operation),
-      );
-      throw error;
-    });
-  await scorer
-    .getByRole('combobox', { name: /^Non-striker/i })
-    .selectOption('batter-b');
-  await scorer.getByLabel('Opening bowler').selectOption('bowler-a');
-  await scorer.getByRole('button', { name: 'Start live scoring' }).click();
-  await scorer.waitForURL('**/live');
+  await scorer.getByText('Live sync', { exact: true }).waitFor();
+  await assertCrest(roster(scorer, 'A'), 'boundary_breakers');
+  await assertCrest(roster(scorer, 'B'), 'cricket_commanders');
+  assert.ok(await scorer.getByRole('button', { name: 'Start Match', exact: true }).isDisabled());
 
-  const watcher = await open(viewer);
-  await watcher.goto(origin + '/score-room/join?code=ABC123', {
-    waitUntil: 'domcontentloaded',
-  });
+  const participant = await open(viewer);
+  await goto(participant, '/score-room/join?code=ABC123');
+  await participant.getByRole('option', { name: 'Cricket COMMANDERS' }).waitFor({ state: 'attached' });
+  await participant.getByLabel('Join as').selectOption('2');
+  await doubleSubmit(participant.getByRole('button', { name: 'Enter lobby' }));
+  await participant.getByText('Live sync', { exact: true }).waitFor();
+  await playerRow(scorer, 'B', 'Viewer').getByText('Not Ready', { exact: true }).waitFor();
+  await playerRow(scorer, 'B', 'Viewer').getByText('Online', { exact: true }).waitFor();
+  assert.equal(await participant.getByRole('button', { name: 'Start Match', exact: true }).count(), 0);
+  assert.equal(await participant.getByRole('button', { name: 'Add Guest', exact: true }).count(), 0);
+  await participant.getByRole('button', { name: 'Ready up' }).click();
+  await playerRow(scorer, 'B', 'Viewer').getByText('Ready', { exact: true }).waitFor();
+  await participant.getByLabel('Your team').selectOption('1');
+  await playerRow(scorer, 'A', 'Viewer').getByText('Not Ready', { exact: true }).waitFor();
+  await participant.getByLabel('Your team').selectOption('2');
+  await playerRow(scorer, 'B', 'Viewer').getByText('Not Ready', { exact: true }).waitFor();
+
+  for (const [team, name] of [['1', 'Aarav'], ['2', 'Mira']]) {
+    await scorer.getByRole('button', { name: 'Add Guest', exact: true }).click();
+    const dialog = scorer.getByRole('dialog', { name: 'Add guest player' });
+    await dialog.getByLabel('Player name').fill(name);
+    await dialog.getByLabel('Guest team').selectOption(team);
+    await doubleSubmit(dialog.getByRole('button', { name: 'Add guest', exact: true }));
+    await dialog.waitFor({ state: 'hidden' });
+    const row = playerRow(participant, team === '1' ? 'A' : 'B', name);
+    await row.getByText('Guest', { exact: true }).waitFor();
+    await row.getByText('Ready', { exact: true }).waitFor();
+  }
+
+  await scorer.getByRole('button', { name: 'Manage Viewer' }).click();
+  let management = scorer.getByRole('dialog', { name: 'Manage Viewer' });
+  await management.getByRole('button', { name: 'Appoint captain' }).click();
+  await playerRow(participant, 'B', 'Viewer').getByText('Captain', { exact: true }).waitFor();
+  assert.equal(await participant.getByRole('button', { name: 'Manage Aarav' }).count(), 0);
+  await participant.getByRole('button', { name: 'Manage Mira' }).click();
+  management = participant.getByRole('dialog', { name: 'Manage Mira' });
+  assert.equal(await management.getByRole('button', { name: 'Remove player' }).count(), 0);
+  await management.getByRole('button', { name: 'Mark guest Not Ready' }).click();
+  await playerRow(scorer, 'B', 'Mira').getByText('Not Ready', { exact: true }).waitFor();
+
+  await scorer.getByRole('button', { name: 'Manage Mira' }).click();
+  management = scorer.getByRole('dialog', { name: 'Manage Mira' });
+  await management.getByLabel('Guest display name').fill('Mira West');
+  await management.getByRole('button', { name: 'Save guest name' }).click();
+  await playerRow(participant, 'B', 'Mira West').waitFor();
+  for (const [team, letter] of [['1', 'A'], ['2', 'B']]) {
+    await scorer.getByRole('button', { name: 'Manage Mira West' }).click();
+    management = scorer.getByRole('dialog', { name: 'Manage Mira West' });
+    await management.getByLabel('Move to').selectOption(team);
+    await management.getByRole('button', { name: 'Move player', exact: true }).click();
+    await playerRow(participant, letter, 'Mira West').waitFor();
+  }
+
+  const removed = await open(temporaryPlayer);
+  room.is_public = false;
+  await goto(removed, '/score-room/join?code=ABC123');
+  await removed.getByLabel('Join as').selectOption('1');
+  await removed.getByRole('button', { name: 'Enter lobby' }).click();
+  await playerRow(scorer, 'A', 'Temporary').getByText('Online', { exact: true }).waitFor();
+  await scorer.getByRole('button', { name: 'Manage Temporary' }).click();
+  management = scorer.getByRole('dialog', { name: 'Manage Temporary' });
+  await management.getByRole('button', { name: 'Remove player' }).click();
+  await management.getByRole('button', { name: 'Confirm removal' }).click();
+  await playerRow(scorer, 'A', 'Temporary').waitFor({ state: 'hidden' });
+  await removed.getByText(/Room unavailable/).waitFor();
+  room.is_public = true;
+  sendUpdate();
+  await goto(removed, '/score-room/join?code=ABC123');
+  await removed.getByLabel('Join as').selectOption('1');
+  await removed.getByRole('button', { name: 'Enter lobby' }).click();
+  await playerRow(scorer, 'A', 'Temporary').getByText('Online', { exact: true }).waitFor();
+  await scorer.getByRole('button', { name: 'Manage Temporary' }).click();
+  management = scorer.getByRole('dialog', { name: 'Manage Temporary' });
+  await management.getByRole('button', { name: 'Block player', exact: true }).click();
+  await management.getByRole('button', { name: 'Confirm block', exact: true }).click();
+  await removed.getByText(/Room unavailable/).waitFor();
+  assert.equal([...connections.values()].some(({ topics, account }) => account === temporaryPlayer && topics.has(currentPresenceTopic())), false);
+  await goto(removed, '/score-room/join?code=ABC123');
+  await removed.getByRole('button', { name: 'Enter lobby' }).click();
+  await removed.getByText('You are blocked from this room', { exact: true }).waitFor();
+  await scorer.getByRole('button', { name: 'Unblock Temporary', exact: true }).click();
+  await scorer.getByRole('button', { name: 'Unblock Temporary', exact: true }).waitFor({ state: 'hidden' });
+  await removed.getByRole('button', { name: 'Enter lobby' }).click();
+  await removed.getByText('Live sync', { exact: true }).waitFor();
+  await scorer.getByRole('button', { name: 'Manage Temporary' }).click();
+  management = scorer.getByRole('dialog', { name: 'Manage Temporary' });
+  await management.getByRole('button', { name: 'Remove player', exact: true }).click();
+  await management.getByRole('button', { name: 'Confirm removal' }).click();
+  await scorer.getByRole('button', { name: 'Manage Temporary' }).waitFor({ state: 'hidden' });
+  await removed.context().close();
+
+  await scorer.getByRole('button', { name: 'Coin toss' }).click();
+  const toss = scorer.getByRole('dialog', { name: 'Coin toss' });
+  await assertCrest(toss, 'boundary_breakers');
+  await toss.getByRole('button', { name: 'Flip coin' }).click();
+  await toss.getByText(/^(Heads|Tails)$/).waitFor();
+  await toss.getByRole('button', { name: 'Close' }).click();
+  await scorer.getByRole('button', { name: 'Invite players' }).click();
+  const invite = scorer.getByRole('dialog', { name: 'Invite players' });
+  await invite.getByAltText('Scan to open the room invite').waitFor();
+  await invite.getByRole('button', { name: 'Copy room code' }).click();
+  assert.equal(await scorer.evaluate(() => navigator.clipboard.readText()), 'ABC123');
+  await invite.getByRole('button', { name: 'Close' }).click();
+
+  suspendedSockets.add(viewer);
+  unavailableSnapshots.add(viewer);
+  for (const [socket, { account }] of connections) {
+    if (account === viewer) {
+      const disconnected = connections.get(socket);
+      connections.delete(socket);
+      await socket.close({ code: 1011, reason: 'Test interruption' });
+      if (disconnected?.presence) broadcastPresence(disconnected.presence.topic);
+    }
+  }
+  await playerRow(scorer, 'B', 'Viewer').getByText('Disconnected', { exact: true }).waitFor();
+  await participant.getByText('Reconnecting', { exact: true }).waitFor();
+  await participant.context().setOffline(true);
+  await participant.getByText('Disconnected', { exact: true }).waitFor();
+  assert.ok(await participant.getByRole('button', { name: 'Ready up' }).isDisabled());
+  assert.ok(await playerRow(participant, 'A', 'Aarav').isVisible());
+  // A roster change while this participant is offline must arrive on reconnect.
+  players.find((player) => player.user_id === viewer).ready = true;
+  sendUpdate('score_room_players');
+  const failedSnapshot = participant.waitForResponse((response) =>
+    response.url().endsWith('/score_room_snapshot') && response.status() === 503);
+  await participant.context().setOffline(false);
+  await failedSnapshot;
+  await participant.getByText('Reconnecting', { exact: true }).waitFor();
+  unavailableSnapshots.delete(viewer);
+  suspendedSockets.delete(viewer);
+  await participant.getByText('Live sync', { exact: true }).waitFor({ timeout: 25000 });
+  await playerRow(scorer, 'B', 'Viewer').getByText('Online', { exact: true }).waitFor();
+  assert.equal(await participant.getByLabel('Your team').inputValue(), '2');
+  await participant.getByRole('button', { name: 'Cancel ready' }).waitFor();
+  await participant.getByRole('button', { name: 'Cancel ready' }).click();
+  await playerRow(scorer, 'B', 'Viewer').getByText('Not Ready', { exact: true }).waitFor();
+
+  const originalPlayers = players.slice();
+  for (const theme of themes) {
+    await toggleTheme(scorer, theme);
+    room.team_size = 6;
+    sendUpdate();
+    for (const [layout, viewport] of Object.entries(layouts)) {
+      await scorer.setViewportSize(viewport);
+      await scorer.getByText('Cricket · 6 overs · 6v6', { exact: true }).waitFor();
+      await scorer.evaluate(() => window.scrollTo(0, 0));
+      await noOverflow(scorer);
+      const first = await roster(scorer, 'A').boundingBox();
+      const second = await roster(scorer, 'B').boundingBox();
+      assert.equal(first.y === second.y, viewport.width >= 660, layout);
+      await screenshot(scorer, 'lobby-' + theme + '-' + layout, layout.startsWith('mobile-'));
+
+      for (let size = 4; size <= 15; size += 1) {
+        room.team_size = size;
+        sendUpdate();
+        await scorer.getByText(`Cricket · 6 overs · ${size}v${size}`, { exact: true }).waitFor();
+        assert.equal(await roster(scorer, 'A').getByRole('listitem').count(), size);
+        assert.equal(await roster(scorer, 'B').getByRole('listitem').count(), size);
+        await noOverflow(scorer);
+      }
+      room.team_size = 6;
+      sendUpdate();
+    }
+  }
+
+  const longName = 'MaximumLengthPlayerNameWithoutAnySpaces';
+  room.team_size = 15;
+  while (players.filter((player) => player.team === 1).length < 15) {
+    players.push({ id: 'filler-a-' + players.length, user_id: null, team: 1, display_name: longName, ready: true });
+  }
+  while (players.filter((player) => player.team === 2).length < 15) {
+    players.push({ id: 'filler-b-' + players.length, user_id: null, team: 2, display_name: longName, ready: false });
+  }
+  sendUpdate('score_room_players');
+  const watcher = await open(spectator);
+  await goto(watcher, '/score-room/join?code=ABC123');
+  await watcher.getByLabel('Join as').selectOption('1');
+  await watcher.getByRole('button', { name: 'Enter lobby' }).click();
+  await watcher.getByText('Team is full', { exact: true }).waitFor();
+  const originalName = room.team_a;
+  room.team_a = longName;
+  sendUpdate();
+  for (const theme of themes) {
+    await toggleTheme(scorer, theme);
+    for (const viewport of [...Object.values(layouts), { width: 320, height: 568 }]) {
+      await scorer.setViewportSize(viewport);
+      await roster(scorer, 'B').getByText('15/15 joined').waitFor();
+      assert.ok(await scorer.getByRole('button', { name: 'Add Guest', exact: true }).isDisabled());
+      await noOverflow(scorer);
+    }
+  }
+  players.splice(0, players.length, ...originalPlayers);
+  room.team_size = 6;
+  room.team_a = originalName;
+  sendUpdate();
+  await roster(scorer, 'B').getByText('2/6 joined').waitFor();
+  await scorer.setViewportSize(layouts['mobile-portrait']);
+
+  await scorer.getByRole('button', { name: 'Start Match', exact: true }).click();
+  const lineup = scorer.getByRole('dialog', { name: 'Start Match' });
+  const start = lineup.getByRole('button', { name: 'Start live scoring' });
+  assert.ok(await start.isDisabled());
+  await lineup.getByLabel('Striker', { exact: true }).selectOption('host-player');
+  await lineup.getByLabel('Non-striker', { exact: true }).selectOption('guest-1');
+  await lineup.getByLabel('Opening bowler').selectOption(viewer);
+  await doubleSubmit(start);
+  await Promise.all([scorer.waitForURL('**/live'), participant.waitForURL('**/live')]);
+  await goto(watcher, '/score-room/join?code=ABC123');
   await watcher.getByRole('button', { name: 'Enter lobby' }).click();
   await watcher.waitForURL('**/live');
   await watcher.getByText('Watching confirmed match updates').waitFor();
-  await watcher.getByText('ABC123 · Synced', { exact: true }).waitFor();
-  assert.equal(
-    await watcher.getByRole('button', { name: '4', exact: true }).count(),
-    0,
-  );
-  await scorer
-    .getByRole('button', { name: '4', exact: true })
-    .filter({ visible: true })
-    .click();
-  await scorer.getByText('4/0', { exact: true }).waitFor();
-  sendScoreUpdate();
+  assert.equal(await watcher.getByRole('button', { name: '4', exact: true }).count(), 0);
+  await scorer.getByRole('button', { name: '4', exact: true }).filter({ visible: true }).click();
   await watcher.getByText('4/0', { exact: true }).waitFor();
-  await scorer
-    .getByRole('button', { name: 'Undo', exact: true })
-    .filter({ visible: true })
-    .click();
+  await watcher.getByRole('button', { name: 'Scorecard', exact: true }).click();
+  await assertCrest(watcher.getByRole('heading', { name: /Boundary Breakers.*4\/0/ }), 'boundary_breakers');
+  await scorer.getByRole('button', { name: 'Undo', exact: true }).filter({ visible: true }).click();
   await scorer.getByRole('button', { name: 'Confirm undo' }).click();
-  await scorer.getByText('0/0', { exact: true }).waitFor();
-  sendScoreUpdate();
-  await watcher.getByText('0/0', { exact: true }).waitFor();
+  await watcher.getByText('0/0', { exact: true }).first().waitFor();
+
+  Object.assign(room, { status: 'finished', innings: 2, target: 5, first_runs: 4, first_wickets: 0, runs: 5 });
+  sendUpdate();
+  const result = watcher.getByRole('heading', { name: 'Match complete' }).locator('..');
+  await result.getByText(/won by/).waitFor().catch(async (error) => {
+    console.error('Match result view:', await watcher.locator('[data-score-room]').innerText({ timeout: 1000 }).catch(() => ''), pageErrors);
+    throw error;
+  });
+  await assertCrest(result, 'boundary_breakers');
+  await assertCrest(result, 'cricket_commanders');
   await watcher.reload({ waitUntil: 'domcontentloaded' });
-  await watcher.getByText('0/0', { exact: true }).waitFor();
-  for (const page of [scorer, watcher]) {
-    assert.equal(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-      390,
-    );
+  await result.getByText(/won by/).waitFor();
+  await goto(scorer, '/score-room');
+  const history = scorer.getByRole('link', { name: /Friday Night Turf Clash/ });
+  await assertCrest(history, 'boundary_breakers');
+  await assertCrest(history, 'cricket_commanders');
+  const expectCalls = (name, count, account) => {
+    const matching = calls.filter((call) => call.operation === 'score_room_' + name && (!account || call.account === account));
+    assert.equal(matching.length, count, 'RPC count for ' + name);
+    return matching;
+  };
+  assert.equal(expectCalls('create', 1)[0].args.p_team_a, 'Boundary Breakers');
+  assert.equal(expectCalls('create', 1)[0].args.p_team_b, 'Cricket COMMANDERS');
+  assert.equal(expectCalls('join', 1, viewer)[0].args.p_team, 2);
+  expectCalls('add_guest', 2);
+  expectCalls('ready', 2);
+  expectCalls('switch_team', 2);
+  expectCalls('manage_player', 7);
+  expectCalls('block_player', 1);
+  expectCalls('unblock_player', 1);
+  expectCalls('start', 1);
+  expectCalls('record', 1);
+  expectCalls('undo', 1);
+  await participant.getByRole('link', { name: 'Go back' }).click();
+  await participant.waitForURL('**/score-room');
+  const roomTopics = () => [...connections.values()]
+    .filter(({ account }) => account === viewer)
+    .flatMap(({ topics }) => [...topics.keys()].filter((topic) => topic.startsWith('realtime:score')));
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (!roomTopics().length) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  for (const operation of [
-    'create',
-    'join',
-    'start',
-    'snapshot',
-    'record',
-    'undo',
-  ]) {
-    assert.ok(
-      calls.some((call) => call.operation === 'score_room_' + operation),
-      operation,
-    );
-  }
-  console.log(
-    'Mobile flow passed: invite return, create, lineup, start, late spectator, scoring, refresh, undo, reload and REST call assertions.',
-  );
+  assert.deepEqual(roomTopics(), [], 'Room subscriptions after client navigation');
+  assert.deepEqual(pageErrors, []);
+  console.log('ScoreRoom passed: both themes and responsive layouts, catalogue, invites, team switching, host and captain controls, private-room removal, presence, reconnect, duplicate submissions, start, scoring, history and result.');
+  console.log('Screenshots: ' + screenshots);
 } finally {
   await browser.close();
 }
