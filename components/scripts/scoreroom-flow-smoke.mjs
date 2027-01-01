@@ -331,6 +331,12 @@ const assertCrest = async (area, filename) => {
 
 try {
   const unsigned = await open(null);
+  await goto(unsigned, '/');
+  await unsigned.getByRole('button', { name: 'Toss Time', exact: true }).click();
+  const homeToss = unsigned.getByRole('dialog', { name: 'Coin Toss' });
+  await homeToss.getByRole('button', { name: 'Click to flip', exact: true }).click();
+  await homeToss.getByText(/^(HEADS|TAILS)$/).waitFor();
+  await homeToss.getByRole('button', { name: 'Close toss modal' }).click();
   await goto(unsigned, '/score-room/');
   await unsigned.getByText('Example matchup', { exact: true }).waitFor();
   await assertCrest(unsigned, 'cricket_titans');
@@ -476,12 +482,12 @@ try {
   await scorer.getByRole('button', { name: 'Manage Temporary' }).waitFor({ state: 'hidden' });
   await removed.context().close();
 
-  await scorer.getByRole('button', { name: 'Coin toss' }).click();
-  const toss = scorer.getByRole('dialog', { name: 'Coin toss' });
+  await scorer.getByRole('button', { name: 'Toss Time', exact: true }).click();
+  const toss = scorer.getByRole('dialog', { name: 'Coin Toss' });
   await assertCrest(toss, 'boundary_breakers');
-  await toss.getByRole('button', { name: 'Flip coin' }).click();
-  await toss.getByText(/^(Heads|Tails)$/).waitFor();
-  await toss.getByRole('button', { name: 'Close' }).click();
+  await toss.getByRole('button', { name: 'Click to flip', exact: true }).click();
+  await toss.getByText(/^(HEADS|TAILS)$/).waitFor();
+  await toss.getByRole('button', { name: 'Close toss modal' }).click();
   await scorer.getByRole('button', { name: 'Invite players' }).click();
   const invite = scorer.getByRole('dialog', { name: 'Invite players' });
   await invite.getByAltText('Scan to open the room invite').waitFor();

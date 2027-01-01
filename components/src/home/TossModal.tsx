@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, type ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
@@ -15,9 +15,10 @@ type TossResult = "HEADS" | "TAILS" | null;
 interface TossModalProps {
     open: boolean;
     onClose: () => void;
+    matchup?: ReactNode;
 }
 
-export function TossModal({ open, onClose }: TossModalProps) {
+export function TossModal({ open, onClose, matchup }: TossModalProps) {
     const [tossing, setTossing] = useState(false);
     const [result, setResult] = useState<TossResult>(null);
     const [showResult, setShowResult] = useState(false);
@@ -75,7 +76,8 @@ export function TossModal({ open, onClose }: TossModalProps) {
             if (!isOpen) onClose();
         }}>
             <DialogContent
-                className="border-0 bg-transparent shadow-none max-w-[360px] p-0 overflow-visible [&>button]:hidden"
+                aria-describedby={undefined}
+                className={`border-0 bg-transparent shadow-none max-w-[360px] p-0 [&>button]:hidden ${matchup ? "overflow-y-auto rounded-[34px]" : "overflow-visible"}`}
                 onPointerDownOutside={(e) => {
                     if (tossing) e.preventDefault();
                 }}
@@ -89,7 +91,7 @@ export function TossModal({ open, onClose }: TossModalProps) {
                         onClick={(e) => { e.stopPropagation(); handleClose(); }}
                         disabled={tossing}
                         aria-label="Close toss modal"
-                        className="absolute top-4 right-4 z-20 h-8 w-8 rounded-full flex items-center justify-center bg-white/5 text-white/40 hover:text-white transition-colors cursor-pointer border-none"
+                        className="absolute top-3 right-3 z-20 size-11 rounded-full flex items-center justify-center bg-white/5 text-white/40 hover:text-white transition-colors cursor-pointer border-none"
                     >
                         <X className="h-4 w-4" />
                     </button>
@@ -106,6 +108,7 @@ export function TossModal({ open, onClose }: TossModalProps) {
                                 <h2 className="text-[10px] tracking-[0.3em] uppercase text-primary font-bold mb-1">Play Turf</h2>
                                 <h1 className="text-2xl font-black tracking-widest uppercase text-white">Toss Time</h1>
                             </div>
+                            {matchup && <div className="mx-4 self-stretch" onClick={(event) => event.stopPropagation()}>{matchup}</div>}
 
                             {/* Coin Section */}
                             <div className="py-8 md:py-10 flex items-center justify-center perspective-1000">
@@ -138,7 +141,7 @@ export function TossModal({ open, onClose }: TossModalProps) {
                             </div>
 
                             {/* Result Section */}
-                            <div className="h-24 flex items-center justify-center pb-8">
+                            <div className="h-24 flex items-center justify-center pb-8" aria-live="polite">
                                 <AnimatePresence mode="wait">
                                     {showResult && result ? (
                                         <motion.div
@@ -160,14 +163,19 @@ export function TossModal({ open, onClose }: TossModalProps) {
                                             Flipping...
                                         </motion.div>
                                     ) : (
-                                        <motion.div
+                                        <motion.button
                                             key="idle"
+                                            type="button"
+                                            onClick={(event) => {
+                                                event.stopPropagation();
+                                                doToss();
+                                            }}
                                             initial={{ opacity: 0 }}
                                             animate={{ opacity: 1 }}
-                                            className="text-[10px] text-white/50 font-bold tracking-[0.4em] uppercase"
+                                            className="min-h-11 rounded-full px-3 text-[10px] text-white/60 font-bold tracking-[0.4em] uppercase focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                                         >
                                             Click to flip
-                                        </motion.div>
+                                        </motion.button>
                                     )}
                                 </AnimatePresence>
                             </div>

@@ -1,9 +1,8 @@
-import { useState, lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { CalendarCheck, Tag, Radio, MoreHorizontal, Users } from "lucide-react";
 import { motion } from "framer-motion";
-const TossModal = lazy(() => import("./TossModal").then(m => ({ default: m.TossModal })));
 import { LocationPill } from "./LocationFilter";
+import { TossTime } from "./TossTime";
 import { staggerContainer, scaleIn, ease } from "@/lib/motion";
 import type { Turf } from "@/data/seed";
 
@@ -34,8 +33,6 @@ export function CategoryPills({
   onArea = () => { },
   onNearMe = () => { },
 }: CategoryPillsProps) {
-  const [tossOpen, setTossOpen] = useState(false);
-
   // Token-driven pill surfaces — identical structure in every theme.
   const pillStyle = {
     background: "hsl(var(--card))",
@@ -74,28 +71,7 @@ export function CategoryPills({
           />
         </motion.div>
 
-        {/* ── Toss Time ── */}
-        <motion.button
-          variants={prefersReducedMotion ? {} : scaleIn}
-          whileTap={prefersReducedMotion ? {} : { scale: 0.88 }}
-          whileHover={prefersReducedMotion ? {} : { y: -3 }}
-          transition={ease.springBounce}
-          onClick={() => setTossOpen(true)}
-          className="shrink-0 flex flex-col items-center bg-transparent border-none outline-none cursor-pointer"
-          style={{ width: "72px", minWidth: "64px" }}
-        >
-          <div className="h-14 w-14 rounded-full grid place-items-center" style={pillStyle}>
-            <div
-              className="h-10 w-10 rounded-full border-2 flex items-center justify-center"
-              style={{ border: "2px solid hsl(var(--primary) / 0.50)", background: "hsl(var(--primary) / 0.08)" }}
-            >
-              <span className="text-[10px] font-black tracking-tighter leading-none" style={{ color: iconColor }}>
-                TOSS
-              </span>
-            </div>
-          </div>
-          <span className="mt-1 text-center leading-tight text-xs" style={labelStyle}>Toss Time</span>
-        </motion.button>
+        <TossTime reducedMotion={prefersReducedMotion} />
 
         {/* ── Other shortcuts ── */}
         {cats.map((c) => (
@@ -124,7 +100,6 @@ export function CategoryPills({
         ))}
       </motion.div>
 
-      <Suspense fallback={null}>{tossOpen && <TossModal open onClose={() => setTossOpen(false)} />}</Suspense>
     </section>
   );
 }

@@ -12,7 +12,6 @@ import {
   Check,
   ChevronRight,
   CircleHelp,
-  Coins,
   Copy,
   Crown,
   Ellipsis,
@@ -31,6 +30,7 @@ import {
 import { useSeo } from '@/hooks/use-seo';
 import { useAuth } from '@/hooks/use-auth';
 import { useLuxuryTheme } from '@/luxury/LuxuryThemeProvider';
+import { TossTime } from '@/home/TossTime';
 import { business } from '@/config/business';
 import { cn } from '@/lib/utils';
 import {
@@ -1187,33 +1187,6 @@ function RoomCode({ code }: { code: string }) {
 
 const lobbyDialog = 'rounded-2xl [&>button:last-child]:right-2 [&>button:last-child]:top-2 [&>button:last-child]:grid [&>button:last-child]:size-11 [&>button:last-child]:place-items-center';
 
-function LobbyToss({ teamA, teamB }: { teamA: TeamChoice; teamB: TeamChoice }) {
-  const [coin, setCoin] = useState({ face: '', flips: 0 });
-  return (
-    <Dialog onOpenChange={(open) => { if (open) setCoin({ face: '', flips: 0 }); }}>
-      <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm"><Coins aria-hidden /> Coin toss</Button>
-      </DialogTrigger>
-      <DialogContent aria-describedby="scoreroom-toss-description" className={lobbyDialog}>
-        <DialogTitle className="pr-10">Coin toss</DialogTitle>
-        <Matchup teamA={teamA} teamB={teamB} />
-        <p id="scoreroom-toss-description" className="text-center text-sm text-muted-foreground">
-          Use the result for your on-field toss. In ScoreRoom, Team A bats first.
-        </p>
-        <div role="status" className="grid min-h-24 justify-items-center gap-1 text-sm font-bold text-primary">
-          {coin.face && (
-            <>
-              <img key={coin.flips} src={`/assets/${coin.face.toLowerCase()}.webp`} width={72} height={72} alt="" className="size-[72px] object-contain motion-safe:animate-scale-in" />
-              {coin.face}
-            </>
-          )}
-        </div>
-        <Button type="button" onClick={() => setCoin(({ flips }) => ({ flips: flips + 1, face: Math.random() < 0.5 ? 'Heads' : 'Tails' }))}>Flip coin</Button>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 type PlayerManagementAction = 'move' | 'remove' | 'block' | 'captain' | 'guest_name' | 'guest_ready';
 
 function ManageRoomPlayer({
@@ -1486,7 +1459,12 @@ export function MultiplayerLobby() {
           </div>
           {isHost ? (
             <div className="flex flex-wrap gap-2">
-              <LobbyToss teamA={teamA} teamB={teamB} />
+              <TossTime compact matchup={
+                <div className="space-y-2 rounded-xl border border-border bg-background p-3 text-foreground">
+                  <Matchup teamA={teamA} teamB={teamB} />
+                  <p className="text-center text-xs text-muted-foreground">Team A bats first in ScoreRoom.</p>
+                </div>
+              } />
               <Dialog open={addingGuest} onOpenChange={(open) => {
                 if (open) {
                   setError('');
