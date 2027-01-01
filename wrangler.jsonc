@@ -6,6 +6,23 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "keep_vars": true,
+  "observability": {
+    "redact_query_string": false,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true
+    },
+    "issues": {
+      "enabled": false
+    }
+  },
   "build": {
     "command": "node components/scripts/build-from-root.mjs --wrangler",
     "watch_dir": ["worker", "api", "server", "supabase/templates", "components/src", "components/public/_headers"]
