@@ -73,6 +73,8 @@ const call = async (name, args) => {
     )
   ).rows[0].value;
 };
+const invitePreview = async (code) =>
+  (await db.query('select * from public.score_room_invite_preview($1)', [code])).rows;
 
 try {
   await actAs(host);
@@ -92,15 +94,22 @@ try {
       using (true) with check (true);
   `);
   await applyMigration('20270101000200_scoreroom_room_blocks.sql');
+  await applyMigration('20270102000100_scoreroom_toss_result.sql');
+  await applyMigration('20270102000200_scoreroom_invite_preview.sql');
   await db.exec('set role authenticated');
   const upgraded = await call('snapshot', [legacyRoom]);
   assert.deepEqual([upgraded.room.team_a, upgraded.room.team_b], ['Boundary Breakers', 'Cricket Commanders']);
+  assert.equal(upgraded.room.toss_result, null);
   assert.ok(upgraded.players.every((row) => row.is_captain === false));
   assert.equal(upgraded.players.find((row) => row.id === legacyGuest).ready, true);
   await db.exec('set role anon');
+  assert.deepEqual(await invitePreview(upgraded.room.code), []);
+  assert.deepEqual(await invitePreview('ABC123'), []);
+  await assert.rejects(db.query('select * from public.score_rooms'), /permission denied/);
   await assert.rejects(call('join', ['ABC123', 'Anonymous', 0]), /permission denied/);
   await assert.rejects(call('switch_team', [legacyRoom, 2]), /permission denied/);
   await assert.rejects(call('manage_player', [legacyRoom, legacyGuest, 'remove']), /permission denied/);
+  await assert.rejects(call('save_toss', [legacyRoom, 'HEADS']), /permission denied/);
   await db.exec('set role authenticated');
 
   await actAs(host);
@@ -182,6 +191,7 @@ try {
   await call('manage_player', [lobby, otherGuest, 'move', 2]);
   const replacement = await call('add_guest', [lobby, 'Replacement', 2, randomUUID()]);
   await call('start', [lobby, hostPlayer.id, playerId, replacement]);
+  await assert.rejects(call('save_toss', [lobby, 'HEADS']), /recorded in the lobby/);
   await assert.rejects(call('manage_player', [lobby, otherGuest, 'remove']), /requires a lobby/);
   await assert.rejects(call('add_guest', [lobby, 'Late', 1, randomUUID()]), /Host lobby/);
   await actAs(player);
@@ -223,7 +233,17 @@ try {
   const playerB = (await snapshot()).players.find((p) => p.user_id === player);
   assert.equal(playerB.ready, true);
   await assert.rejects(call('add_guest', [id, 'Illegal', 2]), /Host/);
+  await assert.rejects(call('save_toss', [id, 'HEADS']), /Host access/);
 
+  await actAs(host);
+  await assert.rejects(call('save_toss', [id, 'edge']), /Expected heads or tails/);
+  await assert.rejects(call('save_toss', [id, null]), /Expected heads or tails/);
+  const lobbyVersion = (await snapshot()).room.version;
+  assert.equal(await call('save_toss', [id, 'TAILS']), 'TAILS');
+  assert.equal(await call('save_toss', [id, 'HEADS']), 'TAILS');
+  assert.equal((await snapshot()).room.version, lobbyVersion + 1);
+  await actAs(player);
+  assert.equal((await snapshot()).room.toss_result, 'TAILS');
   await actAs(host);
   const striker = first.players[0].id;
   await call('start', [id, striker, guestA, guestB]);
@@ -249,7 +269,10 @@ try {
   await actAs(spectator);
   await assert.rejects(call('join', [code, 'Watcher', 1]), /started/);
   await call('join', [code, 'Watcher', 0]);
-  assert.equal((await snapshot()).room.status, 'live');
+  const liveRoom = (await snapshot()).room;
+  assert.equal(liveRoom.status, 'live');
+  assert.equal(liveRoom.toss_result, 'TAILS');
+  assert.equal(liveRoom.striker_id, striker);
   await assert.rejects(call('ready', [id, true]), /Lobby/);
   await assert.rejects(record('run', 6, 6), /Scorer/);
   await assert.rejects(
@@ -323,6 +346,13 @@ try {
   const publicRoom = await call('create', ['Public block test', 'Titans', 'Owls', 4, 2, true, 'Host']);
   const publicSnapshot = () => call('snapshot', [publicRoom]);
   const publicCode = (await publicSnapshot()).room.code;
+  await db.exec('set role anon');
+  assert.deepEqual(await invitePreview(publicCode.toLowerCase()), [{
+    is_public: true, name: 'Public block test', team_a: 'Titans', team_b: 'Owls',
+    team_size: 4, max_overs: 2, host_name: 'Host',
+  }]);
+  await db.exec('set role authenticated');
+  await actAs(host);
   await actAs(player);
   await call('join', [publicCode, 'Player', 2]);
   const target = (await publicSnapshot()).players.find((p) => p.user_id === player);
@@ -353,6 +383,8 @@ try {
   await db.query("insert into realtime.messages (extension) values ('presence')");
 
   await actAs(host);
+  await call('manage', [publicRoom, 'abandon']);
+  assert.deepEqual(await invitePreview(publicCode), []);
   const livePlayer = (await roster()).find((p) => p.user_id === player);
   await call('manage', [lobby, 'transfer', player]);
   await call('block_player', [lobby, livePlayer.id]);

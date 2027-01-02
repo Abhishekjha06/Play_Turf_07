@@ -1,4 +1,5 @@
 import type { TeamChoice } from '@/cricket/team-catalogue';
+import { TossTime } from '@/home/TossTime';
 import type { Room } from './api';
 import { chaseMetrics, formatOvers } from './match-progress';
 import { TeamCrest } from './TeamBranding';
@@ -36,7 +37,10 @@ export function LiveMatchSummary({
         <p className="text-xs font-extrabold uppercase tracking-wider text-primary">
           {room.status === 'innings_break' ? 'Innings break' : room.innings === 1 ? 'First innings' : 'Second innings'}
         </p>
-        <span className="text-xs font-semibold text-muted-foreground">{room.max_overs} overs per side</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-muted-foreground">{room.max_overs} overs per side</span>
+          {room.toss_result && <TossTime compact sharedToss={{ result: room.toss_result }} />}
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {teams.map((team, index) => {

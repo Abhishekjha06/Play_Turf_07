@@ -7,6 +7,8 @@ import { readBody } from "../server/email-webhooks.mjs";
 import createSeoHandler from "../server/serve-seo.cjs";
 import handleWelcomeEmail from "../server/welcome-email.mjs";
 import welcomeTemplate from "../supabase/templates/welcome.html";
+import { inviteImagePath } from "../components/src/scoreroom/invitation.shared.mjs";
+import { renderScoreRoomImage } from "./scoreroom-invite-image.mjs";
 
 // Reuse the global static-asset rules for Worker-generated responses.
 const globalHeaders = assetHeaders.match(/^\/\*\r?\n((?:[ \t]+[^\r\n]+\r?\n)+)/m)?.[1] || "";
@@ -93,7 +95,7 @@ export default {
     }
     // Existing files are served directly by Workers Assets. Missing files
     // and dotfiles should never fall through to the SPA.
-    if (pathname !== "/index.html" && pathname !== "/sitemap.xml" && !pathname.startsWith("/sitemaps/") &&
+    if (pathname !== "/index.html" && pathname !== "/sitemap.xml" && pathname !== inviteImagePath && !pathname.startsWith("/sitemaps/") &&
         (/^\/assets(?:\/|$)/.test(pathname) || /(?:\/\.|\.[^/]+$)/.test(pathname))) {
       return new Response(null, { status: 404, headers: { "X-Robots-Tag": "noindex" } });
     }
@@ -110,6 +112,7 @@ export default {
       preview: url.hostname !== new URL(seoConfig.origin).hostname,
       sitemapCache,
       coalesceSitemaps: false,
+      renderScoreRoomImage: (invite) => renderScoreRoomImage(invite, (path) => env.ASSETS.fetch(new URL(path, url))),
       async getIndexHtml() {
         const response = await env.ASSETS.fetch(new URL("/index.html", url));
         if (!response.ok) throw new Error(`SPA asset unavailable (${response.status})`);

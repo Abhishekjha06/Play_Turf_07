@@ -32,7 +32,7 @@ const pageErrors = [];
 const room = {
   id, code: 'ABC123', host_id: host, scorer_id: host,
   status: 'lobby', innings: 1, runs: 0, wickets: 0, legal_balls: 0, extras: 0,
-  version: 0, is_public: true, allow_spectators: true, presence_epoch: 0,
+  version: 0, is_public: true, allow_spectators: true, presence_epoch: 0, toss_result: null,
 };
 const players = [];
 const deliveries = [];
@@ -80,7 +80,14 @@ function sendUpdate(table = 'score_rooms') {
   }
 }
 
-async function open(account) {
+function sessionFor(user) {
+  return {
+    access_token: 'test-token', refresh_token: 'test-refresh', token_type: 'bearer',
+    expires_at: Math.floor(Date.now() / 1000) + 3600, user,
+  };
+}
+
+async function open(account, { signedIn = true } = {}) {
   const context = await browser.newContext({
     viewport: layouts['mobile-portrait'],
     reducedMotion: 'reduce',
@@ -91,14 +98,10 @@ async function open(account) {
     id: account, aud: 'authenticated', role: 'authenticated',
     user_metadata: { name: account === host ? 'Host' : account === viewer ? 'Viewer' : account === temporaryPlayer ? 'Temporary' : 'Spectator' },
   };
-  if (account) {
-    await context.addInitScript((sessionUser) => {
-      localStorage.setItem('playturf.auth', JSON.stringify({
-        access_token: 'test-token', refresh_token: 'test-refresh', token_type: 'bearer',
-        expires_at: Math.floor(Date.now() / 1000) + 3600,
-        user: sessionUser,
-      }));
-    }, user);
+  if (account && signedIn) {
+    await context.addInitScript((session) => {
+      localStorage.setItem('playturf.auth', JSON.stringify(session));
+    }, sessionFor(user));
   }
   await context.routeWebSocket('wss://score-room-test.invalid/**', (socket) => {
     if (suspendedSockets.has(account)) {
@@ -246,13 +249,24 @@ async function open(account) {
         players.find((player) => player.user_id === account).ready = args.p_ready;
         sendUpdate('score_room_players');
         return respond(null);
+      case 'score_room_save_toss':
+        assert.equal(account, host);
+        assert.equal(args.p_room, id);
+        assert.equal(room.status, 'lobby');
+        assert.match(args.p_result, /^(HEADS|TAILS)$/);
+        if (!room.toss_result) {
+          room.toss_result = args.p_result;
+          room.version += 1;
+          sendUpdate();
+        }
+        return respond(room.toss_result);
       case 'score_room_start':
         assert.equal(account, host);
         assert.equal(args.p_striker, 'host-player');
         assert.equal(args.p_non_striker, 'guest-1');
         assert.equal(args.p_bowler, viewer);
         Object.assign(room, {
-          status: 'live', version: 1, striker_id: args.p_striker,
+          status: 'live', version: room.version + 1, striker_id: args.p_striker,
           non_striker_id: args.p_non_striker, bowler_id: args.p_bowler,
         });
         sendUpdate();
@@ -346,7 +360,7 @@ try {
   assert.equal(await unsigned.getByLabel(/room code/i).inputValue(), 'ABC123');
   await unsigned.getByRole('link', { name: 'Sign in' }).click();
   await unsigned.waitForURL('**/login');
-  assert.equal(await unsigned.evaluate(() => history.state.usr.from), '/score-room/join?code=ABC123');
+  assert.equal(await unsigned.evaluate(() => history.state.usr.from), '/score-room/join/?code=ABC123&join=1');
   await unsigned.context().close();
 
   const scorer = await open(host);
@@ -384,18 +398,32 @@ try {
   await scorer.getByRole('heading', { name: 'Invite your squad' }).waitFor();
   await scorer.getByAltText('Scan to open the room invite').waitFor();
   await scorer.getByRole('button', { name: 'Copy link' }).click();
-  assert.equal(await scorer.evaluate(() => navigator.clipboard.readText()), origin + '/score-room/join?code=ABC123');
+  const inviteLink = origin + '/score-room/join/?code=ABC123';
+  assert.equal(await scorer.evaluate(() => navigator.clipboard.readText()), inviteLink);
+  const publicWhatsApp = new URL(await scorer.getByRole('link', { name: 'WhatsApp' }).getAttribute('href'));
+  assert.equal(publicWhatsApp.hostname, 'wa.me');
+  assert.match(publicWhatsApp.searchParams.get('text'), /Boundary Breakers vs Cricket COMMANDERS.*6v6/);
+  assert.ok(publicWhatsApp.searchParams.get('text').endsWith(inviteLink));
   await scorer.getByRole('button', { name: 'Enter lobby' }).click();
   await scorer.getByText('Live sync', { exact: true }).waitFor();
   await assertCrest(roster(scorer, 'A'), 'boundary_breakers');
   await assertCrest(roster(scorer, 'B'), 'cricket_commanders');
   assert.ok(await scorer.getByRole('button', { name: 'Start Match', exact: true }).isDisabled());
 
-  const participant = await open(viewer);
-  await goto(participant, '/score-room/join?code=ABC123');
-  await participant.getByRole('option', { name: 'Cricket COMMANDERS' }).waitFor({ state: 'attached' });
+  const participant = await open(viewer, { signedIn: false });
+  await goto(participant, '/score-room/join/?code=ABC123');
+  await participant.getByRole('option', { name: 'Team B player' }).waitFor({ state: 'attached' });
   await participant.getByLabel('Join as').selectOption('2');
-  await doubleSubmit(participant.getByRole('button', { name: 'Enter lobby' }));
+  await participant.getByLabel('Your display name').fill('Viewer');
+  await participant.getByRole('link', { name: 'Sign in', exact: true }).click();
+  await participant.waitForURL('**/login');
+  const signInReturn = await participant.evaluate(() => history.state.usr.from);
+  assert.equal(signInReturn, '/score-room/join/?code=ABC123&join=1');
+  await participant.evaluate((session) => {
+    localStorage.setItem('playturf.auth', JSON.stringify(session));
+  }, sessionFor({ id: viewer, aud: 'authenticated', role: 'authenticated', user_metadata: { name: 'Viewer' } }));
+  await goto(participant, signInReturn);
+  await participant.waitForURL('**/score-room/' + id);
   await participant.getByText('Live sync', { exact: true }).waitFor();
   await playerRow(scorer, 'B', 'Viewer').getByText('Not Ready', { exact: true }).waitFor();
   await playerRow(scorer, 'B', 'Viewer').getByText('Online', { exact: true }).waitFor();
@@ -446,6 +474,25 @@ try {
 
   const removed = await open(temporaryPlayer);
   room.is_public = false;
+  sendUpdate();
+  await scorer.getByText('Invite-only room', { exact: true }).waitFor();
+  await scorer.evaluate(() => {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (invite) => { sessionStorage.setItem('smoke-shared-invite', JSON.stringify(invite)); },
+    });
+  });
+  await scorer.getByRole('button', { name: 'Invite players' }).click();
+  const privateInvite = scorer.getByRole('dialog', { name: 'Invite players' });
+  const privateWhatsApp = new URL(await privateInvite.getByRole('link', { name: 'WhatsApp' }).getAttribute('href'));
+  const privateMessage = privateWhatsApp.searchParams.get('text');
+  assert.match(privateMessage, /private cricket match/);
+  assert.doesNotMatch(privateMessage, /Boundary Breakers|Cricket Commanders|Friday Night|6v6/i);
+  await privateInvite.getByRole('button', { name: 'Share invite' }).click();
+  const nativeInvite = await scorer.evaluate(() => JSON.parse(sessionStorage.getItem('smoke-shared-invite')));
+  assert.equal(nativeInvite.url, inviteLink);
+  assert.equal(nativeInvite.text + '\n' + nativeInvite.url, privateMessage);
+  await privateInvite.getByRole('button', { name: 'Close' }).click();
   await goto(removed, '/score-room/join?code=ABC123');
   await removed.getByLabel('Join as').selectOption('1');
   await removed.getByRole('button', { name: 'Enter lobby' }).click();
@@ -483,15 +530,37 @@ try {
   await removed.context().close();
 
   await scorer.setViewportSize({ width: 1536, height: 695 });
-  await scorer.getByRole('button', { name: 'Toss Time', exact: true }).click();
-  const toss = scorer.getByRole('dialog', { name: 'Coin Toss' });
-  await assertCrest(toss, 'boundary_breakers');
-  await toss.getByRole('button', { name: 'Click to flip', exact: true }).click();
+  const openToss = async (page) => {
+    await page.getByRole('button', { name: 'Toss Time', exact: true }).click();
+    return page.getByRole('dialog', { name: 'Coin Toss' });
+  };
+  await scorer.emulateMedia({ reducedMotion: 'no-preference' });
+  const toss = await openToss(scorer);
+  const participantToss = await openToss(participant);
+  await participantToss.getByText('Waiting for toss…').waitFor();
+  assert.equal(await participantToss.getByRole('button', { name: 'Click to flip' }).count(), 0);
+  const flip = toss.getByRole('button', { name: 'Click to flip', exact: true });
+  await flip.waitFor();
+  assert.equal(await toss.getByText(/Boundary Breakers|Cricket Commanders|^VS$|bats first/i).count(), 0);
+  assert.equal(await toss.locator('img').count(), 2);
+  await doubleSubmit(flip);
   const tossResult = toss.getByText(/^(HEADS|TAILS)$/);
+  await toss.getByText('Flipping...').waitFor();
+  assert.equal(await tossResult.count(), 0);
   await tossResult.waitFor();
-  const face = (await tossResult.innerText()).trim().toLowerCase();
+  const outcome = (await tossResult.innerText()).trim();
+  const face = outcome.toLowerCase();
+  await participantToss.getByText(outcome, { exact: true }).waitFor().catch(async (error) => {
+    console.error('Participant toss view:', await participantToss.innerText({ timeout: 1000 }).catch(() => ''), pageErrors);
+    throw error;
+  });
   await toss.getByRole('img', { name: new RegExp(`^${face}$`, 'i') }).evaluate((image) => image.decode());
   await screenshot(scorer, 'lobby-toss-time');
+  await participantToss.getByRole('button', { name: 'Close toss modal' }).click();
+  await toss.getByRole('button', { name: 'Close toss modal' }).click();
+  await scorer.emulateMedia({ reducedMotion: 'reduce' });
+  await (await openToss(scorer)).getByText(outcome, { exact: true }).waitFor();
+  assert.equal(await flip.count(), 0);
   await toss.getByRole('button', { name: 'Close toss modal' }).click();
   await scorer.setViewportSize(layouts['mobile-portrait']);
   await scorer.getByRole('button', { name: 'Invite players' }).click();
@@ -608,6 +677,9 @@ try {
   await watcher.getByRole('button', { name: 'Enter lobby' }).click();
   await watcher.waitForURL('**/live');
   await watcher.getByText('Watching confirmed match updates').waitFor();
+  const liveToss = await openToss(watcher);
+  await liveToss.getByText(outcome, { exact: true }).waitFor();
+  await liveToss.getByRole('button', { name: 'Close toss modal' }).click();
   assert.equal(await watcher.getByRole('button', { name: '4', exact: true }).count(), 0);
   await scorer.getByRole('button', { name: '4', exact: true }).filter({ visible: true }).click();
   await watcher.getByText('4/0', { exact: true }).waitFor();
@@ -736,6 +808,7 @@ try {
   expectCalls('manage_player', 7);
   expectCalls('block_player', 1);
   expectCalls('unblock_player', 1);
+  expectCalls('save_toss', 1, host);
   expectCalls('start', 1);
   expectCalls('record', 1);
   expectCalls('undo', 1);

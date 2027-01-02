@@ -5,7 +5,7 @@ const SITEMAP_TTL = 5 * 60 * 1000;
 
 /** Shared SEO and SPA routing for the Vercel function and Cloudflare Worker. */
 module.exports = function createSeoHandler({
-  content, seoConfig: SEO_CFG, env, getIndexHtml, preview = false, sitemapCache = {}, coalesceSitemaps = true,
+  content, seoConfig: SEO_CFG, env, getIndexHtml, renderScoreRoomImage, preview = false, sitemapCache = {}, coalesceSitemaps = true,
 }) {
   const ROUTES = content.routes || {};
   const SPA_PATHS = new Set(content.knownSpaPaths || []);
@@ -313,8 +313,8 @@ module.exports = function createSeoHandler({
   </main>`;
   }
 
-  function routeHead(route, path_, robots) {
-    const canonical = normalizeCanonical(ORIGIN, pageUrl(ORIGIN, path_), route.canonical);
+  function routeHead(route, path_, robots, invitation) {
+    const canonical = invitation?.url || normalizeCanonical(ORIGIN, pageUrl(ORIGIN, path_), route.canonical);
     let image = new URL("/og-image.jpg", ORIGIN).href;
     try {
       const url = new URL(route.image || image, ORIGIN);
@@ -323,6 +323,7 @@ module.exports = function createSeoHandler({
     } catch {
       // Retain the site sharing image when the listing image is malformed.
     }
+    if (invitation) image = invitation.image;
     const head = [
       `<title>${escapeHtml(route.title)}</title>`,
       `<meta name="description" content="${escapeHtml(route.description)}">`,
@@ -332,24 +333,34 @@ module.exports = function createSeoHandler({
         "og:title": route.ogTitle || route.title, "og:description": route.ogDescription || route.description,
         "og:url": canonical, "og:image": image, "og:site_name": "PlayTurf",
         "og:type": path_.startsWith("/blog/") ? "article" : "website",
+        ...(invitation && {
+          "og:image:type": "image/png",
+          "og:image:width": invitation.width,
+          "og:image:height": invitation.height,
+          "og:image:alt": route.title,
+        }),
       })
         .map(([property, value]) => `<meta property="${property}" content="${escapeHtml(value)}">`),
       `<meta name="twitter:card" content="summary_large_image">`,
       `<meta name="twitter:title" content="${escapeHtml(route.twitterTitle || route.title)}">`,
       `<meta name="twitter:description" content="${escapeHtml(route.twitterDescription || route.description)}">`,
       `<meta name="twitter:image" content="${escapeHtml(image)}">`,
+      ...(invitation ? [`<meta name="twitter:image:alt" content="${escapeHtml(route.title)}">`] : []),
       ...(route.jsonld || []).filter(Boolean).map(data =>
         `<script type="application/ld+json" data-seo-page>${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`),
     ].join("\n  ");
     return head;
   }
 
-  function publicSpaHtml(html, route, path_, robots) {
-    const head = routeHead(route, path_, robots);
+  function replaceSpaHead(html, head) {
     return html.replace(/<title>[\s\S]*?<\/title>/i, "")
       .replace(/<(?:meta|link)\b[^>]*(?:name|property|rel)="(?:description|robots|canonical|og:[^"]+|twitter:[^"]+)"[^>]*>/gi, "")
+      .replace("</head>", () => `${head}\n</head>`);
+  }
+
+  function publicSpaHtml(html, route, path_, robots) {
+    return replaceSpaHead(html, routeHead(route, path_, robots))
       .replace(/<noscript>(?:(?!<\/noscript>)[\s\S])*?JavaScript Required[\s\S]*?<\/noscript>/i, "")
-      .replace("</head>", () => `${head}\n</head>`)
       .replace('<div id="root"></div>', () => {
         const indexPolicy = robots === "noindex, nofollow" ? "preview"
           : robots.startsWith("noindex") && path_ !== "/" ? "excluded" : "default";
@@ -515,6 +526,44 @@ module.exports = function createSeoHandler({
       res.setHeader("X-Robots-Tag", IS_PREVIEW ? "noindex, nofollow" : "noindex");
       res.end(body);
     };
+
+    if (renderScoreRoomImage && path_.startsWith("/score-room/")) {
+      const { describeInvitation, inviteCode, inviteImagePath, inviteImageSize, inviteJoinPath, inviteUrl } =
+        await import("../components/src/scoreroom/invitation.shared.mjs");
+      const code = inviteCode(requestUrl.searchParams.get("code"));
+      const isImage = path_ === inviteImagePath;
+      if (isImage || (code && path_ + "/" === inviteJoinPath)) {
+        const rows = code
+          ? await fetchSeoPublic("rpc/score_room_invite_preview", new URLSearchParams({ p_code: code }))
+          : null;
+        const invite = describeInvitation(rows?.[0]);
+        const robots = "noindex, nofollow";
+        res.setHeader("Cache-Control", "no-store");
+
+        if (isImage) {
+          res.setHeader("X-Robots-Tag", robots);
+          res.setHeader("Content-Type", "image/png");
+          try {
+            return res.end(req.method === "HEAD" ? undefined : await renderScoreRoomImage(invite));
+          } catch {
+            res.statusCode = 503;
+            return res.end();
+          }
+        }
+
+        const url = inviteUrl(ORIGIN, code).href;
+        const image = new URL(inviteImagePath, ORIGIN);
+        if (invite.match) image.searchParams.set("code", code);
+        const head = routeHead(invite, path_, robots, { url, image: image.href, ...inviteImageSize });
+        let html;
+        try {
+          html = replaceSpaHead(await getIndexHtml(), head);
+        } catch {
+          html = `<!doctype html><html lang="en"><head>${head}</head><body><h1>${escapeHtml(invite.title)}</h1><p>${escapeHtml(invite.description)}</p></body></html>`;
+        }
+        return sendHtml(200, html, robots);
+      }
+    }
 
     if (path_ === "/sitemap.xml" || path_ === "/sitemaps" || path_.startsWith("/sitemaps/")) {
       res.setHeader("X-Robots-Tag", "noindex");

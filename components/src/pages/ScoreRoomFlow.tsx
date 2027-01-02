@@ -47,12 +47,14 @@ import {
 } from '@/scoreroom/api';
 import { Matchup, TeamBranding, TeamCrest } from '@/scoreroom/TeamBranding';
 import { LiveMatchSummary } from '@/scoreroom/LiveMatchSummary';
+import { InviteSharing } from '@/scoreroom/InviteSharing';
+import { copyInvite, rememberInviteJoin, takeInviteJoin } from '@/scoreroom/invitation';
+import { inviteCode, inviteLink } from '@/scoreroom/invitation.shared.mjs';
 import { buildMatchProgress, chaseMetrics, formatOvers as fmtOvers, type InningsProgress } from '@/scoreroom/match-progress';
 import { WormChart } from '@/scoreroom/WormChart';
 import { savedTeam, teamCatalogue, type TeamChoice } from '@/cricket/team-catalogue';
 import { Button } from '@/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/ui/dialog';
-import { toast } from 'sonner';
 
 const card =
   'min-w-0 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-card';
@@ -160,13 +162,14 @@ function Notice({
     </p>
   );
 }
-function SignInLink() {
+function SignInLink({ from, onContinue }: { from?: string; onContinue?: () => void } = {}) {
   const { pathname, search } = useLocation();
   return (
     <Link
       className={`${primary} grid place-items-center`}
       to="/login"
-      state={{ from: pathname + search }}
+      state={{ from: from ?? pathname + search }}
+      onClick={onContinue}
     >
       Sign in
     </Link>
@@ -355,7 +358,7 @@ function useAction(refresh?: () => Promise<void>) {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const run = async (name: string, args: Record<string, unknown>) => {
+  const run = useCallback(async (name: string, args: Record<string, unknown>) => {
     if (pending.current) return null;
     pending.current = true;
     setBusy(true);
@@ -372,52 +375,8 @@ function useAction(refresh?: () => Promise<void>) {
       pending.current = false;
       setBusy(false);
     }
-  };
+  }, [refresh]);
   return { busy, error, run, setError };
-}
-async function shareRoom(room: Room) {
-  const url = new URL(
-    '/score-room/join?code=' + room.code,
-    window.location.origin,
-  ).toString();
-  if (navigator.share)
-    await navigator.share({ title: room.name, url }).catch(() => {});
-  else await copyInvite(url, 'Invite link copied');
-}
-async function copyInvite(value: string, confirmation: string) {
-  try {
-    await navigator.clipboard.writeText(value);
-    toast.success(confirmation);
-  } catch {
-    toast.error('Clipboard unavailable. Share the room code instead.');
-  }
-}
-function InviteQr({ code }: { code: string }) {
-  const [image, setImage] = useState('');
-  useEffect(() => {
-    let active = true;
-    const url = new URL('/score-room/join?code=' + code, location.origin);
-    void import('qrcode')
-      .then(({ default: qr }) =>
-        qr.toDataURL(url.href, { width: 160, margin: 2 }),
-      )
-      .then((value) => {
-        if (active) setImage(value);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [code]);
-  return image ? (
-    <img
-      className="mx-auto rounded-xl"
-      src={image}
-      width={160}
-      height={160}
-      alt="Scan to open the room invite"
-    />
-  ) : null;
 }
 
 export function ScoreRoomHome() {
@@ -623,7 +582,7 @@ export function CreateRoomWizard() {
   const [isPublic, setIsPublic] = useState(false);
   const [display, setDisplay] = useState(user?.name ?? '');
   const [roomId, setRoomId] = useState('');
-  const [roomCode, setRoomCode] = useState('');
+  const [createdRoom, setCreatedRoom] = useState<Room | null>(null);
   const creating = busy || (Boolean(roomId) && step === 2);
   const create = async () => {
     if (!online || roomId) return;
@@ -640,7 +599,7 @@ export function CreateRoomWizard() {
       setRoomId(id);
       try {
         const result = await loadRoom(id);
-        setRoomCode(result.room.code);
+        setCreatedRoom(result.room);
         setStep(3);
       } catch {
         navigate('/score-room/' + id);
@@ -807,7 +766,7 @@ export function CreateRoomWizard() {
             </div>
           </>
         )}
-        {step === 3 && (
+        {step === 3 && createdRoom && (
           <div className={`${card} space-y-5 p-7 text-center`}>
             <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-black uppercase text-primary">
               Room ready
@@ -816,31 +775,12 @@ export function CreateRoomWizard() {
             <Matchup teamA={teamA} teamB={teamB} />
             <p className="text-sm text-muted-foreground">Room code</p>
             <p className="rounded-xl border border-primary bg-primary/10 p-3 font-mono text-2xl font-black tracking-[.2em] sm:text-4xl text-primary">
-              {roomCode}
+              {createdRoom.code}
             </p>
-            <InviteQr code={roomCode} />
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                className={secondary}
-                onClick={() => void copyInvite(roomCode, 'Room code copied')}
-              >
-                Copy code
-              </button>
-              <button
-                className={secondary}
-                onClick={() =>
-                  void copyInvite(
-                    new URL(
-                      '/score-room/join?code=' + roomCode,
-                      location.origin,
-                    ).toString(),
-                    'Invite link copied',
-                  )
-                }
-              >
-                Copy link
-              </button>
-            </div>
+            <InviteSharing room={createdRoom} />
+            <Button type="button" variant="ghost" onClick={() => void copyInvite(createdRoom.code, 'Room code copied')}>
+              Copy code
+            </Button>
             <button
               className={`${primary} w-full`}
               onClick={() => navigate('/score-room/' + roomId)}
@@ -864,8 +804,10 @@ export function JoinRoom() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [query] = useSearchParams();
+  const incomingCode = inviteCode(query.get('code'));
+  const resumeAfterSignIn = query.get('join') === '1';
   const [code, setCode] = useState(
-    query.get('code')?.toUpperCase().slice(0, 6) ?? '',
+    incomingCode ?? query.get('code')?.toUpperCase().slice(0, 6) ?? '',
   );
   const [name, setName] = useState(user?.name ?? '');
   const [team, setTeam] = useState(0);
@@ -889,15 +831,28 @@ export function JoinRoom() {
     return () => request.abort();
   }, [code, online, userId]);
   const visibleTeams = preview?.userId === userId && preview?.teams.code === code ? preview.teams : null;
-  const join = async () => {
-    if (!online || !user) return;
+  const join = useCallback(async (entry: { code: string; name: string; team: number }, replace = false) => {
+    if (!online || !user || !inviteCode(entry.code)) return;
     const id = await run('score_room_join', {
-      p_code: code,
-      p_name: name || user?.name || 'Player',
-      p_team: team,
+      p_code: entry.code,
+      p_name: entry.name || user.name || 'Player',
+      p_team: entry.team,
     });
-    if (typeof id === 'string') navigate('/score-room/' + id);
-  };
+    if (typeof id === 'string') navigate('/score-room/' + id, { replace });
+  }, [navigate, online, run, user]);
+
+  useEffect(() => {
+    if (!userId || !online || !incomingCode || !resumeAfterSignIn) return;
+    const entry = takeInviteJoin(incomingCode);
+    if (!entry) return;
+    setCode(entry.code);
+    setName(entry.name);
+    setTeam(entry.team);
+    void join(entry, true);
+  }, [incomingCode, join, online, resumeAfterSignIn, userId]);
+
+  const validCode = inviteCode(code);
+  const signInReturn = validCode ? inviteLink(validCode) + '&join=1' : undefined;
   return (
     <Shell narrow>
       <Header
@@ -948,18 +903,20 @@ export function JoinRoom() {
           {user ? (
             <button
               className={`${primary} w-full`}
-              disabled={busy || !online || code.length !== 6}
-              onClick={() => void join()}
+              disabled={busy || !online || !validCode}
+              onClick={() => void join({ code, name, team })}
             >
               {busy ? 'Joining…' : 'Enter lobby'}
             </button>
           ) : (
             <>
               <Notice tone="info">
-                Sign in to join this room. Your invite will be available when
-                you return.
+                Sign in to continue with your selected role and display name.
               </Notice>
-              <SignInLink />
+              <SignInLink
+                from={signInReturn}
+                onContinue={() => { if (validCode) rememberInviteJoin({ code: validCode, name, team }); }}
+              />
             </>
           )}
         </div>
@@ -1451,22 +1408,23 @@ export function MultiplayerLobby() {
               <DialogContent aria-describedby={undefined} className={lobbyDialog}>
                 <DialogTitle className="pr-10">Invite players</DialogTitle>
                 <Matchup teamA={teamA} teamB={teamB} />
-                <InviteQr code={room.code} />
-                <div className="flex flex-wrap justify-center gap-2">
-                  <RoomCode code={room.code} />
-                  <Button type="button" onClick={() => void shareRoom(room)}><Share2 aria-hidden /> Share invite</Button>
-                </div>
+                <InviteSharing room={room} />
+                <div className="flex justify-center"><RoomCode code={room.code} /></div>
               </DialogContent>
             </Dialog>
+            <TossTime compact sharedToss={{
+              result: room.toss_result,
+              saveResult: isHost && online ? async (outcome) => {
+                try {
+                  return await rpc<typeof outcome>('score_room_save_toss', { p_room: room.id, p_result: outcome });
+                } finally {
+                  void refresh();
+                }
+              } : undefined,
+            }} />
           </div>
           {isHost ? (
             <div className="flex flex-wrap gap-2">
-              <TossTime compact matchup={
-                <div className="space-y-2 rounded-xl border border-border bg-background p-3 text-foreground">
-                  <Matchup teamA={teamA} teamB={teamB} />
-                  <p className="text-center text-xs text-muted-foreground">Team A bats first in ScoreRoom.</p>
-                </div>
-              } />
               <Dialog open={addingGuest} onOpenChange={(open) => {
                 if (open) {
                   setError('');
@@ -1516,7 +1474,7 @@ export function MultiplayerLobby() {
             </div>
           ) : !me && room.is_public ? (
             <Button asChild>
-              <Link to={'/score-room/join?code=' + room.code}>Join room</Link>
+              <Link to={inviteLink(room.code)}>Join room</Link>
             </Button>
           ) : null}
           {isHost && !canStart && <p className="basis-full text-xs text-muted-foreground">Each team needs at least two players to start.</p>}

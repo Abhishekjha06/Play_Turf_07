@@ -1,14 +1,17 @@
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { lazy, Suspense, useState } from "react";
 import { motion } from "framer-motion";
 import { ease, scaleIn } from "@/lib/motion";
 import { Button } from "@/ui/button";
+import type { SharedToss } from "./TossModal";
+
+export type { TossResult } from "./TossModal";
 
 const TossModal = lazy(() => import("./TossModal").then((module) => ({ default: module.TossModal })));
 
-export function TossTime({ compact = false, reducedMotion = false, matchup }: {
+export function TossTime({ compact = false, reducedMotion = false, sharedToss }: {
   compact?: boolean;
   reducedMotion?: boolean;
-  matchup?: ReactNode;
+  sharedToss?: SharedToss;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -40,7 +43,7 @@ export function TossTime({ compact = false, reducedMotion = false, matchup }: {
         </motion.button>
       )}
       <Suspense fallback={null}>
-        {open && <TossModal open onClose={() => setOpen(false)} matchup={matchup} />}
+        {open && <TossModal onClose={() => setOpen(false)} sharedToss={sharedToss} />}
       </Suspense>
     </>
   );

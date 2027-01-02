@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog";
@@ -10,86 +10,102 @@ import { MeteorImpactBorder } from "@/app/component2/proui/meteor-impact-border"
    Toss Time — Clean & Minimal Coin Toss
    ─────────────────────────────────────────────── */
 
-type TossResult = "HEADS" | "TAILS" | null;
+export type TossResult = "HEADS" | "TAILS";
 
-interface TossModalProps {
-    open: boolean;
-    onClose: () => void;
-    matchup?: ReactNode;
+export interface SharedToss {
+    result: TossResult | null;
+    saveResult?: (outcome: TossResult) => Promise<TossResult>;
 }
 
-export function TossModal({ open, onClose, matchup }: TossModalProps) {
+interface TossModalProps {
+    onClose: () => void;
+    sharedToss?: SharedToss;
+}
+
+export function TossModal({ onClose, sharedToss }: TossModalProps) {
     const reducedMotion = useReducedMotion();
+    const [savedResult, setSavedResult] = useState<TossResult | null>(null);
+    const confirmedResult = sharedToss?.result ?? savedResult;
+    const [saving, setSaving] = useState(false);
+    const [saveError, setSaveError] = useState("");
     const [tossing, setTossing] = useState(false);
-    const [result, setResult] = useState<TossResult>(null);
+    const [result, setResult] = useState(confirmedResult);
     // Holds either a resting angle (number) or a 3-point keyframe array
     // [start, preLanding, landing] while a toss is in flight.
-    const [rotation, setRotation] = useState<number | number[]>(0);
-    // Refs so the animation-completion callback can't race React state.
+    const [rotation, setRotation] = useState<number | number[]>(confirmedResult === "TAILS" ? 180 : 0);
+    // Guard animation completion and duplicate clicks before React renders.
     const tossingRef = useRef(false);
-    const pendingOutcomeRef = useRef<TossResult>(null);
+    const savingRef = useRef(false);
+    const pendingOutcomeRef = useRef(confirmedResult);
+    const busy = saving || tossing;
+    const canFlip = !busy && (!sharedToss || (!confirmedResult && Boolean(sharedToss.saveResult)));
 
-    const currentRotation = Array.isArray(rotation) ? rotation[rotation.length - 1] : rotation;
-
-    // Reset state when modal opens
-    useEffect(() => {
-        if (open) {
-            tossingRef.current = false;
-            pendingOutcomeRef.current = null;
-            setTossing(false);
-            setResult(null);
-            setRotation(0);
-        }
-    }, [open]);
-
-    const doToss = useCallback(() => {
-        // Prevent multiple tosses while one is in progress
-        if (tossingRef.current) return;
-
-        const outcome: TossResult = Math.random() < 0.5 ? "HEADS" : "TAILS";
+    const revealOutcome = useCallback((outcome: TossResult) => {
+        pendingOutcomeRef.current = outcome;
+        const landingOffset = outcome === "TAILS" ? 180 : 0;
         if (reducedMotion) {
-            setRotation(outcome === "TAILS" ? 180 : 0);
+            setRotation(landingOffset);
             setResult(outcome);
             return;
         }
 
         // Spin for three seconds, then reveal the outcome once the coin lands.
-        const currentSpins = Math.floor(currentRotation / 360);
-        const nextTargetBase = (currentSpins + 16) * 360;
-        const nextRotation = nextTargetBase + (outcome === "TAILS" ? 180 : 0);
-
-        pendingOutcomeRef.current = outcome;
         tossingRef.current = true;
         setResult(null);
-        setRotation([currentRotation, nextRotation - 360, nextRotation]);
+        setRotation((previous) => {
+            const current = Array.isArray(previous) ? previous[previous.length - 1] : previous;
+            const next = (Math.floor(current / 360) + 16) * 360 + landingOffset;
+            return [current, next - 360, next];
+        });
         setTossing(true);
-    }, [currentRotation, reducedMotion]);
+    }, [reducedMotion]);
 
-    const handleClose = useCallback(() => {
-        if (tossing) return;
-        onClose();
-    }, [tossing, onClose]);
+    useEffect(() => {
+        if (confirmedResult && pendingOutcomeRef.current !== confirmedResult) {
+            revealOutcome(confirmedResult);
+        }
+    }, [confirmedResult, revealOutcome]);
+
+    const doToss = async () => {
+        if (!canFlip || tossingRef.current || savingRef.current) return;
+
+        const outcome = Math.random() < 0.5 ? "HEADS" : "TAILS";
+        if (!sharedToss) {
+            revealOutcome(outcome);
+        } else if (sharedToss.saveResult) {
+            savingRef.current = true;
+            setSaving(true);
+            setSaveError("");
+            try {
+                setSavedResult(await sharedToss.saveResult(outcome));
+            } catch {
+                setSaveError("Could not save the toss. Try again.");
+            } finally {
+                savingRef.current = false;
+                setSaving(false);
+            }
+        }
+    };
+
+    const handleClose = () => {
+        if (!tossingRef.current && !savingRef.current) onClose();
+    };
 
     return (
-        <Dialog open={open} onOpenChange={(isOpen) => {
-            if (!isOpen && tossing) return;
-            if (!isOpen) onClose();
+        <Dialog open onOpenChange={(isOpen) => {
+            if (!isOpen) handleClose();
         }}>
             <DialogContent
                 aria-describedby={undefined}
-                className={`border-0 bg-transparent shadow-none max-w-[360px] p-0 [&>button]:hidden ${matchup ? "overflow-y-auto rounded-[34px]" : "overflow-visible"}`}
-                onPointerDownOutside={(e) => {
-                    if (tossing) e.preventDefault();
-                }}
-                onEscapeKeyDown={(e) => {
-                    if (tossing) e.preventDefault();
-                }}
+                className="border-0 bg-transparent shadow-none max-w-[360px] p-0 overflow-visible [&>button]:hidden"
+                onPointerDownOutside={(event) => { if (busy) event.preventDefault(); }}
+                onEscapeKeyDown={(event) => { if (busy) event.preventDefault(); }}
             >
                 <DialogTitle className="sr-only">Coin Toss</DialogTitle>
                 <div className="relative">
                     <button
                         onClick={(e) => { e.stopPropagation(); handleClose(); }}
-                        disabled={tossing}
+                        disabled={busy}
                         aria-label="Close toss modal"
                         className="absolute top-3 right-3 z-20 size-11 rounded-full flex items-center justify-center bg-white/5 text-white/40 hover:text-white transition-colors cursor-pointer border-none"
                     >
@@ -98,9 +114,9 @@ export function TossModal({ open, onClose, matchup }: TossModalProps) {
 
                     <MeteorImpactBorder className="rounded-[34px] w-full">
                         <div
-                            onClick={doToss}
+                            onClick={() => void doToss()}
                             className={`w-full rounded-[32px] overflow-hidden shadow-2xl flex flex-col items-center
-                                        ${!tossing ? 'cursor-pointer' : 'cursor-default'}`}
+                                        ${canFlip ? 'cursor-pointer' : 'cursor-default'}`}
                             style={{ backgroundColor: "#0a0a0a" }}
                         >
                             {/* Title Section */}
@@ -108,7 +124,6 @@ export function TossModal({ open, onClose, matchup }: TossModalProps) {
                                 <h2 className="text-[10px] tracking-[0.3em] uppercase text-primary font-bold mb-1">Play Turf</h2>
                                 <h1 className="text-2xl font-black tracking-widest uppercase text-white">Toss Time</h1>
                             </div>
-                            {matchup && <div className="mx-4 self-stretch" onClick={(event) => event.stopPropagation()}>{matchup}</div>}
 
                             {/* Coin Section */}
                             <div className="py-8 md:py-10 flex items-center justify-center perspective-1000">
@@ -159,7 +174,7 @@ export function TossModal({ open, onClose, matchup }: TossModalProps) {
                                         >
                                             {result}
                                         </motion.div>
-                                    ) : tossing ? (
+                                    ) : busy || (confirmedResult && !reducedMotion) ? (
                                         <motion.div
                                             key="flipping"
                                             initial={{ opacity: 0 }}
@@ -169,13 +184,13 @@ export function TossModal({ open, onClose, matchup }: TossModalProps) {
                                         >
                                             Flipping...
                                         </motion.div>
-                                    ) : (
+                                    ) : canFlip ? (
                                         <motion.button
                                             key="idle"
                                             type="button"
                                             onClick={(event) => {
                                                 event.stopPropagation();
-                                                doToss();
+                                                void doToss();
                                             }}
                                             initial={{ opacity: 0 }}
                                             animate={{ opacity: 1 }}
@@ -183,9 +198,16 @@ export function TossModal({ open, onClose, matchup }: TossModalProps) {
                                         >
                                             Click to flip
                                         </motion.button>
+                                    ) : (
+                                        <p key="waiting" className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/60">
+                                            Waiting for toss…
+                                        </p>
                                     )}
                                 </AnimatePresence>
                             </div>
+                            {saveError && !confirmedResult && (
+                                <p role="alert" className="px-4 pb-4 text-center text-sm text-white">{saveError}</p>
+                            )}
                         </div>
                     </MeteorImpactBorder>
                 </div>

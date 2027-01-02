@@ -1,4 +1,5 @@
 import { getSupabase } from '@/lib/supabase';
+import type { TossResult } from '@/home/TossTime';
 
 export type Room = {
   id: string;
@@ -15,6 +16,7 @@ export type Room = {
   presence_epoch?: number;
   status:
     'lobby' | 'live' | 'paused' | 'innings_break' | 'finished' | 'abandoned';
+  toss_result: TossResult | null;
   innings: number;
   runs: number;
   wickets: number;
