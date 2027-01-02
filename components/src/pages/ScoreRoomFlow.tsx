@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Link,
   Navigate,
@@ -50,6 +51,10 @@ import { LiveMatchSummary } from '@/scoreroom/LiveMatchSummary';
 import { InviteSharing } from '@/scoreroom/InviteSharing';
 import { copyInvite, rememberInviteJoin, takeInviteJoin } from '@/scoreroom/invitation';
 import { inviteCode, inviteLink } from '@/scoreroom/invitation.shared.mjs';
+import { defaultRoomName } from '@/scoreroom/room-name';
+import { usePassportRoster, type RosterPassport } from '@/scoreroom/passport-api';
+import { PassportHighlights, PlayerPassportSheet } from '@/scoreroom/PlayerPerformanceCard';
+import { PlayerAvatar } from '@/ui/PlayerAvatar';
 import { buildMatchProgress, chaseMetrics, formatOvers as fmtOvers, type InningsProgress } from '@/scoreroom/match-progress';
 import { WormChart } from '@/scoreroom/WormChart';
 import { savedTeam, teamCatalogue, type TeamChoice } from '@/cricket/team-catalogue';
@@ -71,13 +76,6 @@ const defaultTeamA = savedTeam('Cricket Titans');
 const defaultTeamB = savedTeam('Night Riders');
 const playerName = (players: RoomPlayer[], id: string | null) =>
   players.find((p) => p.id === id)?.display_name ?? 'Select player';
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .map((x) => x[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
 const message = (error: unknown) =>
   error instanceof Error ? error.message : 'Something went wrong';
 type RoomData = Awaited<ReturnType<typeof loadRoom>>;
@@ -173,16 +171,6 @@ function SignInLink({ from, onContinue }: { from?: string; onContinue?: () => vo
     >
       Sign in
     </Link>
-  );
-}
-function Avatar({ name }: { name: string }) {
-  return (
-    <span
-      aria-hidden
-      className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-sm font-black text-primary"
-    >
-      {initials(name)}
-    </span>
   );
 }
 function subscribeOnline(callback: () => void) {
@@ -573,7 +561,8 @@ export function CreateRoomWizard() {
   const { busy, error, run } = useAction();
   const online = useOnline();
   const [step, setStep] = useState(1);
-  const [name, setName] = useState('Friday Night Turf Clash');
+  const [customName, setCustomName] = useState<string | null>(null);
+  const name = customName ?? defaultRoomName();
   const [teamA, setTeamA] = useState(defaultTeamA);
   const [teamB, setTeamB] = useState(defaultTeamB);
   const [picking, setPicking] = useState<'a' | 'b'>('a');
@@ -587,7 +576,7 @@ export function CreateRoomWizard() {
   const create = async () => {
     if (!online || roomId) return;
     const id = await run('score_room_create', {
-      p_name: name,
+      p_name: customName ?? defaultRoomName(),
       p_team_a: teamA.name,
       p_team_b: teamB.name,
       p_team_size: teamSize,
@@ -659,7 +648,7 @@ export function CreateRoomWizard() {
                   className={`${input} mt-1`}
                   value={name}
                   maxLength={80}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => setCustomName(e.target.value)}
                 />
               </label>
               <label className="block text-sm font-bold">
@@ -936,17 +925,22 @@ function PlayerSelect({
   label,
   players,
   value,
+  passports,
   onChange,
 }: {
   label: string;
   players: RoomPlayer[];
   value: string;
+  passports?: Record<string, RosterPassport>;
   onChange: (value: string) => void;
 }) {
   const selectId = useId();
+  const selected = players.find((player) => player.id === value);
   return (
     <div className="text-sm font-bold">
       <label htmlFor={selectId}>{label}</label>
+      <div className="flex items-center gap-2">
+      {selected && <RosterAvatar player={selected} passport={passports?.[selected.id]} className="size-8" />}
       <select
         id={selectId}
         className={`${input} mt-1`}
@@ -960,12 +954,14 @@ function PlayerSelect({
           </option>
         ))}
       </select>
+      </div>
     </div>
   );
 }
 function SetupLineup({
   room,
   players,
+  passports,
   second,
   action,
   online = true,
@@ -973,6 +969,7 @@ function SetupLineup({
 }: {
   room: Room;
   players: RoomPlayer[];
+  passports?: Record<string, RosterPassport>;
   second?: boolean;
   action: ReturnType<typeof useAction>;
   online?: boolean;
@@ -1012,6 +1009,7 @@ function SetupLineup({
       <PlayerSelect
         label="Striker"
         players={batters}
+        passports={passports}
         value={striker}
         onChange={(next) => {
           setStriker(next);
@@ -1021,12 +1019,14 @@ function SetupLineup({
       <PlayerSelect
         label="Non-striker"
         players={batters.filter((p) => p.id !== striker)}
+        passports={passports}
         value={non}
         onChange={setNon}
       />
       <PlayerSelect
         label="Opening bowler"
         players={bowlers}
+        passports={passports}
         value={bowler}
         onChange={setBowler}
       />
@@ -1041,11 +1041,15 @@ function SetupLineup({
     </div>
   );
 }
+function RosterAvatar({ player, passport, className }: { player?: RoomPlayer; passport?: RosterPassport; className?: string }) {
+  if (!player) return null;
+  return <PlayerAvatar name={player.display_name} picture={passport?.picture} avatarId={passport?.avatar_id} guest={!player.user_id} className={className} />;
+}
 function PlayerStatus({ player, present }: { player: RoomPlayer; present: ReadonlySet<string> | null }) {
   return (
-    <span className="grid shrink-0 justify-items-end gap-0.5 text-xs">
-      <span key={String(player.ready)} className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-bold motion-safe:animate-scale-in ${player.ready ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
-        {player.ready && <Check aria-hidden className="size-3.5" />}
+    <span className="grid w-[66px] shrink-0 justify-items-end gap-0.5 whitespace-nowrap text-[10px] leading-3 sm:w-[78px] sm:text-xs sm:leading-4">
+      <span key={String(player.ready)} className={`inline-flex items-center gap-1 rounded-full px-1.5 py-1 font-bold motion-safe:animate-scale-in ${player.ready ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+        {player.ready && <Check aria-hidden className="hidden size-3 sm:block" />}
         {player.ready ? 'Ready' : 'Not Ready'}
       </span>
       {player.user_id && present && (
@@ -1064,8 +1068,11 @@ function LobbyRoster({
   room,
   userId,
   present,
+  passports,
+  managementColumn,
   manage,
   onManage,
+  onPassport,
 }: {
   title: string;
   team: TeamChoice;
@@ -1073,8 +1080,11 @@ function LobbyRoster({
   room: Room;
   userId: string | null;
   present: ReadonlySet<string> | null;
+  passports?: Record<string, RosterPassport>;
+  managementColumn: boolean;
   manage: (player: RoomPlayer) => boolean;
   onManage: (player: RoomPlayer, trigger: HTMLButtonElement) => void;
+  onPassport: (player: RoomPlayer, trigger: HTMLButtonElement) => void;
 }) {
   const openSlots = Math.max(0, room.team_size - players.length);
   return (
@@ -1085,29 +1095,51 @@ function LobbyRoster({
           {players.length}/{room.team_size} joined
         </span>
       </div>
-      <ul className="space-y-1.5 p-2.5 sm:p-3">
-        {players.map((player) => (
-          <li key={player.id} className="flex min-h-14 items-center gap-2 rounded-xl border border-border bg-panel-3 px-2.5 py-1.5 motion-safe:animate-fade-in sm:gap-3">
-            <Avatar name={player.display_name} />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold [overflow-wrap:anywhere]">
-                {player.display_name}{player.user_id && player.user_id === userId ? ' (you)' : ''}
-              </p>
-              {player.user_id === room.host_id ? (
-                <span className="flex items-center gap-1 text-xs font-bold text-primary"><Crown aria-hidden className="size-3.5" /> Host</span>
-              ) : (
-                <span className="text-xs text-muted-foreground">{player.is_captain ? 'Captain' : player.user_id ? 'Player' : 'Guest'}</span>
-              )}
-              {player.user_id === room.host_id && player.is_captain && <span className="text-xs text-muted-foreground">Captain</span>}
-            </div>
+      <ul className="space-y-1.5 p-2.5 [container-type:inline-size] sm:p-3">
+        {players.map((player) => {
+          const passport = passports?.[player.id];
+          const isHost = player.user_id === room.host_id;
+          const hasCareer = Boolean(passport?.stats?.matches);
+          return (
+          <li key={player.id} className="flex min-h-14 items-center gap-1 rounded-xl border border-border bg-panel-3 px-1.5 py-1 motion-safe:animate-fade-in sm:gap-2 sm:px-2.5">
+            <button type="button" aria-haspopup="dialog" aria-label={`Open Player Passport for ${player.display_name}`}
+              onClick={(event) => onPassport(player, event.currentTarget)}
+              className="grid min-h-11 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1.5 rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:gap-x-2 [@container(max-width:340px)]:grid-cols-[auto_minmax(0,1fr)]">
+              <span className="[@container(max-width:340px)]:row-span-2">
+                <RosterAvatar player={player} passport={passport} className="sm:size-10" />
+              </span>
+              <span className="min-w-0">
+                  <span className="block truncate text-xs font-bold leading-4 sm:text-sm sm:leading-4" title={player.display_name}>
+                    {player.display_name}{player.user_id && player.user_id === userId ? ' (you)' : ''}
+                  </span>
+                  <span className="flex min-w-0 items-center gap-1 text-[10px] leading-3 sm:text-xs sm:leading-3">
+                    {(isHost || player.is_captain) && (
+                      <span className="flex shrink-0 items-center gap-1 text-[9px] font-bold leading-3 text-primary sm:text-[10px]">
+                        <Crown aria-hidden className="hidden size-3 shrink-0 min-[370px]:block" />
+                        <span>{isHost ? 'Host' : 'Captain'}</span>
+                        {isHost && player.is_captain && <span>Captain</span>}
+                      </span>
+                    )}
+                    <span className="truncate text-muted-foreground" title={passport?.role}>
+                      {passport?.role ?? (player.user_id ? 'Player' : 'Guest')}
+                    </span>
+                  </span>
+              </span>
+              <span className="grid w-[90px] shrink-0 place-items-center text-center sm:w-[104px] [@container(max-width:340px)]:col-start-2 [@container(max-width:340px)]:w-auto [@container(max-width:340px)]:place-items-start">
+                {hasCareer && passport?.stats ? <PassportHighlights stats={passport.stats} />
+                  : passport?.visible ? <span className="rounded bg-primary/10 px-1 py-0.5 text-[9px] font-bold text-primary sm:text-[10px]">Debut Player</span>
+                  : <span className="text-xs text-muted-foreground" aria-label="Career stats unavailable">—</span>}
+              </span>
+            </button>
             <PlayerStatus player={player} present={present} />
-            {manage(player) && (
-              <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Manage ${player.display_name}`} onClick={(event) => onManage(player, event.currentTarget)}>
+            {manage(player) ? (
+              <Button type="button" variant="ghost" size="icon" className="h-11 w-8 shrink-0 sm:w-10" aria-label={`Manage ${player.display_name}`} onClick={(event) => onManage(player, event.currentTarget)}>
                 <Ellipsis aria-hidden />
               </Button>
-            )}
+            ) : managementColumn && <span aria-hidden className="w-8 shrink-0 sm:w-10" />}
           </li>
-        ))}
+          );
+        })}
         {Array.from({ length: openSlots }, (_, index) => (
           <li key={index} className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-border bg-background/50 px-3 text-xs text-muted-foreground">
             <Users aria-hidden className="size-4 shrink-0" /> Open slot
@@ -1310,6 +1342,9 @@ export function MultiplayerLobby() {
   const guestRequest = useRef('');
   const [managedId, setManagedId] = useState<string | null>(null);
   const manageTrigger = useRef<HTMLButtonElement | null>(null);
+  const [passportId, setPassportId] = useState<string | null>(null);
+  const passportTrigger = useRef<HTMLButtonElement | null>(null);
+  const passports = usePassportRoster(userId, data?.room.id, data?.players, true).data;
   const me = data?.players.find((player) => player.user_id === userId);
   const multiplayer = data?.players.some((player) => player.is_captain !== undefined);
   const present = useRoomPresence(multiplayer ? data?.room.id : undefined, data?.room.presence_epoch ?? 0, me?.id ?? null, online, refresh);
@@ -1354,6 +1389,7 @@ export function MultiplayerLobby() {
   const destination = guestTeam || (available[0] ? 1 : 2);
   const canStart = playersA.length >= 2 && playersB.length >= 2;
   const canManage = (player: RoomPlayer) => Boolean(multiplayer && (isHost || (me?.is_captain && !player.user_id && player.team === me.team)));
+  const managementColumn = players.some((player) => player.team > 0 && canManage(player));
   const managed = players.find((player) => player.id === managedId && canManage(player));
   const openManage = (player: RoomPlayer, trigger: HTMLButtonElement) => {
     manageTrigger.current = trigger;
@@ -1468,7 +1504,7 @@ export function MultiplayerLobby() {
                 </DialogTrigger>
                 <DialogContent aria-describedby={undefined} className={lobbyDialog}>
                   <DialogTitle className="pr-10">Start Match</DialogTitle>
-                  <SetupLineup room={room} players={players} action={action} online={online} onStarted={() => navigate('/score-room/' + room.id + '/live', { replace: true })} />
+                  <SetupLineup room={room} players={players} passports={passports} action={action} online={online} onStarted={() => navigate('/score-room/' + room.id + '/live', { replace: true })} />
                 </DialogContent>
               </Dialog>
             </div>
@@ -1509,9 +1545,15 @@ export function MultiplayerLobby() {
           </section>
         )}
         <div className="grid min-w-0 gap-4 min-[660px]:grid-cols-2 sm:gap-5">
-          <LobbyRoster title="Team A roster" team={teamA} players={playersA} room={room} userId={userId} present={present} manage={canManage} onManage={openManage} />
-          <LobbyRoster title="Team B roster" team={teamB} players={playersB} room={room} userId={userId} present={present} manage={canManage} onManage={openManage} />
+          {([['A', teamA, playersA], ['B', teamB, playersB]] as const).map(([side, team, roster]) => (
+            <LobbyRoster key={side} title={`Team ${side} roster`} team={team} players={roster} room={room}
+              userId={userId} present={present} passports={passports} managementColumn={managementColumn} manage={canManage} onManage={openManage}
+              onPassport={(player, trigger) => { passportTrigger.current = trigger; setPassportId(player.id); }} />
+          ))}
         </div>
+        <PlayerPassportSheet player={players.find((player) => player.id === passportId && player.team > 0)}
+          roomId={room.id} viewer={userId} identity={passportId ? passports?.[passportId] : undefined}
+          trigger={passportTrigger.current} onClose={() => setPassportId(null)} />
         {multiplayer && isHost && spectators > 0 && (
           <section aria-label="Spectators" className={card}>
             <h2 className="font-bold">Spectators</h2>
@@ -1588,7 +1630,7 @@ function deriveStats(
     const bowl = stats.get(d.bowler_id);
     if (bat) {
       bat.runs += d.bat_runs;
-      if (d.legal) bat.balls++;
+      if (d.kind !== 'wide') bat.balls++;
       if (d.bat_runs === 4) bat.fours++;
       if (d.bat_runs === 6) bat.sixes++;
     }
@@ -1722,7 +1764,8 @@ export function LiveCricketScoreboard() {
   const { data, error, connection, online, userId, refresh, loading } = useRoom(id);
   const action = useAction(refresh);
   const { busy, error: actionError, run } = action;
-  const [tab, setTab] = useState<Tab>('Live');
+  const [search] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(search.get('tab') === 'scorecard' ? 'Scorecard' : 'Live');
   const [sheet, setSheet] = useState<
     'wide' | 'no_ball' | 'bye' | 'leg_bye' | 'wicket' | 'undo' | null
   >(null);
@@ -1733,6 +1776,7 @@ export function LiveCricketScoreboard() {
   const [incoming, setIncoming] = useState('');
   const [bowler, setBowler] = useState('');
   const [newScorer, setNewScorer] = useState('');
+  const queryClient = useQueryClient();
   useSeo({
     title: 'Live Score | ' + appName,
     description: 'Live cricket scorecard.',
@@ -1741,6 +1785,16 @@ export function LiveCricketScoreboard() {
   });
   const room = data?.room;
   const players = data?.players ?? [];
+  const passports = usePassportRoster(userId, room?.id, data?.players, false).data;
+  const previousStatus = useRef<Room['status']>();
+  useEffect(() => {
+    const status = room?.status;
+    if (status === 'finished' || previousStatus.current === 'finished') {
+      void queryClient.invalidateQueries({ queryKey: ['player-passport'] });
+      void queryClient.invalidateQueries({ queryKey: ['passport-roster'] });
+    }
+    previousStatus.current = status;
+  }, [queryClient, room?.status, room?.version]);
   const multiplayer = players.some((player) => player.is_captain !== undefined);
   const present = useRoomPresence(multiplayer ? room?.id : undefined, room?.presence_epoch ?? 0, players.find((player) => player.user_id === userId)?.id ?? null, online, refresh);
   const deliveries = useMemo(() => data?.deliveries ?? [], [data]);
@@ -1915,7 +1969,7 @@ export function LiveCricketScoreboard() {
                           const batting = inningsStats.get(player.id);
                           return (
                             <tr key={player.id} className="border-b border-border">
-                              <th scope="row" className="px-2 py-2 text-left font-semibold [overflow-wrap:anywhere]">{player.display_name}{batting?.outs ? ' · out' : ''}</th>
+                              <th scope="row" className="px-2 py-2 text-left font-semibold [overflow-wrap:anywhere]"><span className="flex items-center gap-1.5"><RosterAvatar player={player} passport={passports?.[player.id]} className="size-6" /><span>{player.display_name}{batting?.outs ? ' · out' : ''}</span></span></th>
                               <td className="pr-1 text-right font-bold tabular-nums">{batting?.runs ?? 0}</td>
                               <td className="pr-1 text-right tabular-nums">{batting?.balls ?? 0}</td>
                               <td className="pr-1 text-right tabular-nums">{batting?.fours ?? 0}</td>
@@ -1938,7 +1992,7 @@ export function LiveCricketScoreboard() {
                           const bowling = inningsStats.get(player.id);
                           return (
                             <tr key={player.id} className="border-b border-border">
-                              <th scope="row" className="px-2 py-2 text-left font-semibold [overflow-wrap:anywhere]">{player.display_name}</th>
+                              <th scope="row" className="px-2 py-2 text-left font-semibold [overflow-wrap:anywhere]"><span className="flex items-center gap-1.5"><RosterAvatar player={player} passport={passports?.[player.id]} className="size-6" /><span>{player.display_name}</span></span></th>
                               <td className="pr-1 text-right tabular-nums">{fmtOvers(bowling?.bowlerBalls ?? 0)}</td>
                               <td className="pr-1 text-right tabular-nums">{bowling?.bowlerRuns ?? 0}</td>
                               <td className="pr-1 text-right font-bold tabular-nums">{bowling?.bowlerWickets ?? 0}</td>
@@ -1965,9 +2019,9 @@ export function LiveCricketScoreboard() {
                         key={p.id}
                         className="flex items-center justify-between gap-2 border-t border-border py-2 text-sm"
                       >
-                        <span className="min-w-0 [overflow-wrap:anywhere]">
-                          {p.display_name}
-                          {p.is_captain && <span className="ml-1 text-xs font-bold text-primary">Captain</span>}
+                        <span className="flex min-w-0 items-center gap-2 [overflow-wrap:anywhere]">
+                          <RosterAvatar player={p} passport={passports?.[p.id]} className="size-7" />
+                          <span>{p.display_name}{p.is_captain && <span className="ml-1 text-xs font-bold text-primary">Captain</span>}</span>
                         </span>
                         <PlayerStatus player={p} present={present} />
                       </div>
@@ -2020,6 +2074,7 @@ export function LiveCricketScoreboard() {
             <SetupLineup
               room={room}
               players={players}
+              passports={passports}
               second
               action={action}
               online={online}
@@ -2051,6 +2106,7 @@ export function LiveCricketScoreboard() {
               <p className="text-xs">Choose a different bowler to continue.</p>
               <PlayerSelect
                 label="Next bowler"
+                passports={passports}
                 players={players.filter(
                   (p) => p.team === bowlingTeam && p.id !== room.bowler_id,
                 )}
@@ -2081,6 +2137,7 @@ export function LiveCricketScoreboard() {
                   const batting = stats.get(playerId);
                   return (
                     <div key={playerId} className={`flex items-center gap-2 rounded-lg px-2.5 py-2 ${playerId === room.striker_id ? 'bg-primary/10' : 'bg-panel/65'}`}>
+                      <RosterAvatar player={players.find((player) => player.id === playerId)} passport={passports?.[playerId]} className="size-7" />
                       <span className="min-w-0 flex-1 text-sm font-bold [overflow-wrap:anywhere]">
                         {playerName(players, playerId)}
                         {playerId === room.striker_id && <span className="ml-1.5 text-xs font-semibold text-primary">On strike</span>}
@@ -2093,7 +2150,7 @@ export function LiveCricketScoreboard() {
               {room.bowler_id && (
                 <div className="mt-3 border-t border-border pt-3">
                   <h3 className="text-xs font-bold text-muted-foreground">Bowler</h3>
-                  <p className="text-sm font-bold [overflow-wrap:anywhere]">{playerName(players, room.bowler_id)}</p>
+                  <p className="flex items-center gap-2 text-sm font-bold [overflow-wrap:anywhere]"><RosterAvatar player={players.find((player) => player.id === room.bowler_id)} passport={passports?.[room.bowler_id]} className="size-7" />{playerName(players, room.bowler_id)}</p>
                   <p className="mt-1 text-xs font-semibold tabular-nums text-muted-foreground">
                     {fmtOvers(bowlerStats?.bowlerBalls ?? 0)} ov · {bowlerStats?.bowlerRuns ?? 0} {bowlerStats?.bowlerRuns === 1 ? 'run' : 'runs'} · {bowlerStats?.bowlerWickets ?? 0} {bowlerStats?.bowlerWickets === 1 ? 'wicket' : 'wickets'}
                   </p>

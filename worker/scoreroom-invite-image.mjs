@@ -3,6 +3,7 @@ import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import wasm from "@resvg/resvg-wasm/index_bg.wasm";
 import { savedTeam } from "../components/src/cricket/team-catalogue.ts";
 import { inviteImageSize } from "../components/src/scoreroom/invitation.shared.mjs";
+import { passportRate } from "../components/src/scoreroom/passport-format.shared.mjs";
 
 const fontFamily = "Barlow Condensed";
 let wasmReady;
@@ -108,26 +109,34 @@ function invitationSvg(invite, brand, crestA, crestB) {
   </svg>`;
 }
 
-export async function renderScoreRoomImage(invite, fetchAsset) {
-  // The Worker resolves visibility again before consulting this cache.
-  const key = JSON.stringify(invite.match);
-  const cached = renderedInvites.get(key);
-  if (cached) return cached;
+function initializeRenderer() {
   wasmReady ??= initWasm(wasm).catch((error) => {
     wasmReady = undefined;
     throw error;
   });
+  return wasmReady;
+}
+
+export async function renderScoreRoomImage(invite, fetchAsset) {
+  // The Worker resolves visibility again before consulting this cache.
+  const key = "invite:" + JSON.stringify(invite.match);
+  const cached = renderedInvites.get(key);
+  if (cached) return cached;
   const teamCrest = async (name) => {
     const path = savedTeam(name).identity?.logo;
     return path ? assetBytes(fetchAsset, path).then(pngSource).catch(() => null) : null;
   };
   const [{ font, brand }, , crestA, crestB] = await Promise.all([
     loadBranding(fetchAsset),
-    wasmReady,
+    initializeRenderer(),
     invite.match && teamCrest(invite.match.teamA),
     invite.match && teamCrest(invite.match.teamB),
   ]);
-  const drawing = new Resvg(invitationSvg(invite, brand, crestA, crestB), {
+  return drawPng(key, invitationSvg(invite, brand, crestA, crestB), font);
+}
+
+function drawPng(key, svg, font) {
+  const drawing = new Resvg(svg, {
     font: { fontBuffers: [font], defaultFontFamily: fontFamily },
   });
   try {
@@ -143,4 +152,70 @@ export async function renderScoreRoomImage(invite, fetchAsset) {
   } finally {
     drawing.free();
   }
+}
+
+async function googlePhoto(picture) {
+  if (!picture || !/^https:\/\/lh\d+\.googleusercontent\.com\/[^\s]+$/.test(picture)) return null;
+  try {
+    const response = await fetch(picture, {
+      headers: { Accept: "image/jpeg, image/png" }, redirect: "error", signal: AbortSignal.timeout(1500),
+    });
+    const mime = response.headers.get("Content-Type");
+    if (!response.ok || !["image/jpeg", "image/png"].includes(mime) || !response.body) return null;
+    const reader = response.body.getReader();
+    const chunks = [];
+    let length = 0;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        length += value.byteLength;
+        if (length > 512 * 1024) return null;
+        chunks.push(value);
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
+    return `data:${mime};base64,${Buffer.concat(chunks, length).toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
+export async function renderPassportImage(player, fetchAsset) {
+  const key = "passport:" + JSON.stringify(player);
+  const cached = renderedInvites.get(key);
+  if (cached) return cached;
+  const [{ font, brand }, , photo] = await Promise.all([
+    loadBranding(fetchAsset), initializeRenderer(), googlePhoto(player?.picture),
+  ]);
+  const stats = player?.stats;
+  const metrics = [
+    ["MATCHES", stats?.matches], ["RUNS", stats?.runs],
+    ["STRIKE RATE", stats && passportRate(stats.runs, stats.balls, 100)], ["WICKETS", stats?.wickets],
+  ];
+  const image = photo || brand;
+  const width = inviteImageSize.width;
+  const height = inviteImageSize.height;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+    <defs><linearGradient id="panel" x2="1" y2="1"><stop stop-color="#091617"/><stop offset="1" stop-color="#153b3b"/></linearGradient>
+      <clipPath id="photo"><circle cx="936" cy="239" r="140"/></clipPath></defs>
+    <rect width="${width}" height="${height}" fill="url(#panel)"/>
+    <path d="M800 0 L495 630 M825 0 L520 630 M1190 0 L890 630" stroke="#346965" stroke-width="2"/>
+    <rect x="26" y="26" width="1148" height="578" rx="27" fill="none" stroke="#36736d" stroke-width="2"/>
+    <circle cx="936" cy="239" r="156" fill="#102829" stroke="#70c6aa" stroke-width="2"/>
+    ${image ? `<image x="796" y="99" width="280" height="280" href="${image}" clip-path="url(#photo)"/>` : ""}
+    <g font-family="${fontFamily}" font-weight="bold">
+      ${label("PLAYTURF  /  PLAYER PASSPORT", 68, 111, { size: 32, color: "#83f3c5", spacing: 2 })}
+      ${lines(player?.name || "Player Passport", 29).map((line, index) => label(line, 68, 219 + index * 66, { size: 72, maxWidth: 686 })).join("")}
+      ${label(player ? (player.role || "Player") : "PlayTurf Cricket", 68, 352, { size: 34, color: "#a8c9c6" })}
+      ${metrics.map(([name, value], index) => {
+        const x = 68 + index * 272;
+        return `<rect x="${x}" y="431" width="250" height="118" rx="16" fill="#0b2224" stroke="#3b7e76"/>
+          ${label(name, x + 22, 468, { size: 22, color: "#a8c9c6", spacing: 1 })}
+          ${label(String(value ?? "—"), x + 22, 525, { size: 48, color: "#83f3c5" })}`;
+      }).join("")}
+    </g>
+  </svg>`;
+  return drawPng(key, svg, font);
 }

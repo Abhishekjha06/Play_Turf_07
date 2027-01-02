@@ -17,6 +17,10 @@ vi.mock("@/scoreroom/api", () => ({
 vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user: { user_id: "member" }, loading: false }) }));
 vi.mock("@/luxury/LuxuryThemeProvider", () => ({ useLuxuryTheme: () => ({ isDark: false, setTheme: vi.fn() }) }));
 vi.mock("@/hooks/use-seo", () => ({ useSeo: vi.fn() }));
+vi.mock("@/scoreroom/passport-api", () => ({
+  usePassportRoster: () => ({ data: undefined }),
+  usePassport: () => ({ isPending: false }),
+}));
 
 it("coalesces live changes, refreshes on reconnect and aborts work on exit", async () => {
   vi.useFakeTimers();

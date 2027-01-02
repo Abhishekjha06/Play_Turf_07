@@ -16,7 +16,7 @@
     "html_handling": "none",
     // The Worker serves the SPA for recognized routes and returns real 404s.
     "not_found_handling": "none",
-    "run_worker_first": ["/", "/index.html", "/sitemap.xml", "/sitemaps/*", "/api", "/api/*", "/score-room/join", "/score-room/join/", "/score-room/invite-image.png"]
+    "run_worker_first": ["/", "/index.html", "/sitemap.xml", "/sitemaps/*", "/api", "/api/*", "/score-room/join", "/score-room/join/", "/score-room/invite-image.png", "/player-passport/*"]
   },
   "rules": [
     { "type": "Text", "globs": ["**/welcome.html", "**/public/_headers"], "fallthrough": true }

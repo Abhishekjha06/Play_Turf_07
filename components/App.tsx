@@ -19,6 +19,7 @@ const CreateRoomWizard = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({
 const JoinRoom = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({ default: m.JoinRoom })));
 const MultiplayerLobby = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({ default: m.MultiplayerLobby })));
 const LiveCricketScoreboard = lazy(() => import("@/pages/ScoreRoomFlow").then(m => ({ default: m.LiveCricketScoreboard })));
+const PlayerPassport = lazy(() => import("@/pages/PlayerPassport"));
 const TurfDetail = lazy(() => import("@/pages/TurfDetail"));
 const Booking = lazy(() => import("@/pages/Booking"));
 const BookingDetail = lazy(() => import("@/pages/BookingDetail"));
@@ -163,6 +164,8 @@ export default function App() {
                       <Route path="/auth/callback" element={<AuthCallbackRoute />} />
                       <Route path="/auth/accept-terms" element={<AcceptTerms />} />
                       <Route path="/more" element={<More />} />
+                      <Route path="/account/player-passport" element={<PlayerPassport />} />
+                      <Route path="/player-passport/:shareId" element={<PlayerPassport />} />
                       <Route path="/score-room" element={<ScoreRoomHome />} />
                       <Route path="/score-room/create" element={<CreateRoomWizard />} />
                       <Route path="/score-room/join" element={<JoinRoom />} />

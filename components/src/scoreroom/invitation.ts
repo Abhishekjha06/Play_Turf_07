@@ -22,11 +22,25 @@ export function takeInviteJoin(code: string): PendingJoin | null {
   }
 }
 
-export async function copyInvite(value: string, confirmation: string) {
+export async function copyInvite(value: string, confirmation: string, failure = 'Clipboard unavailable. Share the room code instead.') {
   try {
     await navigator.clipboard.writeText(value);
     toast.success(confirmation);
   } catch {
-    toast.error('Clipboard unavailable. Share the room code instead.');
+    toast.error(failure);
+  }
+}
+
+export function whatsappLink(text: string, url: string) {
+  return `https://wa.me/?${new URLSearchParams({ text: text + '\n' + url })}`;
+}
+
+export async function nativeShareLink(data: { title: string; text: string; url: string }, confirmation = 'Link copied') {
+  try {
+    await navigator.share(data);
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'AbortError')) {
+      await copyInvite(data.url, confirmation, 'Clipboard unavailable.');
+    }
   }
 }

@@ -2,15 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link2, MessageCircle, Share2 } from 'lucide-react';
 import { Button } from '@/ui/button';
 import { describeInvitation, inviteUrl } from './invitation.shared.mjs';
-import { copyInvite } from './invitation';
+import { copyInvite, nativeShareLink, whatsappLink } from './invitation';
 import type { Room } from './api';
 
 export function InviteSharing({ room }: { room: Room }) {
   const url = inviteUrl(window.location.origin, room.code).href;
   const invite = describeInvitation(room);
   const [qr, setQr] = useState('');
-  const whatsapp = new URL('https://wa.me/');
-  whatsapp.searchParams.set('text', invite.message + '\n' + url);
 
   useEffect(() => {
     let active = true;
@@ -22,13 +20,7 @@ export function InviteSharing({ room }: { room: Room }) {
   }, [url]);
 
   const copyLink = () => copyInvite(url, 'Invite link copied');
-  const share = async () => {
-    try {
-      await navigator.share({ title: invite.title, text: invite.message, url });
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'AbortError')) await copyLink();
-    }
-  };
+  const share = () => nativeShareLink({ title: invite.title, text: invite.message, url }, 'Invite link copied');
 
   return (
     <div className="space-y-3">
@@ -38,7 +30,7 @@ export function InviteSharing({ room }: { room: Room }) {
           <Button type="button" onClick={() => void share()}><Share2 aria-hidden /> Share invite</Button>
         )}
         <Button asChild variant="outline">
-          <a href={whatsapp.href} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden /> WhatsApp</a>
+          <a href={whatsappLink(invite.message, url)} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden /> WhatsApp</a>
         </Button>
         <Button type="button" variant="outline" onClick={() => void copyLink()}><Link2 aria-hidden /> Copy link</Button>
       </div>

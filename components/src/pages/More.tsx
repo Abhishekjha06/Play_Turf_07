@@ -5,6 +5,7 @@ import { AppHeader } from "@/layout/AppHeader";
 import { BottomNav } from "@/layout/BottomNav";
 import { useAuth } from "@/hooks/use-auth";
 import { signOut } from "@/lib/auth";
+import { PlayerAvatar } from "@/ui/PlayerAvatar";
 
 import {
   LogOut,
@@ -28,6 +29,7 @@ const More = () => {
   const { user } = useAuth();
 
   const menuItems = [
+    { label: "Player Passport", icon: Activity, to: "/account/player-passport" },
     ...(user ? [{ label: "Email address", icon: UserCircle2, to: "/account/email" }] : []),
     ...(user ? [{ label: "Verify phone number", icon: UserCircle2, to: "/account/phone" }] : []),
     { label: "Choose Avatar", icon: Smile, to: "/avatar" },
@@ -55,13 +57,7 @@ const More = () => {
       {/* ── Profile card ─────────────────────────────────────────── */}
       <section className="px-4 mt-4">
         <div className="card-panel rounded-3xl p-4 flex items-center gap-3">
-          <div className="h-14 w-14 rounded-full bg-gradient-neon text-primary-foreground grid place-items-center font-bold text-xl">
-            {user ? (
-              (user.name[0] ?? "U").toUpperCase()
-            ) : (
-              <UserCircle2 className="h-6 w-6" />
-            )}
-          </div>
+          <PlayerAvatar name={user?.name ?? "Guest"} picture={user?.picture} avatarId={user?.avatar_id} className="size-14" />
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-sm">{user?.name ?? "Guest"}</p>
             <p className="text-xs text-muted2 truncate">

@@ -27,6 +27,9 @@ const viewer = '00000000-0000-4000-8000-000000000002';
 const spectator = '00000000-0000-4000-8000-000000000003';
 const id = '00000000-0000-4000-8000-000000000004';
 const temporaryPlayer = '00000000-0000-4000-8000-000000000005';
+const hostPicture = 'https://lh3.googleusercontent.com/fixture';
+const hostCareer = { matches: 1, runs: 64, balls: 40, wickets: 2, innings: 1, not_outs: 1, highest: 64,
+  highest_not_out: true, bowling_innings: 1, legal_balls: 24, conceded: 19, best_wickets: 2, best_conceded: 19 };
 const calls = [];
 const pageErrors = [];
 const room = {
@@ -98,6 +101,10 @@ async function open(account, { signedIn = true } = {}) {
     id: account, aud: 'authenticated', role: 'authenticated',
     user_metadata: { name: account === host ? 'Host' : account === viewer ? 'Viewer' : account === temporaryPlayer ? 'Temporary' : 'Spectator' },
   };
+  await context.route(hostPicture, (route) => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="#148374"/></svg>',
+  }));
   if (account && signedIn) {
     await context.addInitScript((session) => {
       localStorage.setItem('playturf.auth', JSON.stringify(session));
@@ -169,6 +176,21 @@ async function open(account, { signedIn = true } = {}) {
         if (unavailableSnapshots.has(account)) return respond({ message: 'Temporary failure' }, 503);
         if (!canReadRoom(account)) return respond(null);
         return respond({ room, players, deliveries, blocked_players: account === host ? [...blocked.values()] : [] });
+      case 'score_passport_room':
+        assert.ok(account && args.p_room === id);
+        return respond(Object.fromEntries(players.filter((player) => player.team > 0 && player.user_id).map((player) => [
+          player.id, {
+            visible: true, role: player.user_id === host ? 'Wicketkeeper-Batter' : 'All-rounder',
+            picture: player.user_id === host ? hostPicture : null,
+            stats: args.p_highlights && player.user_id === host ? hostCareer : null,
+          },
+        ])));
+      case 'score_passport_detail':
+        if (!args.p_player) return respond({ name: 'Host', role: 'Wicketkeeper-Batter', stats: hostCareer, player_id: host, history: [] });
+        assert.equal(args.p_room, id);
+        return respond(args.p_player === 'host-player'
+          ? { name: 'Host', role: 'Wicketkeeper-Batter', picture: hostPicture, stats: hostCareer }
+          : { name: 'Viewer', role: 'All-rounder', stats: null });
       case 'score_room_join':
         assert.ok(account && args.p_code === room.code);
         if (blocked.has(account)) return respond({ message: 'You are blocked from this room' }, 400);
@@ -366,6 +388,9 @@ try {
   const scorer = await open(host);
   await goto(scorer, '/score-room/create/');
   await scorer.getByRole('button', { name: 'Configure match' }).click();
+  const roomNameField = scorer.getByLabel('Room name', { exact: true });
+  const defaultNamePattern = /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (Morning|Afternoon|Evening|Night) Clash$/;
+  assert.match(await roomNameField.inputValue(), defaultNamePattern);
   const teamAGrid = scorer.getByRole('group', { name: 'Team A catalogue' });
   const teamBGrid = scorer.getByRole('group', { name: 'Team B catalogue' });
   assert.equal(await teamAGrid.getByRole('button').count(), 17);
@@ -396,6 +421,8 @@ try {
   }
   await doubleSubmit(scorer.getByRole('button', { name: 'Create & invite' }));
   await scorer.getByRole('heading', { name: 'Invite your squad' }).waitFor();
+  const matchName = room.name;
+  assert.match(matchName, defaultNamePattern);
   await scorer.getByAltText('Scan to open the room invite').waitFor();
   await scorer.getByRole('button', { name: 'Copy link' }).click();
   const inviteLink = origin + '/score-room/join/?code=ABC123';
@@ -405,7 +432,29 @@ try {
   assert.match(publicWhatsApp.searchParams.get('text'), /Boundary Breakers vs Cricket COMMANDERS.*6v6/);
   assert.ok(publicWhatsApp.searchParams.get('text').endsWith(inviteLink));
   await scorer.getByRole('button', { name: 'Enter lobby' }).click();
+  await scorer.getByRole('heading', { name: matchName, exact: true }).waitFor();
   await scorer.getByText('Live sync', { exact: true }).waitFor();
+  const hostRow = playerRow(scorer, 'A', 'Host (you)');
+  await hostRow.getByText('160.00', { exact: true }).waitFor();
+  assert.equal(await hostRow.getByText('64', { exact: true }).count(), 1);
+  assert.equal(await hostRow.getByText('2', { exact: true }).count(), 1);
+  assert.equal(await hostRow.locator('img').getAttribute('src'), hostPicture);
+  const hostPassport = hostRow.getByRole('button', { name: 'Open Player Passport for Host' });
+  await hostPassport.click();
+  const passportSheet = scorer.getByRole('dialog', { name: 'Player Passport' });
+  await passportSheet.getByRole('heading', { name: 'Career batting' }).waitFor();
+  await passportSheet.getByRole('heading', { name: 'Career bowling' }).waitFor();
+  await passportSheet.getByRole('heading', { name: 'Career fielding' }).waitFor();
+  await passportSheet.getByRole('button', { name: 'Close' }).click();
+  await passportSheet.waitFor({ state: 'hidden' });
+  assert.equal(await hostPassport.evaluate((button) => document.activeElement === button), true);
+  await scorer.setViewportSize({ width: 320, height: 700 });
+  await noOverflow(scorer);
+  const compactHeight = (await hostRow.boundingBox()).height;
+  assert.ok(compactHeight <= 64, `320px viewport roster row height: ${compactHeight}px`);
+  assert.ok(await hostRow.getByText('160.00', { exact: true }).evaluate((stat) => stat.scrollWidth <= stat.clientWidth));
+  await screenshot(scorer, 'passport-roster-320', true);
+  await scorer.setViewportSize(layouts['mobile-portrait']);
   await assertCrest(roster(scorer, 'A'), 'boundary_breakers');
   await assertCrest(roster(scorer, 'B'), 'cricket_commanders');
   assert.ok(await scorer.getByRole('button', { name: 'Start Match', exact: true }).isDisabled());
@@ -426,6 +475,7 @@ try {
   await participant.waitForURL('**/score-room/' + id);
   await participant.getByText('Live sync', { exact: true }).waitFor();
   await playerRow(scorer, 'B', 'Viewer').getByText('Not Ready', { exact: true }).waitFor();
+  await playerRow(scorer, 'B', 'Viewer').getByText('Debut Player', { exact: true }).waitFor();
   await playerRow(scorer, 'B', 'Viewer').getByText('Online', { exact: true }).waitFor();
   assert.equal(await participant.getByRole('button', { name: 'Start Match', exact: true }).count(), 0);
   assert.equal(await participant.getByRole('button', { name: 'Add Guest', exact: true }).count(), 0);
@@ -487,7 +537,8 @@ try {
   const privateWhatsApp = new URL(await privateInvite.getByRole('link', { name: 'WhatsApp' }).getAttribute('href'));
   const privateMessage = privateWhatsApp.searchParams.get('text');
   assert.match(privateMessage, /private cricket match/);
-  assert.doesNotMatch(privateMessage, /Boundary Breakers|Cricket Commanders|Friday Night|6v6/i);
+  assert.doesNotMatch(privateMessage, /Boundary Breakers|Cricket Commanders|6v6/i);
+  assert.ok(!privateMessage.includes(matchName));
   await privateInvite.getByRole('button', { name: 'Share invite' }).click();
   const nativeInvite = await scorer.evaluate(() => JSON.parse(sessionStorage.getItem('smoke-shared-invite')));
   assert.equal(nativeInvite.url, inviteLink);
@@ -791,9 +842,13 @@ try {
   await watcher.reload({ waitUntil: 'domcontentloaded' });
   await result.getByText(/won by/).waitFor();
   await goto(scorer, '/score-room');
-  const history = scorer.getByRole('link', { name: /Friday Night Turf Clash/ });
+  const history = scorer.getByRole('link', { name: matchName });
   await assertCrest(history, 'boundary_breakers');
   await assertCrest(history, 'cricket_commanders');
+  await goto(scorer, '/more');
+  await scorer.getByRole('link', { name: 'Player Passport' }).click();
+  await scorer.getByRole('heading', { name: 'Career batting' }).waitFor();
+  await scorer.getByRole('heading', { name: 'Match history' }).waitFor();
   const expectCalls = (name, count, account) => {
     const matching = calls.filter((call) => call.operation === 'score_room_' + name && (!account || call.account === account));
     assert.equal(matching.length, count, 'RPC count for ' + name);

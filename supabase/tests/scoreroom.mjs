@@ -14,7 +14,8 @@ await db.exec(`
   create role anon;
   create role authenticated;
   create schema auth;
-  create table auth.users (id uuid primary key);
+  create table auth.users (id uuid primary key, raw_user_meta_data jsonb, raw_app_meta_data jsonb);
+  create table public.profiles (id uuid primary key, full_name text, avatar_id text);
   create function auth.uid() returns uuid language sql stable as
     $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
   grant usage on schema auth to authenticated;
@@ -51,12 +52,14 @@ const host = randomUUID();
 const spectator = randomUUID();
 const player = randomUUID();
 const teammate = randomUUID();
-await db.query('insert into auth.users values ($1),($2),($3),($4)', [
+await db.query('insert into auth.users (id) values ($1),($2),($3),($4)', [
   host,
   spectator,
   player,
   teammate,
 ]);
+await db.query(`update auth.users set raw_user_meta_data='{"name":"Verified Host","picture":"https://lh3.googleusercontent.com/example"}',
+  raw_app_meta_data='{"provider":"google"}' where id=$1`, [host]);
 await db.exec('set role authenticated');
 const actAs = (id) =>
   db.query("select set_config('request.jwt.claim.sub',$1,false)", [id]);
@@ -75,6 +78,9 @@ const call = async (name, args) => {
 };
 const invitePreview = async (code) =>
   (await db.query('select * from public.score_room_invite_preview($1)', [code])).rows;
+const passport = async (operation, args = []) => (await db.query(
+  'select public.score_passport_' + operation + '(' + args.map((_, i) => '$' + (i + 1)).join(',') + ') as value', args,
+)).rows[0].value;
 
 try {
   await actAs(host);
@@ -88,6 +94,23 @@ try {
   assert.equal(phase2Policies.length, 2);
   await applyMigration(phase3Rollback);
   assert.deepEqual(await presencePolicies(), phase2Policies);
+  await applyMigration('20270102000300_player_passport.sql');
+  await db.exec('set role authenticated');
+  const legacyHost = (await call('snapshot', [legacyRoom])).players.find((member) => member.user_id === host);
+  assert.equal((await passport('room', [legacyRoom, true]))[legacyHost.id].visible, true);
+  assert.equal((await passport('detail', [legacyHost.id, legacyRoom])).name, 'Verified Host');
+  await actAs(player);
+  assert.deepEqual(await passport('room', [legacyRoom, true]), {});
+  assert.equal(await passport('detail', [legacyHost.id, legacyRoom]), null);
+  await db.exec('reset role');
+  await db.exec('begin; create table public.score_room_blocks (room_id uuid, user_id uuid)');
+  await db.query('insert into public.score_room_blocks values ($1, $2)', [legacyRoom, host]);
+  await db.exec('set local role authenticated');
+  await actAs(host);
+  assert.deepEqual(await passport('room', [legacyRoom, true]), {});
+  assert.equal(await passport('detail', [legacyHost.id, legacyRoom]), null);
+  await db.exec('rollback');
+  await actAs(host);
   await db.exec(`
     grant execute on function public.score_room_join(text,text,integer) to anon;
     create policy "Project-wide Realtime fixture" on realtime.messages for all to authenticated
@@ -246,6 +269,7 @@ try {
   assert.equal((await snapshot()).room.toss_result, 'TAILS');
   await actAs(host);
   const striker = first.players[0].id;
+  assert.equal((await passport('detail')).stats, null);
   await call('start', [id, striker, guestA, guestB]);
   const record = async (
     kind,
@@ -328,7 +352,44 @@ try {
   const result = await record('run', 6, 6);
   assert.equal(result.target, 7);
   assert.equal(result.status, 'live');
-  assert.equal((await record('run', 1, 1)).status, 'finished');
+  const completedKey = randomUUID();
+  const finished = await record('run', 1, 1, undefined, completedKey);
+  assert.equal(finished.status, 'finished');
+  const own = await passport('detail');
+  assert.equal(own.stats.matches, 1);
+  assert.equal(own.stats.runs, 1);
+  assert.equal(own.stats.conceded, 7);
+  assert.equal(own.picture, 'https://lh3.googleusercontent.com/example');
+  assert.equal(own.history[0].room_id, id);
+  assert.equal(own.history[0].result, 'Loss');
+  await record('run', 1, 1, undefined, completedKey);
+  assert.deepEqual((await passport('detail')).stats, own.stats);
+  await call('undo', [id, finished.version]);
+  assert.equal((await passport('detail')).stats, null);
+  await record('run', 1, 1);
+  assert.deepEqual((await passport('detail')).stats, own.stats);
+  const shareId = await passport('save', ['Wicketkeeper-Batter', false, false, false]);
+  await actAs(player);
+  assert.equal((await passport('detail')).stats.wickets, 1);
+  assert.equal((await passport('room', [id, true]))[striker].visible, false);
+  assert.equal(await passport('detail', [striker, id]), null);
+  assert.equal(await passport('detail', [guestA, id]), null);
+  await actAs(host);
+  assert.equal(await passport('save', ['Wicketkeeper-Batter', true, false, false]), shareId);
+  await db.exec('set role anon');
+  const published = await passport('public', [shareId]);
+  assert.equal(published.role, 'Wicketkeeper-Batter');
+  assert.equal(published.picture, null);
+  assert.equal(published.history, undefined);
+  assert.equal(published.player_id, undefined);
+  await assert.rejects(passport('detail'), /permission denied/);
+  await assert.rejects(db.query('select * from public.score_passport_settings'), /permission denied/);
+  await db.exec('set role authenticated');
+  await actAs(host);
+  await passport('save', ['Wicketkeeper-Batter', false, true, false]);
+  await db.exec('set role anon');
+  assert.equal(await passport('public', [shareId]), null);
+  await db.exec('set role authenticated');
   await actAs(spectator);
   const final = await snapshot();
   assert.equal(final.room.runs, 7);
@@ -345,7 +406,10 @@ try {
   await actAs(host);
   const publicRoom = await call('create', ['Public block test', 'Titans', 'Owls', 4, 2, true, 'Host']);
   const publicSnapshot = () => call('snapshot', [publicRoom]);
-  const publicCode = (await publicSnapshot()).room.code;
+  const publicRoomState = await publicSnapshot();
+  const publicCode = publicRoomState.room.code;
+  const publicHost = publicRoomState.players.find((row) => row.user_id === host);
+  await passport('save', ['Wicketkeeper-Batter', true, true, false]);
   await db.exec('set role anon');
   assert.deepEqual(await invitePreview(publicCode.toLowerCase()), [{
     is_public: true, name: 'Public block test', team_a: 'Titans', team_b: 'Owls',
@@ -370,6 +434,8 @@ try {
   await actAs(player);
   await assert.rejects(call('join', [publicCode, 'Player', 0]), /blocked from this room/);
   assert.equal(await publicSnapshot(), null);
+  assert.deepEqual(await passport('room', [publicRoom, true]), {});
+  assert.equal(await passport('detail', [publicHost.id, publicRoom]), null);
   assert.equal((await db.query('select * from public.score_room_players where room_id=$1', [publicRoom])).rows.length, 0);
   await db.query("select set_config('realtime.topic',$1,false)", ['scoreroom:' + publicRoom + ':1']);
   await assert.rejects(db.query("insert into realtime.messages (extension) values ('presence')"), /row-level security/);
@@ -380,6 +446,7 @@ try {
   await actAs(player);
   assert.equal(await call('join', [publicCode, 'Player', 2]), publicRoom);
   assert.deepEqual((await publicSnapshot()).blocked_players, []);
+  assert.equal((await passport('detail', [publicHost.id, publicRoom])).name, 'Verified Host');
   await db.query("insert into realtime.messages (extension) values ('presence')");
 
   await actAs(host);
@@ -406,6 +473,7 @@ try {
   await assert.rejects(call('record', [lobby, randomUUID(), roomVersion, 'run', 2, 2]), /Score changed/);
   assert.equal((await call('snapshot', [lobby])).deliveries.length, 1);
   console.log('ScoreRoom PostgreSQL checks passed: upgrades, blocks, access, topic rotation, capacity, captain permissions, guest replay, scoring permissions, score idempotency, and cricket scoring.');
+  console.log('Player Passport PostgreSQL checks passed: finalized careers, corrections, privacy, guest separation and public sharing.');
 
   if (process.env.SCOREROOM_LOCAL_LOAD === 'true') {
     for (const roomCount of [10, 50, 100]) {

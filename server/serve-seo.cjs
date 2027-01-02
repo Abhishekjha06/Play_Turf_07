@@ -1,11 +1,11 @@
 const { buildSitemapFiles, normalizeCanonical, pageUrl, SITEMAP_PATH } = require("./sitemap.cjs");
 const demoTurfs = require("../components/src/config/seo-demo-turfs.json");
-const PRIVATE_SPA_PATH = /^\/(?:login(?:\/password)?|signup|forgot-password|bookings|avatar|theme|luxury\/theme|more|score-room(?:\/.*)?|auth\/(?:callback|accept-terms|email\/(?:login|register)|phone\/login|reset-password)|account\/(?:email|phone)|booking\/(?:new\/)?[^/]+)$/;
+const PRIVATE_SPA_PATH = /^\/(?:login(?:\/password)?|signup|forgot-password|bookings|avatar|theme|luxury\/theme|more|score-room(?:\/.*)?|player-passport\/[^/]+|auth\/(?:callback|accept-terms|email\/(?:login|register)|phone\/login|reset-password)|account\/(?:email|phone|player-passport)|booking\/(?:new\/)?[^/]+)$/;
 const SITEMAP_TTL = 5 * 60 * 1000;
 
 /** Shared SEO and SPA routing for the Vercel function and Cloudflare Worker. */
 module.exports = function createSeoHandler({
-  content, seoConfig: SEO_CFG, env, getIndexHtml, renderScoreRoomImage, preview = false, sitemapCache = {}, coalesceSitemaps = true,
+  content, seoConfig: SEO_CFG, env, getIndexHtml, renderScoreRoomImage, renderPassportImage, preview = false, sitemapCache = {}, coalesceSitemaps = true,
 }) {
   const ROUTES = content.routes || {};
   const SPA_PATHS = new Set(content.knownSpaPaths || []);
@@ -527,6 +527,30 @@ module.exports = function createSeoHandler({
       res.end(body);
     };
 
+    const shareRobots = "noindex, nofollow";
+    const sendShareImage = async (render) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Robots-Tag", shareRobots);
+      res.setHeader("Content-Type", "image/png");
+      try {
+        return res.end(req.method === "HEAD" ? undefined : await render());
+      } catch {
+        res.statusCode = 503;
+        return res.end();
+      }
+    };
+    const sendSharePage = async (data, url, image, size) => {
+      res.setHeader("Cache-Control", "no-store");
+      const head = routeHead(data, path_, shareRobots, { url, image, ...size });
+      let html;
+      try {
+        html = replaceSpaHead(await getIndexHtml(), head);
+      } catch {
+        html = `<!doctype html><html lang="en"><head>${head}</head><body><h1>${escapeHtml(data.title)}</h1><p>${escapeHtml(data.description)}</p></body></html>`;
+      }
+      return sendHtml(200, html, shareRobots);
+    };
+
     if (renderScoreRoomImage && path_.startsWith("/score-room/")) {
       const { describeInvitation, inviteCode, inviteImagePath, inviteImageSize, inviteJoinPath, inviteUrl } =
         await import("../components/src/scoreroom/invitation.shared.mjs");
@@ -537,31 +561,32 @@ module.exports = function createSeoHandler({
           ? await fetchSeoPublic("rpc/score_room_invite_preview", new URLSearchParams({ p_code: code }))
           : null;
         const invite = describeInvitation(rows?.[0]);
-        const robots = "noindex, nofollow";
-        res.setHeader("Cache-Control", "no-store");
-
-        if (isImage) {
-          res.setHeader("X-Robots-Tag", robots);
-          res.setHeader("Content-Type", "image/png");
-          try {
-            return res.end(req.method === "HEAD" ? undefined : await renderScoreRoomImage(invite));
-          } catch {
-            res.statusCode = 503;
-            return res.end();
-          }
-        }
-
+        if (isImage) return sendShareImage(() => renderScoreRoomImage(invite));
         const url = inviteUrl(ORIGIN, code).href;
         const image = new URL(inviteImagePath, ORIGIN);
         if (invite.match) image.searchParams.set("code", code);
-        const head = routeHead(invite, path_, robots, { url, image: image.href, ...inviteImageSize });
-        let html;
-        try {
-          html = replaceSpaHead(await getIndexHtml(), head);
-        } catch {
-          html = `<!doctype html><html lang="en"><head>${head}</head><body><h1>${escapeHtml(invite.title)}</h1><p>${escapeHtml(invite.description)}</p></body></html>`;
-        }
-        return sendHtml(200, html, robots);
+        return sendSharePage(invite, url, image.href, inviteImageSize);
+      }
+    }
+
+    if (renderPassportImage && path_.startsWith("/player-passport/")) {
+      const { passportImagePath, passportRate, passportUrl } =
+        await import("../components/src/scoreroom/passport-format.shared.mjs");
+      const { inviteImageSize } = await import("../components/src/scoreroom/invitation.shared.mjs");
+      const isImage = path_ === passportImagePath;
+      const provided = isImage ? requestUrl.searchParams.get("id") : path_.slice("/player-passport/".length);
+      const id = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(provided) ? provided.toLowerCase() : null;
+      if (isImage || id) {
+        const player = id ? await fetchSeoPublic("rpc/score_passport_public", new URLSearchParams({ p_share: id })) : null;
+        if (isImage) return sendShareImage(() => renderPassportImage(player));
+        const title = player ? `${player.name} | PlayTurf Player Passport` : "Player Passport | PlayTurf";
+        const stats = player?.stats;
+        const description = stats
+          ? `${player.role || "Player"} · ${stats.matches} matches · ${stats.runs} runs · SR ${passportRate(stats.runs, stats.balls, 100)} · ${stats.wickets} wickets`
+          : player ? "Debut Player on PlayTurf ScoreRoom." : "PlayTurf cricket career and performance statistics.";
+        const image = new URL(passportImagePath, ORIGIN);
+        if (player) image.searchParams.set("id", id);
+        return sendSharePage({ title, description }, passportUrl(id, ORIGIN).href, image.href, inviteImageSize);
       }
     }
 

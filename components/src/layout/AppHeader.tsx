@@ -2,7 +2,7 @@ import { OptimizedImage, MotionImage } from '@/ui/OptimizedImage';
 import { Bell, MapPin, Search, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/use-auth";
-import { MascotAvatar } from "@/ui/MascotAvatar";
+import { PlayerAvatar } from "@/ui/PlayerAvatar";
 import { CoolThemeToggle } from "@/ui/CoolThemeToggle";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -342,10 +342,11 @@ const markAllNotificationsAsRead = useCallback(() => {
                 className="rounded-full"
                 data-testid="header-avatar"
               >
-                <MascotAvatar
+                <PlayerAvatar
+                  name={user?.name || "Player"}
+                  picture={user?.picture}
                   avatarId={user?.avatar_id}
                   className="h-9 w-9 cursor-pointer border-2 border-white/35"
-                  alt={user?.name || "Your mascot"}
                 />
               </motion.button>
             </div>
